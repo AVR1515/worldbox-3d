@@ -26,6 +26,7 @@ import { createSettingsPanel } from './ui-settings.js';
 import { GamepadInput } from './gamepad-input.js';
 import { initPwa } from './pwa.js';
 import { initOrientation } from './orientation.js';
+import { initMenuFx } from './menu-fx.js';
 
 const ACTIVE_TAB_KEY = 'worldbox3d.activeTab';
 const TAB_SNAPSHOT_KEY = 'worldbox3d.tabSnapshot';
@@ -51,6 +52,14 @@ const DEFAULT_SETTINGS = Object.freeze({ quality: 'high', populationLimit: 1500,
 let userSettings = { ...DEFAULT_SETTINGS };
 try { Object.assign(userSettings, JSON.parse(localStorage.getItem('worldbox3d.settings') || '{}')); } catch { /* Valores predeterminados seguros. */ }
 const audioSystem = new AudioSystem({ enabled: userSettings.audio !== false });
+// Sonidos de interfaz: un «tic» suave al pulsar cualquier botón y otro más agudo al seleccionar poderes/pestañas.
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest?.('button, .importBtn, .optionBtn');
+  if (!b || b.disabled) return;
+  if (b.matches('.toolBtn, .categoryBtn, .subcategoryBtn, .optionBtn')) audioSystem.tone(660, 0.05, 0.02, 'triangle');
+  else if (b.matches('.menuBtnPrimary')) audioSystem.tone(520, 0.12, 0.028, 'triangle');
+  else audioSystem.tone(400, 0.04, 0.016, 'triangle');
+}, true);
 const vfx = createVfxSystem(scene);
 
 // A fresh page load (or restoring the active-tab save on reload) builds the whole world's
@@ -697,6 +706,8 @@ function showToolSubset(tools) {
 function selectPowerCategory(categoryId) {
   const category = powerSystem.getCategory(categoryId);
   currentCategory = category.id;
+  toolbar.dataset.cat = category.id;
+  document.getElementById('powerSubcategories').dataset.cat = category.id;
   const subnav = document.getElementById('powerSubcategories');
   subnav.replaceChildren();
   const sections = toolSections[category.id] || [[category.label, category.tools]];
@@ -729,6 +740,7 @@ for (const category of POWER_CATEGORIES) {
 selectPowerCategory(currentCategory);
 syncDeskHud();
 initOrientation();
+initMenuFx();
 
 const brushSlider = document.getElementById('brushSize');
 const brushSizeVal = document.getElementById('brushSizeVal');

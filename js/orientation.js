@@ -1,4 +1,4 @@
-// Génesis 3D solo se juega en horizontal: en vertical se muestra un aviso (CSS) y se pausa la simulación.
+// Your World solo se juega en horizontal: en vertical se muestra un aviso (CSS) y se pausa la simulación.
 export function initOrientation() {
   const mq = window.matchMedia('(orientation: portrait)');
   let resumeSpeed = null;

@@ -2,7 +2,7 @@
 
 Fecha: 27-dic-2026. Objetivo: que el juego se sienta como un juego comercial (menú, HUD), corra fluido en móviles/tablets de gama media y cubra el abanico de funciones del género «god sandbox» que popularizó WorldBox.
 
-**Principio:** se toma como referencia la *variedad de mecánicas* del género. Nombre, arte, iconos, textos e interfaz son propios (la app se llama **Génesis 3D**; el repositorio conserva su nombre).
+**Principio:** se toma como referencia la *variedad de mecánicas* del género. Nombre, arte, iconos, textos e interfaz son propios (la app se llama **Your World**; el repositorio conserva su nombre).
 
 ## 1. Qué es WorldBox y por qué funciona (investigación)
 
@@ -15,7 +15,7 @@ Fuentes: [Steam](https://store.steampowered.com/app/1206560/WorldBox__God_Simula
 - **Capas de información** (mapa político, culturas, religiones), **leyes del mundo**, inspección de cualquier criatura/ciudad/reino, guardado de mundos.
 - **Bucle de juego**: crear → observar → intervenir (bendecir o destruir) → ver consecuencias. Los «momentos de humo»: un meteorito sobre una ciudad enemiga, una guerra que estalla por una frontera.
 
-## 2. Estado de Génesis 3D frente a ese catálogo
+## 2. Estado de Your World frente a ese catálogo
 
 Ya existe (ver `FASE-A-COMPARACION-WORLDBOX.md`): 52 poderes, reinos/alianzas/guerras/conquista, clanes, familias y genes, culturas/idiomas/religiones emergentes, barcos, minerales, desastres, leyes del mundo, capas 3D, minimapa, 3 ranuras de guardado, ajustes de calidad, controles táctiles y mando.
 

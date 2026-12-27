@@ -1,10 +1,18 @@
 # Historial de versiones
 
+> El juego se llamó brevemente «Génesis 3D» (v1.0.0–v1.1.0); desde v1.2.0 se llama **Your World**.
+
 Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versión en `package.json` (única fuente de verdad: el juego la muestra y `version.json` la publica en cada build).
 
 - **MAYOR**: cambio grande de jugabilidad o de formato de guardado.
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
+
+## v1.2.0 — 27-dic-2026 · «Your World»
+- **Nuevo nombre: Your World** (menú, pausa, ayuda, PWA, README).
+- Casillas de poder y pestañas con **color por categoría** (Mundo verde, Seres azul, Poderes naranja, Reino turquesa), brillo y relieve.
+- Logo nuevo con contorno limpio y cinta dorada; menú con nubes y destellos animados, botones que entran en cascada.
+- Sonidos de interfaz (clics suaves, respetan el ajuste de sonido), animaciones de entrada en ventanas y paneles, viñeta cinematográfica sobre el mapa.
 
 ## v1.1.0 — 27-dic-2026
 - **Solo horizontal**: en vertical aparece un aviso «Gira tu dispositivo» y la simulación se pausa; el manifest de la PWA fija la orientación a horizontal.

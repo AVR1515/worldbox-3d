@@ -1,5 +1,5 @@
 /* =====================================================================
-   Génesis 3D — tema de interfaz
+   Your World — tema de interfaz
    Estilo: videojuego moderno, limpio (NO pixel). Paneles de cristal verde-azulado
    oscuro, acentos dorados, tipografía redondeada. El mapa es lo principal: la
    interfaz es fina y se pliega. Se carga después de style.css.
@@ -297,3 +297,102 @@ dialog::backdrop { background: rgba(2,12,18,.7); }
 }
 html.reduceMotion .homeCard .menuBtnPrimary, html.reduceMotion .updateChip, html.reduceMotion .rotatePhone { animation: none; }
 @media (prefers-reduced-motion: reduce) { .homeCard .menuBtnPrimary, .updateChip { animation: none; } }
+
+/* =====================================================================
+   v1.2 — pulido: color por categoría, logo, animaciones, ambiente
+   ===================================================================== */
+:root {
+  --c-world-1: #5fd35f; --c-world-2: #23873a;
+  --c-life-1: #5bb8ff;  --c-life-2: #1f62b8;
+  --c-divine-1: #ff9a52; --c-divine-2: #c2381a;
+  --c-reino-1: #3fd8c8; --c-reino-2: #0f7f86;
+}
+
+/* Viñeta cinematográfica sobre el mapa (bajo la interfaz) */
+body::after { content: ''; position: fixed; inset: 0; z-index: 15; pointer-events: none;
+  background: radial-gradient(ellipse 120% 95% at 50% 45%, transparent 58%, rgba(2,12,18,.38) 100%); }
+
+/* ---------- Casillas de poder coloreadas por categoría ---------- */
+#toolbar { --t1: var(--c-world-1); --t2: var(--c-world-2); }
+#toolbar[data-cat="life"] { --t1: var(--c-life-1); --t2: var(--c-life-2); }
+#toolbar[data-cat="divine"] { --t1: var(--c-divine-1); --t2: var(--c-divine-2); }
+#toolbar[data-cat="reino"] { --t1: var(--c-reino-1); --t2: var(--c-reino-2); }
+.toolBtn {
+  width: 62px; height: 62px; border-radius: 14px; border: 2px solid rgba(4,18,26,.55);
+  background: linear-gradient(180deg, var(--t1), var(--t2));
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(0,0,0,.22), 0 3px 0 rgba(4,18,26,.7), 0 6px 10px rgba(0,0,0,.3);
+  overflow: hidden; position: relative; justify-content: flex-end; padding-bottom: 4px;
+}
+.toolBtn::before { content: ''; position: absolute; left: 10%; right: 10%; top: 3px; height: 34%; border-radius: 40% 40% 60% 60%; background: linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,0)); pointer-events: none; }
+.toolBtn > div:first-child { font-size: 27px; position: relative; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); margin-bottom: 0; }
+.toolBtn .lbl { color: #fff; font-weight: 900; font-size: 10.5px; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 3px rgba(0,0,0,.7); position: relative; }
+.toolBtn:hover { filter: brightness(1.12) saturate(1.1); transform: translateY(-2px); background: linear-gradient(180deg, var(--t1), var(--t2)); }
+.toolBtn.active {
+  background: linear-gradient(180deg, var(--t1), var(--t2)); border-color: #fff;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.35), 0 0 22px 2px var(--t1), 0 4px 0 rgba(4,18,26,.7);
+  transform: translateY(-5px) scale(1.07);
+}
+.toolBtn.active .lbl { color: #fff; }
+#toolbar { padding: 9px; gap: 7px; border-radius: 16px; }
+#powerSubcategories .subcategoryBtn.active { background: linear-gradient(180deg, var(--t1, #5fd35f), var(--t2, #23873a)); color: #fff; border-color: rgba(255,255,255,.6); text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+#powerSubcategories[data-cat="life"] { --t1: var(--c-life-1); --t2: var(--c-life-2); }
+#powerSubcategories[data-cat="divine"] { --t1: var(--c-divine-1); --t2: var(--c-divine-2); }
+#powerSubcategories[data-cat="reino"] { --t1: var(--c-reino-1); --t2: var(--c-reino-2); }
+#powerSubcategories[data-cat="world"] { --t1: var(--c-world-1); --t2: var(--c-world-2); }
+
+/* Pestañas: cada categoría tiene su color al estar activa */
+.categoryBtn { font-size: 17px; padding: 8px 20px; }
+.categoryBtn.active { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.55); }
+.categoryBtn.active[data-category="world"]  { background: linear-gradient(180deg, var(--c-world-1), var(--c-world-2)); box-shadow: 0 0 14px rgba(95,211,95,.5); }
+.categoryBtn.active[data-category="life"]   { background: linear-gradient(180deg, var(--c-life-1), var(--c-life-2)); box-shadow: 0 0 14px rgba(91,184,255,.5); }
+.categoryBtn.active[data-category="divine"] { background: linear-gradient(180deg, var(--c-divine-1), var(--c-divine-2)); box-shadow: 0 0 14px rgba(255,154,82,.5); }
+.categoryBtn.active[data-category="reino"]  { background: linear-gradient(180deg, var(--c-reino-1), var(--c-reino-2)); box-shadow: 0 0 14px rgba(63,216,200,.5); }
+body.deskHud.toolsClosed .categoryBtn.active { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); color: #fff; }
+
+/* ---------- Estadísticas con color ---------- */
+.stat span:last-child { font-family: var(--head-font); font-weight: 400; font-size: 16px; letter-spacing: .3px; }
+.stat.human span:last-child { color: #ffd9a0; }
+.stat.village span:last-child { color: #9ff0b0; }
+.stat.empire span:last-child { color: #8fe6f2; }
+#dayStat span:last-child { color: var(--gold-hi); }
+
+/* ---------- Animaciones de entrada ---------- */
+@keyframes popIn { from { opacity: 0; transform: translate(var(--tx, 0), calc(var(--ty, 0px) + 10px)) scale(.96); } to { opacity: 1; transform: translate(var(--tx, 0), var(--ty, 0px)) scale(1); } }
+.sidePanel:not(.hidden):not(#settingsPanel), #empiresPanel:not(.hidden), #inspectPanel:not(.hidden) { --tx: -50%; --ty: -50%; animation: popIn .18s ease-out; }
+.modalBox, .tutorialCard, .pauseCard { animation: riseIn .22s ease-out; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+body.deskHud #toolbar, body.deskHud #powerSubcategories { animation: slideUp .16s ease-out; }
+.homeCard > * { animation: slideUp .5s ease-out both; }
+.homeCard > :nth-child(2) { animation-delay: .05s; } .homeCard > :nth-child(3) { animation-delay: .1s; }
+.homeCard > :nth-child(4) { animation-delay: .16s; } .homeCard > :nth-child(5) { animation-delay: .22s; }
+.homeCard > :nth-child(6) { animation-delay: .28s; } .homeCard > :nth-child(7) { animation-delay: .34s; }
+html.reduceMotion *, html.reduceMotion *::before { animation-duration: .001s !important; animation-iteration-count: 1 !important; }
+
+/* ---------- Logo (trazo detrás, degradado delante) ---------- */
+#menuFx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.menuCard { position: relative; z-index: 1; }
+.menuTitle .logoWord { position: relative; isolation: isolate; filter: drop-shadow(0 12px 14px rgba(0,0,0,.45)); letter-spacing: 4px; font-size: clamp(64px, 8vw, 118px); }
+.menuTitle .logoWord::before {
+  content: attr(data-text); position: absolute; left: 0; top: 0; z-index: -1; color: #04222e; background: none;
+  -webkit-text-stroke: 14px #04222e; -webkit-text-fill-color: #04222e; transform: translateY(5px); letter-spacing: inherit;
+}
+.menuTitle .logoWord::after {
+  content: attr(data-text); position: absolute; left: 0; top: 0; z-index: -1; -webkit-text-stroke: 7px #fff2bd; -webkit-text-fill-color: #fff2bd; letter-spacing: inherit; opacity: .9;
+}
+.menuTitle .logo3d, .homeCard .menuTitle span.logo3d {
+  display: block; width: max-content; margin: 0 0 14px 4px; padding: 4px 34px 6px; font-size: 26px; letter-spacing: 14px; transform: none;
+  background: linear-gradient(180deg, #ffe38f, var(--gold) 55%, #dc8a06); color: #3a2400; -webkit-text-fill-color: #3a2400; border: 2px solid #fff3c4;
+  border-radius: 10px; box-shadow: 0 5px 0 #04222e, 0 10px 20px rgba(0,0,0,.45);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%); border-radius: 0; padding-left: 40px; padding-right: 40px; border: 0;
+}
+.homeCard .menuBtnSecondary { background: linear-gradient(90deg, rgba(20,60,76,.92), rgba(10,34,46,.82)); border: 1px solid rgba(140,220,245,.28); border-left: 4px solid var(--sky); }
+.homeCard .menuBtnSecondary:hover { border-left-color: var(--gold); filter: brightness(1.2); transform: translateX(4px); }
+.homeCard .menuBtnSecondary:disabled { border-left-color: transparent; transform: none; }
+@media (max-height: 500px) {
+  .menuTitle .logoWord { font-size: clamp(44px, 12vh, 72px); }
+  .menuTitle .logoWord::before { -webkit-text-stroke-width: 10px; } .menuTitle .logoWord::after { -webkit-text-stroke-width: 5px; }
+  .menuTitle .logo3d, .homeCard .menuTitle span.logo3d { display: inline-block; font-size: 15px; letter-spacing: 6px; margin: 0 8px 0 0; padding: 2px 24px 3px; vertical-align: 26px; }
+}
+/* logo: relleno dorado sólido + profundidad (el degradado con background-clip se mezclaba con los contornos) */
+.menuTitle .logoWord { color: #ffd23d; -webkit-text-fill-color: #ffd23d; background: none; -webkit-background-clip: border-box; background-clip: border-box; text-shadow: 0 5px 0 #e08f06, 0 -3px 0 #fff0a8; }
