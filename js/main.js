@@ -24,6 +24,7 @@ import { escapeHtml } from './core/text-utils.js';
 import { createInspectionPanel } from './ui-inspect.js';
 import { createSettingsPanel } from './ui-settings.js';
 import { GamepadInput } from './gamepad-input.js';
+import { initPwa } from './pwa.js';
 
 const ACTIVE_TAB_KEY = 'worldbox3d.activeTab';
 const TAB_SNAPSHOT_KEY = 'worldbox3d.tabSnapshot';
@@ -580,6 +581,10 @@ document.getElementById('regenBtn').addEventListener('click', () => {
   openMapCreator(true);
 });
 document.getElementById('btnContinue').addEventListener('click', loadSavedGame);
+initPwa({ toast, onAction: a => {
+  const b = document.getElementById(a === 'continue' ? 'btnContinue' : a === 'new' ? 'btnPlay' : null);
+  if (b && !b.disabled) b.click();
+} });
 
 const nameEditor = document.getElementById('nameEditor');
 function editName(title, value) {

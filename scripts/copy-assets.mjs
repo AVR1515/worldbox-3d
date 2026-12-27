@@ -1,6 +1,6 @@
 // Copia los modelos 3D a dist/ (Vite solo empaqueta lo que se importa; los .glb se cargan por ruta en runtime).
 // Con --zip además genera worldbox3d-hostinger.zip listo para subir a Hostinger.
-import { cp, writeFile, rm, stat } from 'node:fs/promises';
+import { cp, writeFile, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -32,6 +32,27 @@ AddType application/json .json .map
 `;
 await writeFile(path.join(dist, '.htaccess'), htaccess);
 console.log('Assets copiados a dist/');
+
+// Service worker: lista de precarga = shell de la app (sin modelos pesados) + versión de build.
+async function walk(dir) {
+  const out = [];
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) out.push(...await walk(full)); else out.push(full);
+  }
+  return out;
+}
+const shell = (await walk(dist))
+  .map(f => path.relative(dist, f).split(path.sep).join('/'))
+  .filter(f => !f.startsWith('assets/packs/') && !f.endsWith('.map') && f !== 'sw.js' && f !== '.htaccess'
+    && !/\.(glb|gltf|png)$/i.test(f.replace(/^icons\/.*/, '')) && !/^assets\/(tree-lods|ork)/.test(f)
+    && (!/\.jpe?g$/i.test(f) || f === 'assets/menu-world.jpg' || /-[\w-]{8}\.jpe?g$/.test(f)))
+  .map(f => './' + f);
+shell.push('./');
+const swPath = path.join(dist, 'sw.js');
+const build = Date.now().toString(36);
+await writeFile(swPath, (await readFile(swPath, 'utf8')).replace('__BUILD__', build).replace('__PRECACHE__', JSON.stringify(shell)));
+console.log(`sw.js: ${shell.length} archivos precargados (build ${build})`);
 
 if (process.argv.includes('--zip')) {
   const zip = path.join(root, 'worldbox3d-hostinger.zip');
