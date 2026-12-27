@@ -6,8 +6,14 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.1.0 — 27-dic-2026
+- **Solo horizontal**: en vertical aparece un aviso «Gira tu dispositivo» y la simulación se pausa; el manifest de la PWA fija la orientación a horizontal.
+- **Interfaz «el mapa manda»**: franja superior fina (menú, velocidad, resumen y acciones), barra inferior de pestañas que abre el panel de poderes y lo cierra al elegir uno; el resumen de estadísticas se despliega al tocarlo; minimapa pequeño.
+- **Nuevo diseño visual** (sin pixel art): tipografías Lilita One + Nunito, paneles de cristal verde-azulado con acentos dorados, sin violeta.
+- Nueva isla de fondo en el menú principal, generada con el propio motor.
+
 ## v1.0.0 — 27-dic-2026 · «Génesis»
-- Nueva identidad: **Génesis 3D**, tema de interfaz estilo videojuego (paneles con bisel, fuente pixel, botones con relieve).
+- Nueva identidad: **Génesis 3D** y tema de interfaz estilo videojuego.
 - Menú principal y HUD rediseñados.
 - App instalable (PWA): icono propio, funciona sin conexión.
 - Número de versión visible en el juego y botón **Buscar actualizaciones**.

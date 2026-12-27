@@ -25,6 +25,7 @@ import { createInspectionPanel } from './ui-inspect.js';
 import { createSettingsPanel } from './ui-settings.js';
 import { GamepadInput } from './gamepad-input.js';
 import { initPwa } from './pwa.js';
+import { initOrientation } from './orientation.js';
 
 const ACTIVE_TAB_KEY = 'worldbox3d.activeTab';
 const TAB_SNAPSHOT_KEY = 'worldbox3d.tabSnapshot';
@@ -625,8 +626,23 @@ const toolTrayFab = document.getElementById('toolTrayFab');
 const toolTrayFabIcon = document.getElementById('toolTrayFabIcon');
 function syncToolTrayFab() {
   const def = POWERS.find(p => p.id === currentTool);
-  if (def) toolTrayFabIcon.textContent = def.icon;
+  if (def) {
+    toolTrayFabIcon.textContent = def.icon;
+    document.getElementById('brushToolIcon').textContent = def.icon;
+    document.getElementById('brushToolName').textContent = def.label;
+  }
 }
+// HUD de escritorio/tableta: el mapa manda. Solo se ve la barra de pestañas; al tocar una pestaña se
+// abre el panel de poderes y se cierra solo al elegir uno. El teléfono usa su propia bandeja (FAB).
+const phoneLayoutMQ = window.matchMedia('(pointer: coarse) and (hover: none) and (max-width: 640px), (pointer: coarse) and (hover: none) and (max-height: 500px)');
+let deskToolsOpen = true; // abierto al inicio para que se descubran los poderes
+function syncDeskHud() {
+  const desk = !phoneLayoutMQ.matches;
+  document.body.classList.toggle('deskHud', desk);
+  document.body.classList.toggle('toolsClosed', desk && !deskToolsOpen);
+}
+phoneLayoutMQ.addEventListener('change', syncDeskHud);
+document.getElementById('stats').addEventListener('click', e => { if (e.target.closest('.stat')) e.currentTarget.classList.toggle('expanded'); });
 function closeToolTray() {
   document.body.classList.remove('toolTrayOpen');
   toolTrayFab.setAttribute('aria-expanded', 'false');
@@ -661,6 +677,7 @@ for (const p of POWERS) {
     document.querySelectorAll('.toolBtn').forEach(b => b.classList.toggle('active', b.dataset.tool === p.id));
     syncToolTrayFab();
     closeToolTray();
+    if (!phoneLayoutMQ.matches) { deskToolsOpen = false; syncDeskHud(); }
   });
   toolbar.appendChild(btn);
 }
@@ -702,10 +719,16 @@ for (const category of POWER_CATEGORIES) {
   btn.className = 'categoryBtn' + (category.id === currentCategory ? ' active' : '');
   btn.dataset.category = category.id;
   btn.textContent = category.label;
-  btn.addEventListener('click', () => selectPowerCategory(category.id));
+  btn.addEventListener('click', () => {
+    if (!phoneLayoutMQ.matches && category.id === currentCategory && deskToolsOpen) deskToolsOpen = false;
+    else { deskToolsOpen = true; selectPowerCategory(category.id); }
+    syncDeskHud();
+  });
   powerCategories.appendChild(btn);
 }
 selectPowerCategory(currentCategory);
+syncDeskHud();
+initOrientation();
 
 const brushSlider = document.getElementById('brushSize');
 const brushSizeVal = document.getElementById('brushSizeVal');
