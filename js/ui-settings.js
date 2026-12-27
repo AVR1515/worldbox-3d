@@ -36,6 +36,7 @@ export function createSettingsPanel({ renderSystem, audioSystem, vfx, getWorld, 
     ['simulation', '🌍 Simulación y guardado', 'El ritmo de tu mundo', ['populationSetting', 'autosaveSetting']],
     ['audio', '♫ Sonido', 'Escucha cómo cobra vida', ['audioSetting']],
     ['accessibility', '◉ Accesibilidad', 'Juega a tu manera', ['motionSetting', 'contrastSetting']],
+    ['about', 'ℹ Acerca de', 'Versión del juego y actualizaciones', []],
   ];
   for (const [id, label, description, fields] of settingGroups) {
     const section = document.createElement('section');
@@ -45,6 +46,7 @@ export function createSettingsPanel({ renderSystem, audioSystem, vfx, getWorld, 
     const hint = document.createElement('p'); hint.textContent = description;
     section.append(title, hint);
     for (const field of fields) section.append(document.getElementById(field).closest('label'));
+    if (id === 'about') section.append(document.querySelector('.aboutBox'));
     settingsContent.append(section);
     const button = document.createElement('button');
     button.textContent = label; button.dataset.settingsTab = id;

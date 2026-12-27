@@ -1,0 +1,309 @@
+/* =====================================================================
+   Génesis 3D — tema de interfaz «videojuego»
+   Lenguaje visual: paneles planos y gruesos con contorno oscuro, bisel de
+   2 niveles, sombra dura (sin desenfoque), botones que se hunden al pulsar,
+   fuente pixel y casillas de poder grandes. Se carga después de style.css.
+   ===================================================================== */
+@font-face {
+  font-family: 'Pixelify Sans';
+  font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url('./assets/fonts/pixelify-sans-latin.woff2') format('woff2');
+}
+
+:root {
+  --ink: #0c0918;
+  --plate: #2a2542;
+  --plate-hi: #453d6e;
+  --plate-lo: #191530;
+  --plate-text: #d9d4f2;
+  --gold: #ffc83d;
+  --gold-hi: #ffe28a;
+  --gold-lo: #c27d0e;
+  --green: #62d96b;
+  --green-lo: #278a3a;
+  --red: #ff5d5d;
+  --red-lo: #a82828;
+  --sky: #63ccff;
+  --accent: var(--gold);
+  --text: #f4f1ff;
+  --text-dim: #b3acd4;
+  --panel-bg: var(--plate);
+  --panel-border: var(--ink);
+  --px-font: 'Pixelify Sans', 'Trebuchet MS', 'Segoe UI', sans-serif;
+  /* biseles reutilizables */
+  --bevel: inset 0 3px 0 rgba(255,255,255,.16), inset 0 -4px 0 rgba(0,0,0,.38);
+  --lift: 0 4px 0 var(--ink), 0 6px 10px rgba(0,0,0,.35);
+}
+
+html, body, button, input, select, textarea { font-family: var(--px-font); font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'clig' 0; }
+body { font-size: 16px; letter-spacing: .3px; font-weight: 500; -webkit-font-smoothing: auto; }
+button { font-weight: 500; }
+button { -webkit-tap-highlight-color: transparent; }
+
+/* ---------- Plato base: todo lo que es «panel» ---------- */
+.stat, #speedBar, #powerCategories, #brushRow, #toolbar, #minimapWrap, #hoverInfo,
+.sidePanel, #empiresPanel, #inspectPanel, .modalBox, .tutorialCard, .pauseCard, #possessBanner,
+#powerSubcategories {
+  background: linear-gradient(180deg, var(--plate-hi) 0, var(--plate) 14px, var(--plate) 100%);
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: var(--bevel), var(--lift);
+  backdrop-filter: none;
+  color: var(--text);
+}
+
+/* ---------- Botones base ---------- */
+.menuBtnPrimary, .menuBtnSecondary, .pauseAction, .panelActionBtn, .modalBox button,
+.tutorialActions button, .importBtn, #topActions button, #gameMenuBtn, #topMoreBtn,
+.speedBtn, #dayLockBtn, .categoryBtn, .subcategoryBtn, .optionBtn, .toolBtn, #toolTrayFab, #randomSeedBtn {
+  font-family: var(--px-font);
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--plate-hi), var(--plate) 60%, var(--plate-lo));
+  color: var(--text);
+  box-shadow: var(--bevel), 0 4px 0 var(--ink);
+  text-shadow: 0 0 3px rgba(0,0,0,.6);
+  transform: none;
+  transition: transform .06s ease-out, box-shadow .06s ease-out, filter .12s;
+  filter: none;
+}
+.menuBtnPrimary:hover, .menuBtnSecondary:hover, .pauseAction:hover, .panelActionBtn:hover, .modalBox button:hover,
+.tutorialActions button:hover, .importBtn:hover, #topActions button:hover, #gameMenuBtn:hover,
+.speedBtn:hover, #dayLockBtn:hover, .categoryBtn:hover, .subcategoryBtn:hover, .optionBtn:hover, .toolBtn:hover {
+  filter: brightness(1.18); transform: translateY(-1px);
+  background: linear-gradient(180deg, var(--plate-hi), var(--plate) 60%, var(--plate-lo));
+}
+.menuBtnPrimary:active, .menuBtnSecondary:active, .pauseAction:active, .panelActionBtn:active, .modalBox button:active,
+.tutorialActions button:active, #topActions button:active, #gameMenuBtn:active, .speedBtn:active, #dayLockBtn:active,
+.categoryBtn:active, .subcategoryBtn:active, .optionBtn:active, .toolBtn:active, #toolTrayFab:active {
+  transform: translateY(3px); filter: brightness(.95);
+  box-shadow: inset 0 3px 0 rgba(0,0,0,.35), 0 1px 0 var(--ink);
+}
+.menuBtnPrimary::after, .menuBtnSecondary::after { display: none; }
+
+/* variante dorada (acción principal / activo) */
+.menuBtnPrimary, .categoryBtn.active, .subcategoryBtn.active, .speedBtn.active, .tutorialActions #nextTutorial,
+.modalBox button, #dayLockBtn.active, #topActions button.active, .optionBtn.active, #toolTrayFab {
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold) 45%, var(--gold-lo));
+  color: #2b1800; text-shadow: 0 1px 0 rgba(255,255,255,.45);
+  border-color: var(--ink);
+}
+.menuBtnPrimary:hover, .categoryBtn.active:hover, .speedBtn.active:hover, .modalBox button:hover, .optionBtn.active:hover {
+  background: linear-gradient(180deg, #fff0b0, #ffd45c 45%, #d98f14);
+}
+.menuBtnPrimary:disabled, .menuBtnSecondary:disabled { opacity: .45; filter: grayscale(.6); transform: none; box-shadow: var(--bevel), 0 4px 0 var(--ink); }
+
+/* ---------- HUD superior ---------- */
+#hud-top { background: none; }
+#brand {
+  display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 700; letter-spacing: 1px;
+  color: #fff; text-shadow: 0 3px 0 var(--ink), 0 0 12px rgba(0,0,0,.5);
+  -webkit-text-stroke: 1px var(--ink); paint-order: stroke fill;
+}
+#brand span { color: var(--gold); }
+.brandGem {
+  width: 22px; height: 22px; border: 3px solid var(--ink); border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #aef0ff, #2f9be8 55%, #14509e);
+  box-shadow: 0 0 0 2px var(--gold), 0 3px 0 var(--ink);
+}
+#gameMenuBtn { padding: 6px 14px; font-size: 16px; font-weight: 600; height: 38px; }
+#stats { gap: 6px; }
+.stat { padding: 3px 8px; border-radius: 6px; font-size: 15px; font-weight: 600; box-shadow: var(--bevel), 0 3px 0 var(--ink); gap: 5px; height: 34px; white-space: nowrap; }
+@media (max-width: 1500px) { #brand, #fpsStat { display: none; } }
+.stat .ico { font-size: 16px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.5)); }
+#fpsStat { opacity: .75; font-size: 13px; }
+#topActions { gap: 5px; }
+#topActions button { width: 38px; height: 38px; font-size: 17px; border-radius: 6px; }
+#topActions button.active { color: #2b1800; }
+
+/* ---------- Velocidad ---------- */
+#speedBar { padding: 4px; gap: 4px; border-radius: 8px; }
+.speedBtn, #dayLockBtn { width: 38px; height: 34px; border-width: 2px; font-size: 14px; box-shadow: var(--bevel), 0 3px 0 var(--ink); }
+.speedBtn.active { color: #2b1800; }
+.speedDivider { background: var(--ink); width: 3px; }
+
+/* ---------- Barra inferior (poderes) ---------- */
+#hud-bottom { background: none; gap: 6px; padding-bottom: calc(10px + var(--safe-bottom)); }
+#powerCategories { padding: 5px; gap: 5px; border-radius: 8px; }
+.categoryBtn { padding: 8px 16px; font-size: 15px; font-weight: 700; border-width: 2px; box-shadow: var(--bevel), 0 3px 0 var(--ink); }
+#powerSubcategories { padding: 4px; gap: 4px; display: flex; border-radius: 8px; }
+.subcategoryBtn { padding: 5px 12px; font-size: 13px; border-width: 2px; box-shadow: var(--bevel), 0 2px 0 var(--ink); }
+.subcategoryBtn.active { color: #2b1800; }
+#brushRow { padding: 4px 12px; border-radius: 8px; font-size: 14px; color: var(--text); }
+#brushRow label { color: var(--text-dim); }
+#brushSizeVal { color: var(--gold); font-size: 16px; }
+#toolbar { padding: 8px; gap: 8px; border-radius: 10px; max-width: min(96vw, 980px); }
+.toolBtn {
+  width: 66px; height: 66px; gap: 1px; font-size: 26px; border-width: 3px; border-radius: 8px;
+  background: linear-gradient(180deg, #3b3460, var(--plate-lo));
+  box-shadow: var(--bevel), 0 4px 0 var(--ink);
+}
+.toolBtn > div:first-child { filter: drop-shadow(0 3px 0 rgba(0,0,0,.55)); line-height: 1.1; }
+.toolBtn .lbl { font-size: 11px; letter-spacing: 0; color: var(--text-dim); text-shadow: 0 1px 0 #000; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toolBtn.active {
+  background: linear-gradient(180deg, #fff0b0, var(--gold) 40%, var(--gold-lo)); border-color: var(--ink);
+  box-shadow: var(--bevel), 0 4px 0 var(--ink), 0 0 0 3px var(--gold-hi), 0 0 18px rgba(255,200,61,.65);
+  transform: translateY(-4px);
+}
+.toolBtn.active .lbl { color: #3a2200; text-shadow: none; font-weight: 700; }
+.toolBtn.active:active { transform: translateY(-1px); }
+
+/* ---------- Minimapa ---------- */
+#minimapWrap { padding: 6px; border-radius: 8px; }
+#minimapWrap canvas { border: 3px solid var(--ink); border-radius: 4px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.1); }
+#minimapWrap span { color: var(--gold); font-size: 11px; letter-spacing: 3px; margin-top: 4px; text-shadow: 0 0 3px #000; }
+
+/* ---------- Paneles y ventanas ---------- */
+.panelTitle {
+  margin: -14px -14px 12px; padding: 9px 44px 9px 14px; font-size: 18px; font-weight: 700; color: var(--gold-hi);
+  background: linear-gradient(180deg, #5a4f8f, #3a3166); border-bottom: 3px solid var(--ink); border-radius: 5px 5px 0 0;
+  text-shadow: 0 2px 0 var(--ink); letter-spacing: .5px;
+}
+.sidePanel, #empiresPanel, #inspectPanel { padding: 14px; }
+.sidePanel .closeBtn, #empiresPanel .closeBtn, #inspectPanel .closeBtn {
+  width: 30px; height: 30px; top: 6px; right: 8px; border: 3px solid var(--ink); border-radius: 5px; font-size: 14px; font-weight: 700; color: #fff;
+  background: linear-gradient(180deg, #ff8b8b, var(--red) 50%, var(--red-lo)); box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 3px 0 var(--ink);
+  display: grid; place-items: center; padding: 0; text-shadow: 0 1px 0 var(--ink);
+}
+.sidePanel .closeBtn:hover, #empiresPanel .closeBtn:hover, #inspectPanel .closeBtn:hover { filter: brightness(1.15); background: linear-gradient(180deg, #ff8b8b, var(--red) 50%, var(--red-lo)); color: #fff; }
+.sidePanel .closeBtn:active, #empiresPanel .closeBtn:active, #inspectPanel .closeBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.panelHint, .diagnosticsHint, .sidePanel small { color: var(--text-dim); }
+.panelField, .lawToggle {
+  background: var(--plate-lo); border: 2px solid var(--ink); border-radius: 6px; padding: 8px 10px; color: var(--text);
+  box-shadow: inset 0 2px 0 rgba(0,0,0,.3);
+}
+.lawToggle b { color: var(--text); font-weight: 600; }
+.panelField select, select, input[type="number"], input[type="text"], #nameEditorInput {
+  background: #120e24; color: var(--text); border: 2px solid var(--ink); border-radius: 5px; padding: 6px 8px; font-family: var(--px-font); font-size: 14px;
+  box-shadow: inset 0 2px 0 rgba(0,0,0,.45);
+}
+input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; width: 26px; height: 26px; flex: none; border: 3px solid var(--ink); border-radius: 5px;
+  background: #120e24; box-shadow: inset 0 2px 0 rgba(0,0,0,.5); display: inline-grid; place-items: center; cursor: pointer;
+}
+input[type="checkbox"]:checked { background: linear-gradient(180deg, #8ef08f, var(--green-lo)); }
+input[type="checkbox"]:checked::after { content: '✔'; font-size: 15px; color: #0b3a14; font-weight: 700; line-height: 1; }
+input[type="range"] { appearance: none; -webkit-appearance: none; height: 16px; background: transparent; accent-color: var(--gold); }
+input[type="range"]::-webkit-slider-runnable-track { height: 10px; background: #120e24; border: 2px solid var(--ink); border-radius: 4px; box-shadow: inset 0 2px 0 rgba(0,0,0,.5); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 22px; margin-top: -8px; background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo)); border: 3px solid var(--ink); border-radius: 4px; box-shadow: 0 2px 0 var(--ink); }
+input[type="range"]::-moz-range-track { height: 10px; background: #120e24; border: 2px solid var(--ink); border-radius: 4px; }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 18px; background: var(--gold); border: 3px solid var(--ink); border-radius: 4px; }
+.aboutBox { background: var(--plate-lo); border: 2px solid var(--ink); border-radius: 6px; padding: 10px; margin: 10px 0; display: grid; gap: 8px; }
+.aboutTitle { color: var(--gold); font-size: 12px; letter-spacing: 3px; }
+.aboutRow { display: flex; justify-content: space-between; gap: 10px; color: var(--text-dim); font-size: 14px; }
+.aboutRow b { color: var(--gold-hi); }
+.panelActionBtn, .importBtn { padding: 9px 14px; font-size: 15px; font-weight: 600; display: block; text-align: center; width: 100%; margin-top: 6px; }
+#applyUpdateBtn { background: linear-gradient(180deg, #8ef08f, var(--green), var(--green-lo)); color: #07310f; text-shadow: none; }
+
+/* ---------- Modales (ayuda, tutorial, nombre) ---------- */
+.modalBox, .tutorialCard { border-radius: 10px; padding: 22px; }
+.modalBox h2, .tutorialCard h2 { color: var(--gold-hi); text-shadow: 0 3px 0 var(--ink); font-size: 24px; }
+.modalBox ul, .modalBox p, .tutorialCard p { color: var(--text-dim); }
+.modalBox ul b { color: var(--text); }
+#tutorialStep { color: var(--gold); letter-spacing: 3px; font-size: 13px; }
+.tutorialActions button { padding: 10px 18px; font-size: 16px; font-weight: 700; }
+dialog#nameEditor { background: var(--plate); border: 3px solid var(--ink); border-radius: 10px; box-shadow: var(--bevel), var(--lift); color: var(--text); }
+dialog::backdrop { background: rgba(8,5,20,.7); }
+
+/* ---------- Avisos ---------- */
+.toastMsg {
+  background: linear-gradient(180deg, var(--plate-hi), var(--plate)); border: 3px solid var(--ink); border-radius: 8px;
+  box-shadow: var(--bevel), 0 4px 0 var(--ink); color: var(--text); font-size: 15px; padding: 8px 14px;
+}
+#hoverInfo { border-radius: 6px; font-size: 14px; padding: 6px 10px; }
+
+/* ---------- Menú de pausa ---------- */
+#pauseMenu { background: radial-gradient(circle at 50% 40%, rgba(40,30,80,.55), rgba(6,4,16,.88)); backdrop-filter: blur(3px); }
+.pauseCard { border-radius: 12px; padding: 26px; }
+.pauseCard h1 { color: var(--gold-hi); text-shadow: 0 4px 0 var(--ink); font-size: 34px; }
+.pauseCard h3 { color: var(--gold); letter-spacing: 3px; font-size: 12px; }
+.pauseSubtitle { color: var(--text-dim); }
+.pauseFootnote { color: var(--text-dim); }
+.pauseAction { padding: 11px 12px; font-size: 15px; font-weight: 600; }
+.exitAction { background: linear-gradient(180deg, #ff9a9a, var(--red), var(--red-lo)); color: #fff; }
+.versionTag, .versionCorner span { color: var(--gold); letter-spacing: 2px; font-size: 13px; text-align: center; margin-top: 8px; text-shadow: 0 0 3px #000; }
+
+/* ---------- Menú principal ---------- */
+.menuOverlay {
+  background:
+    radial-gradient(ellipse 70% 55% at 22% 20%, rgba(99,204,255,.22) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 50% at 88% 82%, rgba(255,200,61,.18) 0%, transparent 62%),
+    radial-gradient(circle at 50% 35%, #231a45 0%, #0a0718 75%);
+}
+.menuCard.homeCard { width: 440px; background: none; border: 0; box-shadow: none; }
+.homeCard .menuEyebrow, .menuEyebrow {
+  color: var(--gold); font-size: 13px; letter-spacing: 5px; text-shadow: 0 0 4px #000;
+}
+.homeCard .menuTitle { line-height: .9; letter-spacing: 0; margin-bottom: 14px; filter: none; }
+.menuTitle .logoWord {
+  display: block; font-size: clamp(56px, 7.2vw, 104px); font-weight: 700; letter-spacing: 2px; color: #fff4c9;
+  -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill;
+  text-shadow: 0 6px 0 var(--gold-lo), 0 10px 0 var(--ink), 0 16px 24px rgba(0,0,0,.55);
+  background: none; -webkit-background-clip: border-box; background-clip: border-box; -webkit-text-fill-color: currentColor;
+}
+.menuTitle .logo3d, .homeCard .menuTitle span.logo3d {
+  display: inline-block; margin-top: 18px; padding: 4px 18px; font-size: 30px; letter-spacing: 6px; color: #07243a;
+  background: linear-gradient(180deg, #aeeaff, var(--sky) 50%, #2a8fd0); border: 4px solid var(--ink); border-radius: 6px;
+  box-shadow: var(--bevel), 0 5px 0 var(--ink); text-shadow: 0 1px 0 rgba(255,255,255,.5); -webkit-text-fill-color: #07243a; background-clip: border-box; -webkit-background-clip: border-box;
+  transform: rotate(-2deg);
+}
+.homeCard .menuTag { color: #d8d2f5; font-size: 19px; text-shadow: 0 0 4px #000; margin-bottom: 26px; }
+.homeCard button { text-align: left; padding: 15px 20px; border-radius: 8px; font-size: 20px; font-weight: 600; margin-bottom: 14px; }
+.homeCard .menuBtnPrimary { font-size: 24px; padding: 18px 22px; animation: btnPulse 2.4s ease-in-out infinite; }
+.homeCard .menuBtnSecondary { background: linear-gradient(180deg, var(--plate-hi), var(--plate) 60%, var(--plate-lo)); border: 3px solid var(--ink); }
+@keyframes btnPulse { 0%,100% { box-shadow: var(--bevel), 0 4px 0 var(--ink), 0 0 0 0 rgba(255,200,61,.0); } 50% { box-shadow: var(--bevel), 0 4px 0 var(--ink), 0 0 22px 2px rgba(255,200,61,.55); } }
+.saveHint { color: var(--text-dim); font-size: 14px; }
+.homeCaption { text-shadow: 0 0 6px #000; }
+.homeCaption span { color: var(--gold); letter-spacing: 5px; }
+.homeCaption h2 { font-size: clamp(28px, 3vw, 44px); line-height: 1.1; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 0 4px 0 var(--ink); }
+.versionCorner { position: fixed; left: 18px; bottom: 14px; z-index: 5; display: flex; align-items: center; gap: 12px; }
+.versionCorner span { margin: 0; font-size: 14px; background: var(--plate-lo); border: 2px solid var(--ink); border-radius: 5px; padding: 3px 9px; }
+.updateChip { border: 3px solid var(--ink); border-radius: 6px; padding: 4px 12px; font-size: 14px; font-weight: 700; color: #07310f; background: linear-gradient(180deg, #8ef08f, var(--green), var(--green-lo)); box-shadow: 0 3px 0 var(--ink); animation: btnPulse 1.8s infinite; }
+
+/* ---------- Creador de mundos ---------- */
+.menuCard { background: linear-gradient(180deg, var(--plate-hi) 0, var(--plate) 18px, var(--plate) 100%); border: 4px solid var(--ink); border-radius: 12px; box-shadow: var(--bevel), 0 8px 0 var(--ink), 0 20px 40px rgba(0,0,0,.5); }
+.menuCard::before { display: none; }
+.creatorBanner .menuTitle.small, .menuCard .menuTitle.small { color: #fff4c9; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; text-shadow: 0 4px 0 var(--gold-lo), 0 7px 0 var(--ink); font-size: 42px; -webkit-text-fill-color: currentColor; background: none; }
+.creatorSection > label { color: var(--gold); font-size: 17px; letter-spacing: 3px; text-shadow: 0 0 3px #000; }
+.optionHint { color: var(--text-dim); }
+.optionBtn { padding: 10px; font-size: 15px; font-weight: 600; border-radius: 8px; background: linear-gradient(180deg, #3b3460, var(--plate-lo)); }
+.optionBtn .oIco { font-size: 26px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.5)); }
+.optionBtn.active { color: #2b1800; box-shadow: var(--bevel), 0 4px 0 var(--ink), 0 0 0 3px var(--gold-hi); }
+.optionBtn.active::after { background: var(--green); color: #07310f; border: 2px solid var(--ink); }
+#mapTypeGrid .optionBtn { background: linear-gradient(180deg, #3b3460, var(--plate-lo)); }
+#mapTypeGrid .optionBtn.active, .optionBtn.active { background: linear-gradient(180deg, var(--gold-hi), var(--gold) 45%, var(--gold-lo)); }
+.creatorBanner { border-radius: 8px; }
+
+/* ---------- Móvil / táctil ---------- */
+#touchControls button { border: 3px solid var(--ink); background: linear-gradient(180deg, var(--plate-hi), var(--plate-lo)); border-radius: 8px; box-shadow: var(--bevel), 0 3px 0 var(--ink); color: var(--text); }
+#toolTrayFab { border-radius: 50%; box-shadow: var(--bevel), 0 4px 0 var(--ink), 0 8px 16px rgba(0,0,0,.4); }
+@media (max-width: 720px) {
+  .toolBtn { width: 58px; height: 58px; font-size: 22px; }
+  .toolBtn .lbl { font-size: 10px; max-width: 52px; }
+  .stat { height: 32px; font-size: 14px; }
+  .speedBtn, #dayLockBtn { width: 30px; height: 30px; font-size: 12px; }
+  #speedBar { gap: 3px; padding: 3px; }
+  #topActions button { width: 38px; height: 38px; font-size: 17px; }
+  .categoryBtn { padding: 8px 12px; font-size: 14px; }
+  .homeCard .menuTitle .logoWord { font-size: clamp(46px, 15vw, 64px); }
+  .homeCard button { font-size: 18px; padding: 13px 16px; }
+  .homeCard .menuBtnPrimary { font-size: 20px; }
+  .versionCorner { left: 10px; bottom: 8px; }
+}
+html.reduceMotion .homeCard .menuBtnPrimary, html.reduceMotion .updateChip { animation: none; }
+@media (prefers-reduced-motion: reduce) { .homeCard .menuBtnPrimary, .updateChip { animation: none; } }
+/* alto contraste existente: contornos más marcados */
+html.highContrast, body.highContrast { --ink: #000; }
+
+/* ---------- Pantalla de Ajustes ---------- */
+#settingsPanel { background: radial-gradient(circle at 50% 30%, #2a2050 0%, #0b0818 80%); border: 0; box-shadow: none; border-radius: 0; }
+#settingsPanel > .panelTitle { margin: 0; border: 3px solid var(--ink); border-radius: 10px; font-size: 34px; padding: 12px 20px; box-shadow: var(--bevel), 0 4px 0 var(--ink); }
+#settingsPanel .closeBtn { top: 26px; right: 32px; width: 44px; height: 44px; font-size: 20px; }
+.settingsNav { gap: 12px; }
+.settingsNav button { padding: 14px 16px; font-size: 17px; font-weight: 600; border: 3px solid var(--ink); border-radius: 8px; color: var(--text); background: linear-gradient(180deg, var(--plate-hi), var(--plate) 60%, var(--plate-lo)); box-shadow: var(--bevel), 0 4px 0 var(--ink); }
+.settingsNav button.active { background: linear-gradient(180deg, var(--gold-hi), var(--gold) 45%, var(--gold-lo)); color: #2b1800; border-color: var(--ink); }
+.settingsPage h2 { color: var(--gold-hi); text-shadow: 0 3px 0 var(--ink); font-size: 30px; }
+.settingsPage > p { color: var(--text-dim); }
+.settingsPage > label { background: var(--plate-lo); border: 3px solid var(--ink); border-radius: 8px; padding: 16px; box-shadow: inset 0 3px 0 rgba(0,0,0,.35); color: var(--text); }
+.settingsFooter { color: var(--text-dim); border-top: 3px solid var(--ink); }
+.aboutBox { margin: 0; }

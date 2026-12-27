@@ -25,6 +25,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  if (url.pathname.endsWith('/version.json')) return; // siempre a la red: es la señal de «hay actualización»
 
   // Navegación: red primero (versión nueva) y, sin conexión, el shell en caché.
   if (req.mode === 'navigate') {

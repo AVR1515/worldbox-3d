@@ -1,10 +1,10 @@
-# WorldBox 3D (WB3D)
+# Génesis 3D (WB3D)
 
 Simulador de mundos 3D para navegador, inspirado en WorldBox, construido con [Three.js](https://threejs.org/) y sin dependencias de red en tiempo de ejecución: todo el motor, los modelos y el audio se sirven desde el propio proyecto.
 
 Un mundo generado proceduralmente (terreno, biomas, clima, minerales) se puebla con fauna, criaturas civilizadas (humanos, orcos, elfos, enanos) y criaturas fantásticas. El jugador interviene con más de 50 poderes divinos — terraformar, invocar, bendecir, maldecir, desatar desastres — mientras las civilizaciones crecen de forma autónoma: fundan aldeas, forman clanes y familias, heredan genes, desarrollan cultura/idioma/religión propios, comercian, hacen la guerra y se alían entre sí.
 
-## Estado actual (v0.8.0)
+## Estado actual (v1.0.0) — ver [CHANGELOG](docs/CHANGELOG.md)
 
 - **Mundo**: terreno con heightmap, 11 biomas, clima y temperatura por celda, ríos, hielo/lava, minerales finitos (piedra/oro/gemas), navegación A* independiente para tierra/agua/aire.
 - **Criaturas**: 17 tipos (fauna, civilizadas y fantásticas) con genes heredables, adaptación climática, subespecies emergentes, estados temporales (congelación, veneno, escudo, locura, bendición, maldición) y LOD con instancing para escalar a miles de unidades.
@@ -109,3 +109,7 @@ El juego es 100 % cliente: no necesita servidor ni base de datos (las partidas s
    - Alternativa sin instalar nada: en GitHub → Actions → "Paquete Hostinger" → Run workflow y descarga el zip del artefacto.
 3. En Hostinger: hPanel → Administrador de archivos → `public_html` → sube el zip y pulsa **Extraer**.
 4. Abre tu dominio. Sirve también desde una subcarpeta.
+
+## Versiones y actualizaciones
+
+La versión vive en `package.json` (formato `vMAYOR.MENOR.PARCHE`) y se muestra en el menú principal, el menú de pausa y Ajustes → Acerca de. Cada build publica `version.json`; el botón **Buscar actualizaciones** lo compara con la versión en ejecución, y **Actualizar ahora** limpia la caché de la app y recarga (las partidas guardadas no se tocan). Para sacar una versión nueva: sube el número en `package.json`, añade la entrada en `docs/CHANGELOG.md` y haz merge a `master` (el workflow de GitHub Pages despliega solo).

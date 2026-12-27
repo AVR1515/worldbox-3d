@@ -44,13 +44,13 @@ async function walk(dir) {
 }
 const shell = (await walk(dist))
   .map(f => path.relative(dist, f).split(path.sep).join('/'))
-  .filter(f => !f.startsWith('assets/packs/') && !f.endsWith('.map') && f !== 'sw.js' && f !== '.htaccess'
+  .filter(f => !f.startsWith('assets/packs/') && !f.endsWith('.map') && f !== 'sw.js' && f !== '.htaccess' && f !== 'version.json'
     && !/\.(glb|gltf|png)$/i.test(f.replace(/^icons\/.*/, '')) && !/^assets\/(tree-lods|ork)/.test(f)
     && (!/\.jpe?g$/i.test(f) || f === 'assets/menu-world.jpg' || /-[\w-]{8}\.jpe?g$/.test(f)))
   .map(f => './' + f);
 shell.push('./');
 const swPath = path.join(dist, 'sw.js');
-const build = Date.now().toString(36);
+const build = JSON.parse(await readFile(path.join(dist, 'version.json'), 'utf8')).build;
 await writeFile(swPath, (await readFile(swPath, 'utf8')).replace('__BUILD__', build).replace('__PRECACHE__', JSON.stringify(shell)));
 console.log(`sw.js: ${shell.length} archivos precargados (build ${build})`);
 
