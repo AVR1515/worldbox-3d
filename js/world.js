@@ -197,7 +197,21 @@ function applyTerrainDetailShader(material) {
       rockColor *= 0.60 + rockGrain * 0.48 + terrainNoise(rockUV * 1.7) * 0.32 + strata * 0.055;
       rockColor *= 1.0 - seam * 0.19;
       cliff *= 0.86 + strataWarp * 0.14;
-      diffuseColor.rgb = mix(diffuseColor.rgb, rockColor, cliff);`);
+      diffuseColor.rgb = mix(diffuseColor.rgb, rockColor, cliff);
+      float terrainCliff = cliff;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {
+        // Relieve fino: pequeñas irregularidades del suelo y grietas en la roca, solo de cerca.
+        float bumpFade = 1.0 - smoothstep(35.0, 130.0, length(vViewPosition));
+        if (bumpFade > 0.0) {
+          vec2 bp = vDetailWorldPos.xz;
+          float b0 = terrainNoise(bp * 3.1) * 0.6 + terrainNoise(bp * 9.0) * 0.4;
+          float bx = terrainNoise((bp + vec2(0.1, 0.0)) * 3.1) * 0.6 + terrainNoise((bp + vec2(0.1, 0.0)) * 9.0) * 0.4;
+          float bz = terrainNoise((bp + vec2(0.0, 0.1)) * 3.1) * 0.6 + terrainNoise((bp + vec2(0.0, 0.1)) * 9.0) * 0.4;
+          vec3 bumpW = vec3(-(bx - b0), 0.0, -(bz - b0)) * 10.0 * (0.14 + terrainCliff * 0.5);
+          normal = normalize(normal + (viewMatrix * vec4(bumpW, 0.0)).xyz * bumpFade);
+        }
+      }`);
   };
 }
 
