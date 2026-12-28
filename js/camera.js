@@ -11,6 +11,7 @@ export class CameraRig {
     this.azimuth = Math.PI * 0.25;
     this.polar = Math.PI * 0.32;
     this.distance = 46;
+    this.analog = { moveX: 0, moveZ: 0, lookX: 0, lookY: 0 }; // palancas táctiles, -1..1
     this.minDist = 6;
     this.maxDist = 240;
     this.panDisabled = false;
@@ -244,6 +245,15 @@ export class CameraRig {
       if (this.keys['KeyA'] || this.keys['ArrowLeft']) this.target.addScaledVector(right, -panSpeed);
       if (this.keys['KeyD'] || this.keys['ArrowRight']) this.target.addScaledVector(right, panSpeed);
     }
+    const A = this.analog, dead = v => Math.abs(v) < .12 ? 0 : (v - Math.sign(v) * .12) / .88;
+    const mx = dead(A.moveX), mz = dead(A.moveZ), lx = dead(A.lookX), ly = dead(A.lookY);
+    if (!this.panDisabled && (mx || mz)) {
+      const f = new THREE.Vector3(Math.sin(this.azimuth), 0, Math.cos(this.azimuth)), r = new THREE.Vector3(f.z, 0, -f.x);
+      const sp = Math.max(6, this._dist) * 1.1 * dt;
+      this.target.addScaledVector(f, mz * sp * Math.abs(mz)).addScaledVector(r, mx * sp * Math.abs(mx));
+    }
+    if (!this.aerial) this.azimuth -= lx * Math.abs(lx) * dt * 2.2;
+    if (!this.aerial && !this.panDisabled && ly) this.polar = Math.min(Math.PI * 0.49, Math.max(0.1, this.polar + ly * Math.abs(ly) * dt * 1.5));
     if (!this.aerial) {
       if (this.keys['KeyQ']) this.azimuth += dt * 1.7;
       if (this.keys['KeyE']) this.azimuth -= dt * 1.7;

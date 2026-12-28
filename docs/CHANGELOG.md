@@ -8,6 +8,10 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.15.0
+
+- **Palancas táctiles estilo videojuego:** palanca izquierda para moverse en cualquier dirección y palanca derecha para mirar (girar e inclinar), ambas analógicas (más inclinación, más velocidad), más botones de zoom + / −. Sustituyen a los botones de flechas.
+
 ## v1.14.1
 
 - **Ríos:** la lámina de agua se suaviza (sin picos ni escalones), queda hundida en el cauce y en la desembocadura toma el color del mar. Sombreado de superficie simplificado.

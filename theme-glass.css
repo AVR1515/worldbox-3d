@@ -601,18 +601,22 @@ body.handTool #brushRow { display: none !important; }
   #lawsList, #layersList, #empiresList { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
 }
 
-/* Controles táctiles grandes: cruceta de movimiento + panel de cámara (girar, inclinar, zoom) */
-#touchControls { width: auto !important; height: auto !important; display: none; gap: 16px; align-items: flex-end; grid-template: none !important; }
+/* Controles táctiles: dos palancas analógicas (mover / mirar) y zoom */
+#touchControls { position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important; width: auto !important; height: auto !important; transform: none !important; display: none; justify-content: space-between; align-items: flex-end; padding: 0 calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal)); pointer-events: none; background: none !important; grid-template: none !important; z-index: 18; }
 @media (pointer: coarse) { #touchControls { display: flex !important; } }
-body.deskHud #touchControls { left: calc(14px + var(--sal)); bottom: calc(14px + var(--sab)); }
-#touchControls .padGroup { display: grid; gap: 7px; }
-#movePad { grid-template: repeat(2, 66px) / repeat(3, 66px); }
-#lookPad { grid-template: repeat(2, 66px) / repeat(3, 66px); }
-#touchControls button { width: 66px; height: 66px; font-size: 24px; border-radius: 22px !important; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-#lookPad button { font-size: 26px; background: rgba(255,255,255,.10); }
+body.deskHud #touchControls { left: 0 !important; bottom: 0 !important; }
+#touchControls > * { pointer-events: auto; }
+.flyRight { display: flex; align-items: flex-end; gap: 14px; margin-right: 128px; }
+.flyJoy { position: relative; width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(circle, rgba(255,255,255,.07) 0 40%, rgba(255,255,255,.14) 100%); border: 1.5px solid rgba(255,255,255,.34); box-shadow: 0 6px 22px rgba(0,0,0,.3), inset 0 0 0 14px rgba(255,255,255,.04);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.flyJoy .lbl { position: absolute; top: 9px; font: 600 10px/1 Outfit, system-ui; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.55); font-style: normal; pointer-events: none; }
+.flyJoy .knob { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.78); box-shadow: 0 3px 12px rgba(0,0,0,.35); pointer-events: none; will-change: transform; }
+.flyZoom { display: grid; gap: 10px; }
+.flyZoom button { width: 60px; height: 60px; border-radius: 50% !important; font-size: 26px; touch-action: none; user-select: none; -webkit-user-select: none; }
 @media (max-height: 520px) {
-  #movePad, #lookPad { grid-template: repeat(2, 52px) / repeat(3, 52px); gap: 5px; }
-  #touchControls { gap: 10px; }
-  #touchControls button { width: 52px; height: 52px; font-size: 19px; border-radius: 17px !important; }
-  body.deskHud #touchControls { width: auto; height: auto; }
+  .flyJoy { width: 118px; height: 118px; } .flyJoy .knob { width: 50px; height: 50px; }
+  .flyZoom button { width: 48px; height: 48px; font-size: 22px; }
+  .flyRight { margin-right: 104px; gap: 10px; }
+  #touchControls { padding-bottom: calc(10px + var(--sab)); }
 }

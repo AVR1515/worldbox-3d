@@ -1527,7 +1527,28 @@ minimap.addEventListener('pointerdown', event => {
   rig.target.set(x, world.heightAtWorld(x, z), z);
 });
 
-const touchKey = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', rotL: 'KeyQ', rotR: 'KeyE', tiltUp: 'KeyR', tiltDown: 'KeyF', zoomIn: 'KeyZ', zoomOut: 'KeyX' };
+const touchKey = { zoomIn: 'KeyZ', zoomOut: 'KeyX' };
+// Dos palancas analógicas como en un mando: izquierda = moverse (adelante/atrás/lados), derecha =
+// mirar (girar a los lados e inclinar arriba/abajo). Cuanto más se inclina, más rápido.
+function setupFlyJoystick(el, onChange) {
+  const knob = el.querySelector('.knob');
+  let id = null;
+  const apply = (x, y) => { knob.style.transform = `translate(${x * el.clientWidth * .32}px, ${y * el.clientWidth * .32}px)`; onChange(x, y); };
+  const move = e => {
+    const r = el.getBoundingClientRect(), R = r.width / 2;
+    let dx = (e.clientX - (r.left + R)) / (R * .72), dy = (e.clientY - (r.top + R)) / (R * .72);
+    const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+    apply(dx, dy);
+  };
+  const end = e => { if (e && e.pointerId !== id) return; id = null; apply(0, 0); };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; try { el.setPointerCapture(id); } catch { /* sin captura */ } move(e); });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, end);
+  window.addEventListener('blur', () => end());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) end(); });
+}
+setupFlyJoystick(document.getElementById('joyMove'), (x, y) => { rig.analog.moveX = x; rig.analog.moveZ = y; });
+setupFlyJoystick(document.getElementById('joyLook'), (x, y) => { rig.analog.lookX = x; rig.analog.lookY = y; });
 // Cada botón recuerda el puntero que lo pulsa. Cualquier fin de gesto (soltar, cancelar, perder la
 // captura, salir de la pestaña) suelta la tecla: antes, si el evento no llegaba al botón, la tecla
 // virtual se quedaba pulsada y la cámara seguía moviéndose sola.
