@@ -1809,15 +1809,16 @@ export class World {
     });
   }
 
-  terraform(vx, vz, radius, delta) {
+  // Con `target`, `delta` (0..1) es la fuerza con que cada celda se acerca a esa altura (aplanar).
+  terraform(vx, vz, radius, delta, target = null) {
     this.forEachInRadius(vx, vz, radius, (x, z, t) => {
       const i = this.idx(x, z);
       const ease = smoothstep(1 - t);
-      let h = this.height[i] + delta * ease;
+      let h = target == null ? this.height[i] + delta * ease : this.height[i] + (target - this.height[i]) * Math.min(1, delta * ease);
       h = Math.max(0, Math.min(CONFIG.MAX_H, h));
       this.height[i] = h;
       if (this.riverMask[i]) {
-        if (delta > 0 && h > this.riverHeight[i] + 0.08) {
+        if ((target != null || delta > 0) && h > this.riverHeight[i] + 0.08) {
           this.riverMask[i] = 0;
           this.riverHeight[i] = 0;
         }

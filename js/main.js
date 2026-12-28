@@ -706,9 +706,9 @@ for (const p of POWERS) {
 }
 
 const toolSections = {
-  world: [['Relieve', ['inspect','raise','lower','water','erase']], ['Biomas', ['tree','biome_forest','biome_dry','biome_swamp']], ['Temperatura', ['frost','heat','lava']]],
+  world: [['Relieve', ['inspect','raise','lower','flatten','water','erase']], ['Biomas', ['tree','biome_forest','biome_dry','biome_swamp']], ['Temperatura', ['frost','heat','lava']]],
   life: [['Civilizaciones', ['spawn_human','spawn_orc','spawn_elf','spawn_dwarf','control']], ['Fauna', ['spawn_herb','spawn_carn','spawn_fish','spawn_boar','spawn_bear']], ['Fantasía', ['spawn_dragon','spawn_demon','spawn_skeleton','spawn_mage','spawn_fairy','spawn_ghost','spawn_alien','zombie']]],
-  divine: [['Bendiciones y estados', ['heal','shield','poison','madness','curse','clone','magnet']], ['Naturaleza y desastres', ['fire','rain','lightning','meteor','earthquake','plague','tornado','acidrain']], ['Explosivos', ['landmine','bomb','tnt','megabomb','nuke','antimatter']]],
+  divine: [['Bendiciones y estados', ['heal','shield','poison','madness','curse','clone','magnet']], ['Naturaleza y desastres', ['fire','rain','lightning','meteor','volcano','earthquake','plague','tornado','acidrain']], ['Explosivos', ['landmine','bomb','tnt','megabomb','nuke','antimatter']]],
   reino: [['Diplomacia', ['diplomacy']]],
 };
 function showToolSubset(tools) {
@@ -903,6 +903,25 @@ function applyPower(def, hit) {
   switch (def.id) {
     case 'raise': world.terraform(gx, gz, brushSize, 0.9); break;
     case 'lower': world.terraform(gx, gz, brushSize, -0.9); break;
+    case 'flatten': {
+      // Nivela hacia la altura de la celda donde empezó el trazo (arrastrar mantiene ese nivel).
+      if (levelTarget == null) levelTarget = world.height[world.idx(gx, gz)];
+      world.terraform(gx, gz, brushSize, 0.5, levelTarget);
+      break;
+    }
+    case 'volcano': {
+      // Cono de roca con cráter de lava: se alza, se hunde el centro y se funde.
+      const base = Math.max(7, brushSize * 2.4);
+      world.terraform(gx, gz, base, 14);
+      world.terraform(gx, gz, Math.max(2, base * 0.28), -6);
+      world.applyHeat(gx, gz, Math.max(2, base * 0.28), 95, true);
+      world.applyHeat(gx, gz, base * 0.5, 40, false);
+      creatures.killAllInRadius(wx, wz, 1.6);
+      vfx.spawnExplosion(wx, world.groundY(gx, gz), wz, 2.2, 0xff6a1f);
+      triggerImpact(wx, wz, 1.2, 0.8, 60);
+      toast('🌋 Surge un volcán', { history: false });
+      break;
+    }
     case 'water': world.floodWater(gx, gz, brushSize); break;
     case 'tree': world.plantTreesInRadius(gx, gz, brushSize * 0.8); break;
     case 'biome_forest': world.paintBiome(gx, gz, brushSize, 0.92, true); break;
@@ -2095,7 +2114,8 @@ document.getElementById('photoExitBtn').addEventListener('click', () => setPhoto
 document.getElementById('photoShotBtn').addEventListener('click', takePhoto);
 
 // ---------- Deshacer / rehacer del esculpido (subir/bajar terreno) ----------
-const SCULPT_TOOLS = new Set(['raise', 'lower']);
+const SCULPT_TOOLS = new Set(['raise', 'lower', 'flatten', 'volcano']);
+let levelTarget = null; // altura objetivo de «Aplanar» durante un trazo
 const undoStack = [], redoStack = [];
 let strokeBefore = null, strokeWorld = null;
 const undoBtns = ['undoBtn', 'brushUndoBtn'].map(id => document.getElementById(id)).filter(Boolean);
@@ -2109,6 +2129,7 @@ function beginSculptStroke() {
   strokeBefore = world.captureHeights(); strokeWorld = world;
 }
 function endSculptStroke() {
+  levelTarget = null;
   if (!strokeBefore) return;
   const before = strokeBefore, w = strokeWorld; strokeBefore = null; strokeWorld = null;
   if (w !== world) return;

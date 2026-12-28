@@ -42,6 +42,8 @@ const P = {
   // --- poderes ---
   inspect: '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
   raise: '<path d="M2 20l7-12 4 6 3-4 6 10z"/>',
+  flatten: '<path d="M3 12h18M6 8l-3 4 3 4M18 8l3 4-3 4"/>',
+  volcano: '<path d="M3 20 9 9h6l6 11zM10 9l-1-3M14 9l1-4M12 9V5"/>',
   lower: '<path d="M12 4v14M5 12l7 7 7-7"/>',
   water: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
   tree: '<path d="M12 22v-6M12 3l6 8h-3l4 6H5l4-6H6z"/>',

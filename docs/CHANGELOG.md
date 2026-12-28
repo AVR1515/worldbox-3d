@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.12.0 — 28-dic-2026 · «Esculpir mejor»
+- Nuevo poder **Aplanar** (Mundo ▸ Relieve): nivela el terreno hacia la altura donde empiezas el trazo; arrastrar mantiene ese nivel. Se puede deshacer.
+- Nuevo poder **Volcán** (Poderes ▸ Naturaleza y desastres): alza un cono de roca con cráter de lava; su tamaño sigue al del pincel. Se puede deshacer el relieve.
+- Iconos propios para ambos.
+
 ## v1.11.0 — 28-dic-2026 · «Mover primero»
 **Controles**
 - El juego arranca con la **mano** (mover/inspeccionar) y el panel de herramientas **cerrado**, en vez de con Elevar abierto. Un dedo o el botón izquierdo del ratón arrastran el mapa; pulsar sin arrastrar inspecciona; dos dedos hacen zoom, giro y desplazamiento. Si controlas una criatura, un dedo orbita a su alrededor.

@@ -2,6 +2,7 @@ export const POWERS = Object.freeze([
   { id: 'inspect', icon: '🖐️', label: 'Inspec.', continuous: false, radius: false },
   { id: 'raise', icon: '⛰️', label: 'Elevar', continuous: true, radius: true },
   { id: 'lower', icon: '🕳️', label: 'Bajar', continuous: true, radius: true },
+  { id: 'flatten', icon: '▬', label: 'Aplanar', continuous: true, radius: true },
   { id: 'water', icon: '💧', label: 'Agua', continuous: true, radius: true },
   { id: 'tree', icon: '🌳', label: 'Bosque', continuous: true, radius: true },
   { id: 'biome_forest', icon: '🌿', label: 'Pradera', continuous: true, radius: true },
@@ -13,6 +14,7 @@ export const POWERS = Object.freeze([
   { id: 'heat', icon: '☀️', label: 'Calentar', continuous: true, radius: true },
   { id: 'lava', icon: '🌋', label: 'Lava', continuous: true, radius: true },
   { id: 'lightning', icon: '⚡', label: 'Rayo', continuous: false, radius: false },
+  { id: 'volcano', icon: '🌋', label: 'Volcán', continuous: false, radius: false },
   { id: 'meteor', icon: '☄️', label: 'Meteoro', continuous: false, radius: true },
   { id: 'spawn_herb', icon: '🐑', label: 'Herbívoro', continuous: false, radius: false },
   { id: 'spawn_carn', icon: '🐺', label: 'Carnívoro', continuous: false, radius: false },
@@ -62,9 +64,9 @@ export const BOMB_TIERS = Object.freeze({
 });
 
 export const POWER_CATEGORIES = Object.freeze([
-  { id: 'world', label: '🌍 Mundo', tools: ['inspect', 'raise', 'lower', 'water', 'tree', 'biome_forest', 'biome_dry', 'biome_swamp', 'frost', 'heat', 'lava', 'erase'] },
+  { id: 'world', label: '🌍 Mundo', tools: ['inspect', 'raise', 'lower', 'flatten', 'water', 'tree', 'biome_forest', 'biome_dry', 'biome_swamp', 'frost', 'heat', 'lava', 'erase'] },
   { id: 'life', label: '🐾 Seres', tools: ['spawn_herb', 'spawn_carn', 'spawn_fish', 'spawn_boar', 'spawn_bear', 'spawn_human', 'spawn_orc', 'spawn_elf', 'spawn_dwarf', 'spawn_dragon', 'spawn_demon', 'spawn_skeleton', 'spawn_mage', 'spawn_fairy', 'spawn_ghost', 'spawn_alien', 'zombie', 'control'] },
-  { id: 'divine', label: '⚡ Poderes', tools: ['heal', 'shield', 'poison', 'madness', 'curse', 'clone', 'fire', 'rain', 'lightning', 'meteor', 'earthquake', 'plague', 'tornado', 'acidrain', 'magnet', 'landmine', 'bomb', 'tnt', 'megabomb', 'nuke', 'antimatter'] },
+  { id: 'divine', label: '⚡ Poderes', tools: ['heal', 'shield', 'poison', 'madness', 'curse', 'clone', 'fire', 'rain', 'lightning', 'meteor', 'volcano', 'earthquake', 'plague', 'tornado', 'acidrain', 'magnet', 'landmine', 'bomb', 'tnt', 'megabomb', 'nuke', 'antimatter'] },
   { id: 'reino', label: '🏰 Reino', tools: ['diplomacy'] },
 ]);
 
