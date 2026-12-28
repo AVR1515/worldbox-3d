@@ -5,7 +5,7 @@ import { escapeHtml } from './core/text-utils.js';
 // player rename a city or mark a creature as their followed favorite. Pulled out of main.js
 // (Fase 8 cleanup) since it's a self-contained renderer: given read access to the current sim
 // state it only ever touches its own panel element, never the scene or the simulation itself.
-export function createInspectionPanel({ getCreatures, getSettlements, getCivilization, getStatuses, getFollowing, setFollowing, toast, editName }) {
+export function createInspectionPanel({ getCreatures, getSettlements, getCivilization, getStatuses, getFollowing, setFollowing, toast, editName, onPossess }) {
   const inspectPanel = document.getElementById('inspectPanel');
   let inspectedEntity = null;
 
@@ -67,8 +67,10 @@ export function createInspectionPanel({ getCreatures, getSettlements, getCiviliz
       <div class="barRow"><span>❤️ Salud</span><div class="barTrack"><div class="barFill health" style="width:${Math.max(0, Math.min(100, (c.health / Math.max(1, c.maxHealth)) * 100))}%"></div></div></div>
       <div class="barRow"><span>🍗 Hambre</span><div class="barTrack"><div class="barFill hunger" style="width:${Math.max(0, Math.min(100, c.hunger))}%"></div></div></div>
       <div class="traitsRow">${traitsHtml}</div>
+      ${onPossess && c.alive ? '<button class="inspectAction" id="possessBtn">🎮 Controlar</button>' : ''}
     `;
     bindCloseBtn();
+    document.getElementById('possessBtn')?.addEventListener('click', () => onPossess(c));
     document.getElementById('favoriteBtn').addEventListener('click', () => {
       setFollowing(getFollowing()?.id === c.id ? null : c);
       showCreatureInspect(c);

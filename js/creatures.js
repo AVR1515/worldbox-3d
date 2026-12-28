@@ -496,6 +496,39 @@ export class CreatureManager {
     c.jumpVelocity = JUMP_SPEED;
   }
 
+  // Ataque cuerpo a cuerpo de la criatura controlada: golpea al ser más cercano dentro de un cono
+  // frontal. Devuelve null (sin criatura), { cooldown } si aún recarga, o { hit, kill, target, damage }.
+  possessedAttack() {
+    const c = this.possessedId != null ? this.creatureById.get(this.possessedId) : null;
+    if (!c || !c.alive) return null;
+    if (this._animationTime < (c.attackReadyAt || 0)) return { cooldown: true };
+    c.attackReadyAt = this._animationTime + 0.6;
+    const def = TYPES[c.type] || { size: .45 };
+    const reach = 1.7 + def.size * 1.6;
+    const fx = Math.sin(c.heading || 0), fz = Math.cos(c.heading || 0);
+    const nearby = this._ensureSpatialIndex().queryRadius(c.x, c.z, reach, other => other.alive && !other.possessed && other.id !== c.id, this._radiusQuery);
+    let best = null, bestScore = Infinity;
+    for (const other of nearby) {
+      const dx = other.x - c.x, dz = other.z - c.z, dist = Math.hypot(dx, dz) || .001;
+      const facing = (dx * fx + dz * fz) / dist;
+      if (facing < 0.1 && dist > 0.9) continue; // fuera del cono frontal (salvo a quemarropa)
+      const score = dist - facing * 0.6;
+      if (score < bestScore) { bestScore = score; best = other; }
+    }
+    c.attackAnim = 0.3;
+    if (!best) return { hit: false };
+    const dx = best.x - c.x, dz = best.z - c.z, dist = Math.hypot(dx, dz) || .001;
+    c.heading = Math.atan2(dx, dz);
+    const damage = (14 + def.size * 32) * (c.damageMul || 1);
+    best.health -= damage;
+    // Pequeño empuje hacia atrás (solo si el destino no es agua para criaturas de tierra).
+    const nx = best.x + dx / dist * 0.55, nz = best.z + dz / dist * 0.55;
+    if (!this._isLiquidWaterWorld(nx, nz, best.type === 'fish') || best.type === 'fish') { best.x = nx; best.z = nz; }
+    const kill = best.health <= 0;
+    if (kill) this.civilizationSystem?.recordKill(c, best);
+    return { hit: true, kill, target: best, damage };
+  }
+
   killAllInRadius(wx, wz, radius) {
     let killed = 0;
     const nearby = this._ensureSpatialIndex().queryRadius(wx, wz, radius, creature => creature.alive, this._radiusQuery);

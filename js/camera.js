@@ -243,6 +243,8 @@ export class CameraRig {
     if (!this.aerial) {
       if (this.keys['KeyQ']) this.azimuth += dt * 1.7;
       if (this.keys['KeyE']) this.azimuth -= dt * 1.7;
+    }
+    if (!this.aerial && !this.panDisabled) {
       if (this.keys['KeyR']) this.polar = Math.max(0.1, this.polar - dt * 1.1);
       if (this.keys['KeyF']) this.polar = Math.min(Math.PI * 0.49, this.polar + dt * 1.1);
     }

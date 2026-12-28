@@ -8,6 +8,15 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.7.0 — 28-dic-2026 · «Ser otro»
+**Experiencia al controlar una criatura**
+- Botón **🎮 Controlar** en la ficha de cualquier ser (antes solo con el poder Poseer o «Vista humana»).
+- Nuevo panel con nombre, especie, **barras de vida y hambre** en vivo (se marca en rojo con poca vida) y botón para soltar.
+- **Atacar** (tecla `F` o botón): golpe cuerpo a cuerpo con alcance según el tamaño, cono frontal, enfriamiento, empuje y bajas contadas; sacudida y sonido al impactar.
+- Botones de **Saltar**, **Correr** (alterna) y **Atacar** accesibles en pantalla.
+- **Palanca virtual** en táctil: movimiento analógico relativo a la cámara; empujarla al máximo corre.
+- Aviso al morir la criatura controlada; la cámara de inclinación `R`/`F` ya no choca con la tecla de ataque.
+
 ## v1.6.0 — 28-dic-2026 · «Rendimiento y cámara»
 **Rendimiento** (un mapa mediano pasó de ~1,25 M a ~0,33 M triángulos por fotograma)
 - Árboles rediseñados: ~10× menos triángulos (pino 2.982 → 296; árbol redondo 1.776 → 610) con mejor aspecto: copas irregulares con facetas, pinos de capas caídas, troncos cónicos con base ensanchada, abedules con corteza marcada, acacias de copa plana.

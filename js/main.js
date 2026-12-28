@@ -818,6 +818,7 @@ window.addEventListener('keydown', e => {
     if (possessing) { if (!e.repeat) creatures.triggerJump(); }
     else setSimSpeed(simSpeed === 0 ? lastRunningSpeed : 0);
   }
+  if (e.code === 'KeyF' && possessing && !e.repeat) possessAttack();
   if (e.code === 'KeyV' && humanViewOn && !e.repeat) {
     rig.setFirstPerson(!rig.firstPerson);
     syncViewModeButton();
@@ -1093,6 +1094,7 @@ const { showCreatureInspect, showSettlementInspect, closeInspect, refreshIfOpen:
   setFollowing,
   toast,
   editName,
+  onPossess: c => possessCreature(c),
 });
 
 // ---------- Empires panel ----------
@@ -1834,17 +1836,104 @@ document.getElementById('viewModeBtn').addEventListener('click', () => {
   rig.setFirstPerson(!rig.firstPerson);
   syncViewModeButton();
 });
+const pbEls = {
+  banner: document.getElementById('possessBanner'), actions: document.getElementById('possessActions'), joy: document.getElementById('possessJoy'),
+  health: document.getElementById('pbHealth'), healthTxt: document.getElementById('pbHealthTxt'),
+  hunger: document.getElementById('pbHunger'), hungerTxt: document.getElementById('pbHungerTxt'),
+  run: document.getElementById('pbRun'), kind: document.querySelector('#possessBanner .possessKind'),
+};
+let possessRunToggle = false, _pbLast = '';
+const joyState = { active: false, id: null, x: 0, y: 0 };
 function togglePossessionUI(on, target) {
-  const banner = document.getElementById('possessBanner');
+  const banner = pbEls.banner;
   if (!banner) return;
   if (on && target) {
     banner.querySelector('.possessName').textContent = target.name || TYPE_LABEL[target.type] || target.type;
+    if (pbEls.kind) pbEls.kind.textContent = TYPE_LABEL[target.type] || target.type;
     banner.classList.remove('hidden');
+    pbEls.actions?.classList.remove('hidden');
+    pbEls.joy?.classList.remove('hidden');
+    document.body.classList.add('possessing');
+    if (toolsOpenBeforePossess === null) toolsOpenBeforePossess = deskToolsOpen;
+    deskToolsOpen = false; syncDeskHud();
+    closeInspect();
   } else {
     banner.classList.add('hidden');
+    pbEls.actions?.classList.add('hidden');
+    pbEls.joy?.classList.add('hidden');
+    document.body.classList.remove('possessing');
+    possessRunToggle = false; pbEls.run?.setAttribute('aria-pressed', 'false'); pbEls.run?.classList.remove('on');
+    joyState.active = false; joyState.x = joyState.y = 0;
+    toolsOpenBeforePossess = null;
   }
+  _pbLast = '';
   rig.panDisabled = !!on;
   syncViewModeButton();
+}
+let toolsOpenBeforePossess = null;
+
+// Datos en vivo del ser controlado (vida y hambre), solo se toca el DOM cuando cambian.
+function updatePossessionHud() {
+  const c = possessing;
+  if (!c) return;
+  const hp = Math.max(0, Math.min(100, c.health / Math.max(1, c.maxHealth) * 100)), food = Math.max(0, Math.min(100, 100 - c.hunger));
+  const key = `${Math.round(hp)}|${Math.round(food)}`;
+  if (key === _pbLast) return;
+  _pbLast = key;
+  pbEls.health.style.width = `${hp}%`; pbEls.healthTxt.textContent = Math.round(c.health);
+  pbEls.hunger.style.width = `${food}%`; pbEls.hungerTxt.textContent = `${Math.round(food)}%`;
+  pbEls.banner.classList.toggle('lowHp', hp < 30);
+  pbEls.banner.classList.toggle('starving', food < 15);
+}
+
+function possessAttack() {
+  if (!possessing) return;
+  const res = creatures.possessedAttack();
+  if (!res || res.cooldown) return;
+  pbEls.actions?.classList.add('swing'); setTimeout(() => pbEls.actions?.classList.remove('swing'), 160);
+  if (res.hit) {
+    rig.shake(0.12, 0.12);
+    audioSystem.tone(res.kill ? 150 : 240, 0.09, 0.05, 'square');
+    if (res.kill) toast(`⚔️ Derrotas a ${res.target.name || TYPE_LABEL[res.target.type] || res.target.type}`, { history: false });
+  } else {
+    audioSystem.tone(420, 0.05, 0.02, 'triangle');
+  }
+}
+document.getElementById('pbAttack').addEventListener('click', possessAttack);
+document.getElementById('pbJump').addEventListener('click', () => { if (possessing) creatures.triggerJump(); });
+document.getElementById('pbRun').addEventListener('click', e => {
+  possessRunToggle = !possessRunToggle;
+  e.currentTarget.setAttribute('aria-pressed', String(possessRunToggle)); e.currentTarget.classList.toggle('on', possessRunToggle);
+});
+document.getElementById('possessReleaseBtn').addEventListener('click', () => { if (possessing) releasePossessionState(); });
+
+// Palanca virtual (táctil): análoga, relativa a la cámara; empujarla al máximo hace correr.
+(() => {
+  const joy = pbEls.joy; if (!joy) return;
+  const knob = joy.querySelector('.knob'), R = 46;
+  const setKnob = () => { knob.style.transform = `translate(${joyState.x * R}px, ${joyState.y * R}px)`; };
+  const move = e => {
+    const r = joy.getBoundingClientRect();
+    let dx = (e.clientX - (r.left + r.width / 2)) / R, dy = (e.clientY - (r.top + r.height / 2)) / R;
+    const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+    joyState.x = dx; joyState.y = dy; setKnob();
+  };
+  joy.addEventListener('pointerdown', e => { e.preventDefault(); joyState.active = true; joyState.id = e.pointerId; joy.setPointerCapture(e.pointerId); move(e); });
+  joy.addEventListener('pointermove', e => { if (joyState.active && e.pointerId === joyState.id) move(e); });
+  const end = e => { if (e.pointerId !== joyState.id) return; joyState.active = false; joyState.x = joyState.y = 0; setKnob(); };
+  joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
+})();
+
+function possessCreature(c) {
+  if (!gameStarted || !c || !c.alive) return;
+  if (possessing) { creatures.setPossessed(possessing, false); if (humanViewOn) { humanViewOn = false; rig.setCloseFollow(false); syncHumanViewButton(); } }
+  releaseFollowState();
+  rig.setAerial(false); syncAerialButton();
+  possessing = c;
+  creatures.setPossessed(c, true);
+  rig.distance = Math.min(rig.distance, 22);
+  togglePossessionUI(true, c);
+  toast(`🎮 Controlas a ${c.name || TYPE_LABEL[c.type] || c.type}`, { history: false });
 }
 
 function tryPossessAt() {
@@ -1949,7 +2038,7 @@ function setFollowing(c) {
 }
 
 function updateCameraLock(rawDt) {
-  if (possessing && !possessing.alive) releasePossessionState();
+  if (possessing && !possessing.alive) { toast('💀 La criatura que controlabas ha muerto', { history: false }); releasePossessionState(); }
   if (following && !following.alive) {
     following = null;
     favoriteMarker.visible = false;
@@ -1970,13 +2059,19 @@ function updateCameraLock(rawDt) {
     const az = rig.azimuth;
     const fwdX = Math.sin(az), fwdZ = Math.cos(az);
     const rightX = fwdZ, rightZ = -fwdX;
-    let ix = 0, iz = 0;
-    if (k['KeyW'] || k['ArrowUp']) { ix -= fwdX; iz -= fwdZ; }
-    if (k['KeyS'] || k['ArrowDown']) { ix += fwdX; iz += fwdZ; }
-    if (k['KeyA'] || k['ArrowLeft']) { ix -= rightX; iz -= rightZ; }
-    if (k['KeyD'] || k['ArrowRight']) { ix += rightX; iz += rightZ; }
-    const run = !!(k['ShiftLeft'] || k['ShiftRight']);
+    let ix = 0, iz = 0, run = !!(k['ShiftLeft'] || k['ShiftRight']) || possessRunToggle;
+    if (joyState.active && Math.hypot(joyState.x, joyState.y) > 0.14) {
+      const up = -joyState.y, side = joyState.x;
+      ix = -fwdX * up + rightX * side; iz = -fwdZ * up + rightZ * side;
+      if (Math.hypot(joyState.x, joyState.y) > 0.92) run = true;
+    } else {
+      if (k['KeyW'] || k['ArrowUp']) { ix -= fwdX; iz -= fwdZ; }
+      if (k['KeyS'] || k['ArrowDown']) { ix += fwdX; iz += fwdZ; }
+      if (k['KeyA'] || k['ArrowLeft']) { ix -= rightX; iz -= rightZ; }
+      if (k['KeyD'] || k['ArrowRight']) { ix += rightX; iz += rightZ; }
+    }
     creatures.setPossessedInput(ix, iz, run);
+    updatePossessionHud();
   }
   rig.target.set(lockTarget.x, lockTarget.y + 0.6, lockTarget.z);
 }

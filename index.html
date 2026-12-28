@@ -186,9 +186,24 @@
   <div id="hoverInfo"></div>
 
   <div id="possessBanner" class="hidden">
-    <span class="ico" data-icon="control"></span> Controlando a <b class="possessName">—</b> <span class="hint">Esc para soltar</span>
-    <button id="viewModeBtn" class="hidden" title="Cambiar a primera persona" aria-label="Cambiar a primera persona" aria-pressed="false">3ª persona</button>
+    <div class="pbTop">
+      <span class="ico" data-icon="control"></span>
+      <div class="pbWho"><b class="possessName">—</b><small class="possessKind"></small></div>
+      <button id="viewModeBtn" class="hidden" title="Cambiar a primera persona" aria-label="Cambiar a primera persona" aria-pressed="false">3ª persona</button>
+      <button id="possessReleaseBtn" class="pbClose" title="Soltar (Esc)" aria-label="Soltar el control"><span data-icon="close"></span></button>
+    </div>
+    <div class="pbBars">
+      <div class="pbBar"><span>Vida</span><i><b id="pbHealth"></b></i><em id="pbHealthTxt"></em></div>
+      <div class="pbBar hunger"><span>Hambre</span><i><b id="pbHunger"></b></i><em id="pbHungerTxt"></em></div>
+    </div>
+    <div class="pbHint">WASD mover · Shift correr · Espacio saltar · F atacar · Esc soltar</div>
   </div>
+  <div id="possessActions" class="hidden">
+    <button id="pbJump" class="pa" aria-label="Saltar" title="Saltar (Espacio)"><span data-icon="walk"></span><i>Saltar</i></button>
+    <button id="pbRun" class="pa" aria-label="Correr" aria-pressed="false" title="Correr (Shift)"><span data-icon="fwd3"></span><i>Correr</i></button>
+    <button id="pbAttack" class="pa big" aria-label="Atacar" title="Atacar (F)"><span data-icon="bolt"></span><i>Atacar</i></button>
+  </div>
+  <div id="possessJoy" class="hidden" aria-label="Palanca de movimiento"><div class="knob"></div></div>
 
   <div id="inspectPanel" class="hidden"></div>
 
