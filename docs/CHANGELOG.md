@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.4.0 — 28-dic-2026 · «Cristal II»
+- **Interfaz igual que la maqueta**: iconos de línea propios (`js/ui-icons.js`) en lugar de emojis en herramientas, pestañas, estadísticas, velocidad, acciones, ventanas, pausa y ajustes; cristal claro y esmerilado; herramientas en círculos sin rótulo (el nombre va en el tooltip y junto al pincel); solo la pestaña activa muestra texto.
+- Ayuda, creador de mundos y ajustes sin emojis decorativos.
+- **Rendimiento (solo se dibuja lo que se ve)**: la hierba se descarta también por el campo de visión de la cámara (antes solo por distancia); no se dibuja el mundo bajo la ventana de Ajustes y con el menú de pausa abierto se dibuja 1 de cada 4 fotogramas.
+
 ## v1.3.0 — 28-dic-2026 · «Cristal»
 - **Nuevo diseño «Cristal minimalista»** (elegido entre tres propuestas): paneles translúcidos, tipografía fina Outfit, botones en píldora y círculo, acción principal en blanco, sin dorado ni colores por categoría. El mapa es el protagonista.
 - Menú principal centrado: logo «your world», botón principal grande y opciones secundarias en fila (Continuar · Opciones · Cómo jugar).

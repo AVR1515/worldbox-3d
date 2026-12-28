@@ -214,3 +214,67 @@ dialog::backdrop { background: rgba(4, 28, 38, .55); }
 .optionBtn { font-weight: 400; } .optionBtn.active { font-weight: 500; }
 .creatorSection > label::before { display: none; }
 .menuCard:not(.homeCard) { background: rgba(14, 62, 80, .8); }
+
+/* =====================================================================
+   v1.3 · fase 2 — iconos de línea y cristal claro (como la maqueta)
+   ===================================================================== */
+.ic { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+i[data-icon], span[data-icon] { display: inline-flex; align-items: center; justify-content: center; font-style: normal; vertical-align: -.25em; }
+button[data-icon] { display: inline-flex; align-items: center; justify-content: center; }
+.panelTitle { display: flex; align-items: center; gap: 10px; }
+.panelTitle .ic { width: 22px; height: 22px; opacity: .9; }
+.pauseAction, .panelActionBtn, .importBtn { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.pauseAction .ic, .panelActionBtn .ic, .importBtn .ic { width: 19px; height: 19px; }
+.pauseAction { font-weight: 400; }
+
+/* Cristal claro y esmerilado */
+:root { --glass: rgba(60, 120, 140, .34); --line: rgba(255, 255, 255, .42); --plate: rgba(255, 255, 255, .14); --plate-hi: rgba(255, 255, 255, .26); }
+@media (hover: hover) and (pointer: fine) { :root { --glass: rgba(60, 120, 140, .3); } }
+@media (hover: none), (pointer: coarse) { :root { --glass: rgba(40, 96, 116, .62); } }
+#stats, #speedBar, #powerCategories, #brushRow, #toolbar, #powerSubcategories, #topActions button, #gameMenuBtn, #minimapWrap {
+  text-shadow: 0 1px 6px rgba(0, 30, 40, .4);
+}
+#topActions button .ic, #gameMenuBtn .ic { width: 20px; height: 20px; }
+#gameMenuBtn { width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+#topActions button { width: 44px; height: 44px; }
+#stats { height: 44px; padding: 0 12px; gap: 4px; }
+.stat { height: 42px; padding: 0 10px; gap: 8px; }
+.stat .ico { filter: none; opacity: .95; } .stat .ico .ic { width: 18px; height: 18px; }
+#speedBar { height: 44px; left: calc(64px + var(--safe-left)); padding: 0 6px; }
+.speedBtn, #dayLockBtn { width: 36px; height: 34px; border-radius: 17px; }
+.speedBtn .ic, #dayLockBtn .ic { width: 16px; height: 16px; }
+.speedBtn.active .ic { fill: currentColor; stroke-width: 1.4; }
+.speedBtn[data-speed="8"] { font-size: 13px; }
+
+/* Herramientas: círculos limpios (nombre en tooltip y en el rótulo del pincel) */
+body.deskHud .toolBtn { width: 54px; height: 54px; border-radius: 50%; padding: 0; justify-content: center; }
+body.deskHud .toolBtn .lbl { display: none; }
+body.deskHud .toolBtn > div:first-child { display: grid; place-items: center; }
+.toolBtn .ic { width: 25px; height: 25px; }
+body.deskHud #toolbar { padding: 8px 12px; gap: 10px; border-radius: 999px; }
+body.deskHud .toolBtn.active { transform: translateY(-3px); }
+body.deskHud #powerSubcategories { margin-bottom: 2px; }
+
+/* Pestañas: solo la activa lleva texto */
+.categoryBtn { display: inline-flex; align-items: center; gap: 8px; }
+.categoryBtn .ic { width: 20px; height: 20px; }
+body.deskHud .categoryBtn:not(.active) { padding: 0 16px; }
+body.deskHud .categoryBtn:not(.active) span { display: none; }
+body.deskHud #powerCategories { height: 56px; padding: 4px; }
+body.deskHud .categoryBtn { height: 46px; }
+
+/* Rótulo del pincel (derecha de la maqueta: «Elevar · tamaño 3») */
+#brushToolChip { gap: 8px; } #brushToolIcon .ic { width: 20px; height: 20px; }
+#brushToolIcon { display: inline-flex; }
+
+/* Botón flotante del teléfono */
+#toolTrayFab .ic { width: 28px; height: 28px; }
+#topMoreBtn { width: 42px; height: 42px; border-radius: 50%; }
+.sidePanel .closeBtn .ic, #empiresPanel .closeBtn .ic, #inspectPanel .closeBtn .ic { width: 14px; height: 14px; }
+#randomSeedBtn { width: 46px; border-radius: 14px; } #randomSeedBtn .ic { width: 22px; height: 22px; }
+.possessName { color: #fff; }
+.toolBtn.active, body.deskHud .toolBtn.active { color: var(--on-accent); text-shadow: none; }
+#gameMenuBtn { min-width: 44px; width: 44px; flex: none; }
+#brushRow label { font-size: 12px !important; } #brushRow label::before { content: none !important; }
+.optionBtn { display: flex; align-items: center; justify-content: center; min-height: 52px; }
+#mapTypeGrid .optionBtn { min-height: 56px; }

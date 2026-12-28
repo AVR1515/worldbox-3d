@@ -25,6 +25,7 @@ import { createInspectionPanel } from './ui-inspect.js';
 import { createSettingsPanel } from './ui-settings.js';
 import { GamepadInput } from './gamepad-input.js';
 import { initPwa } from './pwa.js';
+import { installIcons, iconSvg } from './ui-icons.js';
 import { initOrientation } from './orientation.js';
 import { initMenuFx } from './menu-fx.js';
 
@@ -505,12 +506,12 @@ function openMapCreator(fromGame = false) {
     pauseMenu.classList.add('hidden');
     creatorReturnSpeed = pauseReturnSpeed ?? simSpeed;
     setSimSpeed(0);
-    document.getElementById('btnBack').textContent = '← Cancelar';
-    document.getElementById('btnGenerate').textContent = '✨ Reemplazar mundo';
+    document.getElementById('btnBack').textContent = 'Cancelar';
+    document.getElementById('btnGenerate').textContent = 'Reemplazar mundo';
   } else {
     creatorReturnSpeed = null;
-    document.getElementById('btnBack').textContent = '← Volver';
-    document.getElementById('btnGenerate').textContent = '✨ Generar y jugar';
+    document.getElementById('btnBack').textContent = 'Volver';
+    document.getElementById('btnGenerate').textContent = 'Generar y jugar';
   }
   mainMenu.classList.add('hidden');
   mapCreator.classList.remove('hidden');
@@ -625,6 +626,8 @@ let humanViewOn = false; // true only when the current possession came from the 
 // application like every other tool's is. Panning stays on the on-screen d-pad.
 rig.isRotateTool = () => currentTool === 'inspect';
 
+installIcons();
+const CATEGORY_ICONS = { world: 'globe', life: 'people', divine: 'bolt', reino: 'crown' };
 const toolbar = document.getElementById('toolbar');
 const powerCategories = document.getElementById('powerCategories');
 // Phone-only tool tray: collapsed behind this FAB so the map isn't fighting four stacked rows
@@ -636,8 +639,8 @@ const toolTrayFabIcon = document.getElementById('toolTrayFabIcon');
 function syncToolTrayFab() {
   const def = POWERS.find(p => p.id === currentTool);
   if (def) {
-    toolTrayFabIcon.textContent = def.icon;
-    document.getElementById('brushToolIcon').textContent = def.icon;
+    toolTrayFabIcon.innerHTML = iconSvg(def.id) || def.icon;
+    document.getElementById('brushToolIcon').innerHTML = iconSvg(def.id) || def.icon;
     document.getElementById('brushToolName').textContent = def.label;
   }
 }
@@ -679,7 +682,7 @@ for (const p of POWERS) {
   btn.className = 'toolBtn' + (p.id === currentTool ? ' active' : '');
   btn.dataset.tool = p.id;
   btn.title = p.label;
-  btn.innerHTML = `<div>${p.icon}</div><div class="lbl">${p.label}</div>`;
+  btn.innerHTML = `<div>${iconSvg(p.id) || p.icon}</div><div class="lbl">${p.label}</div>`;
   btn.addEventListener('click', () => {
     currentTool = p.id;
     if (p.id !== 'diplomacy') diploFirst = null;
@@ -729,7 +732,8 @@ for (const category of POWER_CATEGORIES) {
   const btn = document.createElement('button');
   btn.className = 'categoryBtn' + (category.id === currentCategory ? ' active' : '');
   btn.dataset.category = category.id;
-  btn.textContent = category.label;
+  btn.innerHTML = `${iconSvg(CATEGORY_ICONS[category.id] || 'globe')}<span>${category.label.replace(/^\S+\s/, '')}</span>`;
+  btn.setAttribute('aria-label', category.label.replace(/^\S+\s/, ''));
   btn.addEventListener('click', () => {
     if (!phoneLayoutMQ.matches && category.id === currentCategory && deskToolsOpen) deskToolsOpen = false;
     else { deskToolsOpen = true; selectPowerCategory(category.id); }
@@ -2097,7 +2101,7 @@ function syncFullscreenButton() {
   fullscreenBtn.setAttribute('aria-label', label);
   fullscreenBtn.setAttribute('aria-pressed', String(active));
   fullscreenBtn.classList.toggle('active', active);
-  fullscreenBtn.textContent = active ? '⊡' : '⛶';
+  fullscreenBtn.innerHTML = iconSvg('expand');
   renderSystem.resize();
 }
 fullscreenBtn.addEventListener('click', async () => {
@@ -2136,6 +2140,9 @@ window.visualViewport?.addEventListener('resize', () => {
 
 // ---------- Main loop ----------
 const clock = new THREE.Clock();
+const settingsPanelEl = document.getElementById('settingsPanel');
+const pauseMenuEl = document.getElementById('pauseMenu');
+let idleFrameCounter = 0;
 function animate() {
   requestAnimationFrame(animate);
   const frameDt = clock.getDelta();
@@ -2159,9 +2166,16 @@ function animate() {
   dayNight.update();
   framePerformance.visualMs = performance.now() - phaseStart;
   phaseStart = performance.now();
-  renderSystem.render();
-  framePerformance.renderCpuMs = performance.now() - phaseStart;
-  renderSystem.updateFrameBudget(frameDt);
+  // No dibujar lo que el jugador no ve: bajo una ventana opaca (Ajustes) no se renderiza el
+  // mundo, y con el menú de pausa (fondo desenfocado) se dibuja solo 1 de cada 4 fotogramas.
+  const hiddenBehindUi = !settingsPanelEl.classList.contains('hidden');
+  const pausedBehindMenu = !pauseMenuEl.classList.contains('hidden');
+  const drawThisFrame = !hiddenBehindUi && (!pausedBehindMenu || (++idleFrameCounter & 3) === 0);
+  if (drawThisFrame) {
+    renderSystem.render();
+    framePerformance.renderCpuMs = performance.now() - phaseStart;
+    if (!pausedBehindMenu) renderSystem.updateFrameBudget(frameDt);
+  } else framePerformance.renderCpuMs = 0;
   sampleRuntimeDiagnostics(frameDt);
   updateStats(rawDt, dt);
   updateMinimap(rawDt);

@@ -191,6 +191,8 @@ function applyTerrainDetailShader(material) {
   };
 }
 
+const _grassDir = new THREE.Vector3(), _grassViewProj = new THREE.Matrix4(), _grassInv = new THREE.Matrix4(), _grassFrustum = new THREE.Frustum();
+
 export class World {
   constructor(scene, opts = {}) {
     this.scene = scene;
@@ -1441,17 +1443,36 @@ export class World {
     this._grassLodDelay = (this._grassLodDelay || 0) - elapsed;
     if (camera && this.grassMesh && this._grassMatrices && this._grassLodDelay <= 0) {
       this._grassLodDelay = 0.25;
-      if (!this._grassCamera || this._grassCamera.distanceToSquared(camera.position) > 1) {
+      // Rebuild when the camera moved OR turned: the visible set is a view frustum, not a ring.
+      camera.getWorldDirection(_grassDir);
+      const turned = !this._grassDirection || this._grassDirection.dot(_grassDir) < .9995;
+      if (!this._grassCamera || turned || this._grassCamera.distanceToSquared(camera.position) > 1) {
         this._grassCamera = camera.position.clone();
+        this._grassDirection = (this._grassDirection || new THREE.Vector3()).copy(_grassDir);
+        camera.updateMatrixWorld();
+        _grassViewProj.multiplyMatrices(camera.projectionMatrix, _grassInv.copy(camera.matrixWorld).invert());
+        _grassFrustum.setFromProjectionMatrix(_grassViewProj);
+        const planes = _grassFrustum.planes;
         const radius = this.graphics.quality === 'ultra' ? 48 : this.graphics.quality === 'high' ? 38 : 26;
+        const nearAll = 5; // always keep the tufts right under/around the camera (no popping when turning)
+        const margin = 3;  // tuft + wind sway
         const source = this._grassMatrices, target = this.grassMesh.instanceMatrix.array;
+        const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
         let visible = 0;
         for (let i = 0; i < this.grassCount; i++) {
           const offset = i * 16;
-          const dx = source[offset + 12] - camera.position.x;
-          const dy = source[offset + 13] - camera.position.y;
-          const dz = source[offset + 14] - camera.position.z;
-          if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
+          const x = source[offset + 12], y = source[offset + 13], z = source[offset + 14];
+          const dx = x - cx, dy = y - cy, dz = z - cz;
+          const d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 > radius * radius) continue;
+          if (d2 > nearAll * nearAll) {
+            let outside = false;
+            for (let k = 0; k < 6; k++) {
+              const n = planes[k].normal;
+              if (n.x * x + n.y * y + n.z * z + planes[k].constant < -margin) { outside = true; break; }
+            }
+            if (outside) continue;
+          }
           target.set(source.subarray(offset, offset + 16), visible++ * 16);
         }
         this.grassMesh.count = visible;

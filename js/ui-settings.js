@@ -32,11 +32,11 @@ export function createSettingsPanel({ renderSystem, audioSystem, vfx, getWorld, 
   const settingsContent = document.createElement('div');
   settingsContent.className = 'settingsContent';
   const settingGroups = [
-    ['graphics', '◈ Gráficos', 'Ultra ofrece mayor nitidez, sombras y vegetación. Exige más a la tarjeta gráfica.', ['qualitySetting', 'shadowsSetting', ...Object.keys(graphicsFields).map(key => `${key}Setting`)]],
-    ['simulation', '🌍 Simulación y guardado', 'El ritmo de tu mundo', ['populationSetting', 'autosaveSetting']],
-    ['audio', '♫ Sonido', 'Escucha cómo cobra vida', ['audioSetting']],
-    ['accessibility', '◉ Accesibilidad', 'Juega a tu manera', ['motionSetting', 'contrastSetting']],
-    ['about', 'ℹ Acerca de', 'Versión del juego y actualizaciones', []],
+    ['graphics', 'Gráficos', 'Ultra ofrece mayor nitidez, sombras y vegetación. Exige más a la tarjeta gráfica.', ['qualitySetting', 'shadowsSetting', ...Object.keys(graphicsFields).map(key => `${key}Setting`)]],
+    ['simulation', 'Simulación y guardado', 'El ritmo de tu mundo', ['populationSetting', 'autosaveSetting']],
+    ['audio', 'Sonido', 'Escucha cómo cobra vida', ['audioSetting']],
+    ['accessibility', 'Accesibilidad', 'Juega a tu manera', ['motionSetting', 'contrastSetting']],
+    ['about', 'Acerca de', 'Versión del juego y actualizaciones', []],
   ];
   for (const [id, label, description, fields] of settingGroups) {
     const section = document.createElement('section');
