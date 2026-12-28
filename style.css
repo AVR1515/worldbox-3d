@@ -709,7 +709,7 @@ button:focus-visible { outline:2px solid #ffda8b; outline-offset:4px; }
   /* The d-pad: bottom-left (mirroring the FAB's bottom-right), big enough to actually hit with
      a thumb. Circular, gradient-shaded buttons read as real game-controller keys instead of
      resized desktop rectangles. */
-  #touchControls {
+  #touchControlsOld {
     left: calc(10px + var(--safe-left)); bottom: calc(14px + var(--safe-bottom)); top: auto; transform: none;
     width: 128px; height: 88px; grid-template: repeat(2, 42px) / repeat(3, 42px); gap: 3px;
     background: transparent;

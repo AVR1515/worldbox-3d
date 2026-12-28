@@ -734,7 +734,11 @@ export class World {
         // unrelated blue where it reaches the coastline.
         // Poco profundo: agua clara verdosa sobre cantos y arena; hondo: verde azulado oscuro.
         const depthT = Math.min(1, v[3] / 0.85), deep = depthT * depthT * (3 - 2 * depthT);
-        colors.push(lerp(0.30, 0.06, deep), lerp(0.47, 0.27, deep), lerp(0.42, 0.34, deep), lerp(0.42, 0.94, Math.sqrt(depthT)));
+        let cr = lerp(0.30, 0.06, deep), cg = lerp(0.47, 0.27, deep), cb = lerp(0.42, 0.34, deep), ca = lerp(0.42, 0.94, Math.sqrt(depthT));
+        // Desembocadura: cerca del nivel del mar el agua toma el color y la opacidad del océano, sin costura.
+        const mouth = 1 - Math.min(1, Math.max(0, (v[1] - CONFIG.WATER_LEVEL) / 0.7));
+        cr = lerp(cr, 0.09, mouth); cg = lerp(cg, 0.39, mouth); cb = lerp(cb, 0.38, mouth); ca = lerp(ca, 0.9, mouth * mouth);
+        colors.push(cr, cg, cb, ca);
         flows.push(v[4], v[5]);
       }
       for (let k = 1; k < clipped.length - 1; k++) indices.push(base, base + k, base + k + 1);
@@ -787,18 +791,12 @@ export class World {
           .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vRiverPosition; varying vec2 vFlow;')
           .replace('#include <color_fragment>', `#include <color_fragment>
             float spd = length(vFlow);
-            vec2 dir = spd > 0.001 ? vFlow / spd : vec2(0.0, 1.0);
-            vec2 side = vec2(-dir.y, dir.x);
-            float along = dot(vRiverPosition.xz, dir), across = dot(vRiverPosition.xz, side);
-            float t = uTime * (0.6 + spd * 2.4);
-            float streak = sin(along * 3.4 - t * 3.0 + sin(across * 4.0 + along * 1.3) * 1.8);
-            float streak2 = sin(along * 6.5 - t * 3.6 + across * 3.2);
-            float lines = smoothstep(0.55, 1.0, streak * 0.6 + streak2 * 0.4);
-            diffuseColor.rgb *= 0.95 + streak * 0.035;
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.90, 0.88), lines * (0.10 + spd * 0.30));
+            float swirl = sin(vRiverPosition.x * 2.3 + vRiverPosition.z * 1.7 - uTime * (0.9 + spd * 1.6));
+            float swirl2 = sin(vRiverPosition.z * 3.1 - vRiverPosition.x * 1.1 + uTime * (0.6 + spd));
+            diffuseColor.rgb *= 0.97 + swirl * 0.025 + swirl2 * 0.015;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.9, 0.88), smoothstep(0.78, 1.0, swirl * swirl2) * (0.05 + spd * 0.12));
             float shore = 1.0 - smoothstep(0.5, 0.78, diffuseColor.a);
-            float foam = shore * (0.35 + 0.35 * streak2) + smoothstep(0.7, 1.0, spd) * lines * 0.5;
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.93, 0.90), clamp(foam, 0.0, 0.7));`);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.93, 0.90), clamp(shore * (0.3 + 0.15 * swirl), 0.0, 0.55));`);
       };
       this._riverMaterial = mat;
     }
@@ -1372,7 +1370,7 @@ export class World {
     const warm = this.temperature[i];
     const hAbove = this.height[i] - CONFIG.WATER_LEVEL;
     // Palmeras en playas cálidas, oasis y selvas húmedas.
-    if (warm > 19 && !this.swampy[i] && ((hAbove < 2.6 && roll < .8) || (biome === 'jungle' && roll < .3) || (biome === 'desert' && this.moisture[i] > .16 && roll < .55))) return 5;
+    if (warm > 19 && !this.swampy[i] && ((hAbove < 2.6 && roll < .8) || (biome === 'jungle' && roll < .12) || (biome === 'desert' && this.moisture[i] > .16 && roll < .55))) return 5;
     if (this.swampy[i] || biome === 'swamp' || biome === 'desert' || biome === 'savanna') return 2;
     if (biome === 'tundra' || biome === 'alpine') return 1;
     if (biome === 'forest' && this.temperature[i] < 17 && cellHash(vx, vz, 31) < .65) return 1;

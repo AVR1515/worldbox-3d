@@ -322,7 +322,13 @@
   <div id="minimapWrap" class="hidden"><canvas id="minimap" width="168" height="168" aria-label="Minimapa interactivo"></canvas><span>MINIMAPA</span></div>
 
   <div id="touchControls" aria-label="Controles táctiles">
-    <button data-touch="up" aria-label="Mover arriba">▲</button><button data-touch="left" aria-label="Mover izquierda">◀</button><button data-touch="down" aria-label="Mover abajo">▼</button><button data-touch="right" aria-label="Mover derecha">▶</button>
+    <div class="padGroup" id="movePad" aria-label="Mover">
+      <button data-touch="up" aria-label="Avanzar">▲</button><button data-touch="left" aria-label="Mover a la izquierda">◀</button><button data-touch="down" aria-label="Retroceder">▼</button><button data-touch="right" aria-label="Mover a la derecha">▶</button>
+    </div>
+    <div class="padGroup" id="lookPad" aria-label="Mirar y acercar">
+      <button data-touch="rotL" aria-label="Girar a la izquierda">⟲</button><button data-touch="tiltUp" aria-label="Mirar desde arriba">⤒</button><button data-touch="rotR" aria-label="Girar a la derecha">⟳</button>
+      <button data-touch="zoomIn" aria-label="Acercar">＋</button><button data-touch="tiltDown" aria-label="Mirar al horizonte">⤓</button><button data-touch="zoomOut" aria-label="Alejar">－</button>
+    </div>
   </div>
 
   <!-- Phone-only: collapsed by default so the map stays visible; tapping it opens #hud-bottom as

@@ -249,8 +249,13 @@ export class CameraRig {
       if (this.keys['KeyE']) this.azimuth -= dt * 1.7;
     }
     if (!this.aerial && !this.panDisabled) {
-      if (this.keys['KeyR']) this.polar = Math.max(0.1, this.polar - dt * 1.1);
-      if (this.keys['KeyF']) this.polar = Math.min(Math.PI * 0.49, this.polar + dt * 1.1);
+      if (this.keys['KeyR'] || this.keys['PageUp']) this.polar = Math.max(0.1, this.polar - dt * 1.3);
+      if (this.keys['KeyF'] || this.keys['PageDown']) this.polar = Math.min(Math.PI * 0.49, this.polar + dt * 1.3);
+    }
+    // Acercar / alejar con el teclado (Z / X) o con los botones táctiles.
+    if (!this.aerial && (this.keys['KeyZ'] || this.keys['KeyX'])) {
+      const k = Math.exp(((this.keys['KeyX'] ? 1 : 0) - (this.keys['KeyZ'] ? 1 : 0)) * dt * 1.4 * sprint);
+      this.distance = Math.min(this.maxDist, Math.max(this.minDist, this.distance * k));
     }
     if (worldHalfSize) {
       this.target.x = Math.max(-worldHalfSize, Math.min(worldHalfSize, this.target.x));

@@ -262,10 +262,27 @@ export function computeRivers({ height, moisture, size, waterLevel = 5, seed = 1
   for (const c of riverCells) {
     const raw = Math.min(height[c], filled[c]) - depthOf[c] * 0.42;
     let s = Math.min(raw, surface[c]);
-    s = Math.max(waterLevel + 0.07, s);
+    s = Math.max(waterLevel + 0.035, s);
     surface[c] = s;
     const p = parent[c];
     if (p >= 0) surface[p] = Math.min(surface[p], s);
+  }
+
+  // Suavizado: sin escalones ni picos entre celdas vecinas, la lámina baja en una pendiente continua.
+  {
+    const tmp = new Float32Array(N);
+    for (let pass = 0; pass < 6; pass++) {
+      for (const c of riverCells) {
+        const cx = c % V, cz = (c - cx) / V;
+        let sum = surface[c] * 2, w = 2;
+        for (let d = 0; d < 8; d++) {
+          const n = (cz + D8[d][1]) * V + cx + D8[d][0];
+          if (isRiver[n] && Number.isFinite(surface[n])) { sum += surface[n]; w++; }
+        }
+        tmp[c] = Math.max(waterLevel + 0.035, sum / w);
+      }
+      for (const c of riverCells) surface[c] = tmp[c];
+    }
   }
 
   // --- 5. Excavar el cauce: núcleo plano de ancho variable y orillas inclinadas ---
@@ -313,6 +330,28 @@ export function computeRivers({ height, moisture, size, waterLevel = 5, seed = 1
       if (riverMask[c] && riverHeight[c] >= filled[c]) continue;
       riverMask[c] = 1; riverHeight[c] = Math.max(riverHeight[c], filled[c]);
       if (moisture) moisture[c] = Math.min(1, moisture[c] + 0.5);
+    }
+  }
+  // Lámina final continua: se promedia la cota del agua entre celdas de río vecinas (sin picos ni
+  // escalones entre tramos) y las celdas que quedan por encima del agua pasan a ser orilla seca.
+  {
+    const cells = [];
+    for (let i = 0; i < N; i++) if (riverMask[i]) cells.push(i);
+    const tmp = new Float32Array(N);
+    for (let pass = 0; pass < 5; pass++) {
+      for (const c of cells) {
+        const cx = c % V, cz = (c - cx) / V;
+        let sum = riverHeight[c] * 2, w = 2;
+        for (let d = 0; d < 8; d++) {
+          const n = (cz + D8[d][1]) * V + cx + D8[d][0];
+          if (n >= 0 && n < N && riverMask[n]) { sum += riverHeight[n]; w++; }
+        }
+        tmp[c] = sum / w;
+      }
+      for (const c of cells) riverHeight[c] = tmp[c];
+    }
+    for (const c of cells) {
+      if (riverHeight[c] <= waterLevel + 0.02 || height[c] >= riverHeight[c] - 0.03) { riverMask[c] = 0; riverHeight[c] = 0; }
     }
   }
   // Un hilo de agua de un solo píxel suelto no vale: se quita el ruido.

@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.14.1
+
+- **Ríos:** la lámina de agua se suaviza (sin picos ni escalones), queda hundida en el cauce y en la desembocadura toma el color del mar. Sombreado de superficie simplificado.
+- **Controles táctiles:** botones de 66 px (52 px en teléfono) y un segundo panel para girar, inclinar (mirar desde arriba / al horizonte) y acercar o alejar. Teclado: Q/E girar, R/F inclinar, Z/X zoom.
+
 ## v1.14.0
 
 - **Terreno más realista:** erosión hidráulica (valles en V, laderas suavizadas), cordilleras con crestas y collados, costas con bahías y penínsulas.

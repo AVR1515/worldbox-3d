@@ -1527,7 +1527,7 @@ minimap.addEventListener('pointerdown', event => {
   rig.target.set(x, world.heightAtWorld(x, z), z);
 });
 
-const touchKey = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' };
+const touchKey = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', rotL: 'KeyQ', rotR: 'KeyE', tiltUp: 'KeyR', tiltDown: 'KeyF', zoomIn: 'KeyZ', zoomOut: 'KeyX' };
 // Cada botón recuerda el puntero que lo pulsa. Cualquier fin de gesto (soltar, cancelar, perder la
 // captura, salir de la pestaña) suelta la tecla: antes, si el evento no llegaba al botón, la tecla
 // virtual se quedaba pulsada y la cámara seguía moviéndose sola.
