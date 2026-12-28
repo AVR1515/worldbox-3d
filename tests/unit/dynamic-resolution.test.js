@@ -13,9 +13,9 @@ it('ignores loading stalls, stays bounded and recovers slowly without oscillatin
   for (let i = 0; i < 100; i++) controller.sample(5);
   expect(controller.scale).toBe(1);
   for (let i = 0; i < 1000; i++) controller.sample(.08);
-  expect(controller.scale).toBe(.5);
+  expect(controller.scale).toBe(.65);
   for (let i = 0; i < 1000; i++) controller.sample(1 / 30);
-  expect(controller.scale).toBe(.5);
+  expect(controller.scale).toBe(.65);
   for (let i = 0; i < 5000; i++) controller.sample(1 / 60);
   expect(controller.scale).toBe(1);
   controller.reset(); expect(controller.averageMs).toBe(null);

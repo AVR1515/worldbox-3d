@@ -12,11 +12,11 @@ export class DynamicResolution {
     if (this.elapsed < 2) return null;
     this.elapsed = 0;
     let scale = this.scale;
-    if (this.averageMs > 35) scale = Math.max(.5, scale - .1);
+    if (this.averageMs > 35) scale = Math.max(.65, scale - .05);
     else if (this.averageMs < 24) scale = Math.min(1, scale + .05);
     scale = Math.round(scale * 100) / 100;
     if (scale === this.scale) return null;
-    this.scale = scale; this.settle = 1; this.averageMs = null;
+    this.scale = scale; this.settle = 2; this.averageMs = null;
     return scale;
   }
 }

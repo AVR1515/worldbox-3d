@@ -2191,6 +2191,10 @@ function animate() {
   runtime.updateVisuals(rawDt, camera);
   if (!interfaceBlocksGame()) { updateCameraLock(rawDt); rig.update(rawDt, world.size / 2 - 2, heightAt); }
   vfx.updateFlashes(rawDt);
+  // Precisión de profundidad: con la cámara lejos, un plano cercano de 0.1 hace que el agua y la arena
+  // de la orilla "peleen" (parches que parpadean). El plano cercano crece con la altura de la cámara.
+  const wantNear = Math.min(6, Math.max(0.3, camera.position.y * 0.04));
+  if (Math.abs(wantNear - camera.near) > 0.05) { camera.near = wantNear; camera.updateProjectionMatrix(); }
   dayNight.update();
   framePerformance.visualMs = performance.now() - phaseStart;
   phaseStart = performance.now();
@@ -2200,9 +2204,11 @@ function animate() {
   const pausedBehindMenu = !pauseMenuEl.classList.contains('hidden');
   const drawThisFrame = !hiddenBehindUi && (!pausedBehindMenu || (++idleFrameCounter & 3) === 0);
   if (drawThisFrame) {
+    // El ajuste de resolución redimensiona el lienzo (lo borra): debe ocurrir ANTES de dibujar en el
+    // mismo fotograma, o se presenta un fotograma vacío (parpadeo negro).
+    if (!pausedBehindMenu) renderSystem.updateFrameBudget(frameDt);
     renderSystem.render();
     framePerformance.renderCpuMs = performance.now() - phaseStart;
-    if (!pausedBehindMenu) renderSystem.updateFrameBudget(frameDt);
   } else framePerformance.renderCpuMs = 0;
   sampleRuntimeDiagnostics(frameDt);
   updateStats(rawDt, dt);

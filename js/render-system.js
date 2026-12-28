@@ -331,6 +331,9 @@ export class RenderSystem {
   }
 
   render() {
+    // Las nubes viven a 55–130 de altura: con la cámara por encima se verían como parches
+    // translúcidos sobre el mapa (y derivando aunque no muevas nada), así que se ocultan.
+    if (this.clouds) this.clouds.visible = this.camera.position.y < 50;
     if (this.profileGpu) this.gpuTimer?.begin();
     else if (this.gpuTimer?.pending.length) this.gpuTimer.clear();
     this.renderer.info.reset();

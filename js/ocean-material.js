@@ -100,6 +100,7 @@ export function createOceanMaterial(world) {
   return material;
 }
 
+const CONFIG_WATER_LEVEL = 5;
 export function updateSeabed(world) {
   const length = world.n * 4;
   if (!world._seabedTexture || world._seabedTexture.image.data.length !== length) {
@@ -109,8 +110,15 @@ export function updateSeabed(world) {
     world._seabedTexture.generateMipmaps = false;
   }
   const pixels = world._seabedTexture.image.data;
+  // Cerca del borde del mundo el fondo se hunde: así la plataforma poco profunda no termina en un
+  // corte recto y pálido flotando sobre el mar, sino que se funde con el agua profunda.
+  const verts = world.verts, fade = 14;
   for (let i = 0; i < world.n; i++) {
-    pixels[i * 4] = Math.round(THREE.MathUtils.clamp(world.height[i] / 17, 0, 1) * 255);
+    const x = i % verts, z = (i / verts) | 0;
+    const edge = Math.min(x, z, verts - 1 - x, verts - 1 - z);
+    const k = edge >= fade ? 1 : THREE.MathUtils.smoothstep(edge, 0, fade);
+    const h = world.height[i] > CONFIG_WATER_LEVEL ? world.height[i] : world.height[i] * k;
+    pixels[i * 4] = Math.round(THREE.MathUtils.clamp(h / 17, 0, 1) * 255);
     pixels[i * 4 + 3] = 255;
   }
   world._seabedTexture.needsUpdate = true;

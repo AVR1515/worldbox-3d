@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.5.2 — 28-dic-2026
+- **Corregido el parpadeo negro**: el ajuste de resolución dinámica redimensionaba el lienzo *después* de dibujar y se presentaba un fotograma vacío. Ahora ocurre antes del dibujado, con saltos más pequeños (mínimo 65 %) y más espera entre ajustes.
+- **Corregido el parpadeo del terreno/costas con la cámara lejos** (z-fighting entre agua y arena): el plano cercano de la cámara crece con la altura.
+- **Corregidos los parches de terreno que aparecían y desaparecían** con la cámara alta o en vista aérea: eran las nubes del cielo dibujándose por debajo de la cámara, encima del mapa. Ahora se ocultan a esa altura.
+- La plataforma poco profunda del borde del mundo ya no termina en un bloque pálido y recto sobre el mar: el fondo se hunde suavemente cerca del límite.
+- Las tabletas arrancan en calidad Media (Baja solo con poca memoria).
+
 ## v1.5.1 — 28-dic-2026
 - **Perfil de calidad automático** en el primer arranque según el dispositivo (teléfono → Baja/Media, tableta → Media, PC → Media/Alta) con límite de población acorde; los ajustes del jugador mandan después. Nuevo `js/device-profile.js` con pruebas.
 - **Panel de historia: población por especie** con barras (peces, herbívoros, humanos, orcos, elfos, dragones…).

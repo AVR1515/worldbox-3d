@@ -7,7 +7,7 @@ export function recommendSettings({ coarse = false, minScreen = 1080, cores = 4,
     return strong ? { quality: 'medium', populationLimit: 900 } : { quality: 'low', populationLimit: 600 };
   }
   if (coarse) { // tableta
-    return cores >= 6 && !lowMemory ? { quality: 'medium', populationLimit: 1100 } : { quality: 'low', populationLimit: 800 };
+    return lowMemory ? { quality: 'low', populationLimit: 800 } : { quality: 'medium', populationLimit: 1100 };
   }
   // ordenador
   if (lowMemory || cores <= 2) return { quality: 'low', populationLimit: 800 };
