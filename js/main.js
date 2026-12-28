@@ -791,6 +791,7 @@ window.addEventListener('keydown', e => {
   }
   if (e.code === 'Escape') {
     e.preventDefault();
+    if (photoMode) { setPhotoMode(false); return; }
     if (!settingsPanel.classList.contains('hidden')) { settingsPanel.classList.add('hidden'); return; }
     if (!saveManagerPanel.classList.contains('hidden')) { saveManagerPanel.classList.add('hidden'); return; }
     if (!helpModal.classList.contains('hidden')) { helpModal.classList.add('hidden'); return; }
@@ -809,6 +810,7 @@ window.addEventListener('keydown', e => {
   // panel but never close it again (confirmed live: only the dedicated close button worked).
   if (e.code === 'F3') { e.preventDefault(); toggleDiagnosticsPanel(); return; }
   if (interfaceBlocksGame()) return;
+  if (e.code === 'Space' && gameStarted && photoMode) { e.preventDefault(); if (!e.repeat) takePhoto(); return; }
   if (e.code === 'Space' && gameStarted) {
     e.preventDefault();
     // While possessing (walking as a human, or any manually-Poseer'd creature), Space jumps
@@ -2030,6 +2032,33 @@ function inspectAt() {
   }
   closeInspect();
 }
+
+// ---------- Modo foto: sin interfaz, cámara libre y captura PNG ----------
+let photoMode = false;
+function setPhotoMode(on) {
+  if (on === photoMode || (on && !gameStarted)) return;
+  photoMode = on;
+  document.body.classList.toggle('photoMode', on);
+  document.getElementById('photoBar').classList.toggle('hidden', !on);
+  if (on) { closeInspect(); brushRing.visible = false; hoverInfo.classList.remove('show'); }
+}
+function takePhoto() {
+  try {
+    renderSystem.render();
+    canvas.toBlob(blob => {
+      if (!blob) { toast('No se pudo capturar la imagen', { history: false }); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `your-world-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      const flash = document.getElementById('photoFlash'); flash?.classList.add('on'); setTimeout(() => flash?.classList.remove('on'), 140);
+    }, 'image/png');
+  } catch { toast('No se pudo capturar la imagen', { history: false }); }
+}
+document.getElementById('photoBtn').addEventListener('click', () => setPhotoMode(true));
+document.getElementById('photoExitBtn').addEventListener('click', () => setPhotoMode(false));
+document.getElementById('photoShotBtn').addEventListener('click', takePhoto);
 
 // ---------- Deshacer / rehacer del esculpido (subir/bajar terreno) ----------
 const SCULPT_TOOLS = new Set(['raise', 'lower']);

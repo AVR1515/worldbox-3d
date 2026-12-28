@@ -8,6 +8,10 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.10.0 — 28-dic-2026 · «Modo foto»
+- Nuevo botón **📷 Modo foto** (barra superior): oculta toda la interfaz, deja la cámara libre y guarda la imagen como PNG (botón o `Espacio`, destello al capturar). `Esc` o la ✕ salen del modo.
+- La captura usa la resolución interna del juego; en calidades Media/Alta o Ultra sale con más detalle.
+
 ## v1.9.0 — 28-dic-2026 · «Razas y acciones»
 - **Gráfica de población por raza** (humanos, elfos, enanos, orcos) en «Historia del mundo», con leyenda de valores actuales; se guarda con la partida.
 - **Acciones propias al controlar una criatura** (tecla `G` o botón): los civilizados **talan** árboles (+3,5 de madera para su aldea), herbívoros y jabalíes **pastan** (bajan el hambre y recuperan algo de vida). Cazar con carnívoros y osos sacia el hambre.

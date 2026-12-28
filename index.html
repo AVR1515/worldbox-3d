@@ -164,6 +164,7 @@
     <div id="topActions">
       <button id="undoBtn" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" data-icon="undo" disabled></button>
       <button id="redoBtn" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer" data-icon="redo" disabled></button>
+      <button id="photoBtn" title="Modo foto" aria-label="Modo foto" data-icon="camera"></button>
       <button id="aerialViewBtn" title="Vista aérea" aria-label="Vista aérea" aria-pressed="false" data-icon="map"></button>
       <button id="humanViewBtn" title="Vista humana" aria-label="Vista humana" aria-pressed="false" data-icon="walk"></button>
       <button id="fullscreenBtn" title="Entrar en pantalla completa" aria-label="Entrar en pantalla completa" aria-pressed="false" data-icon="expand"></button>
@@ -208,6 +209,12 @@
   </div>
   <div id="possessJoy" class="hidden" aria-label="Palanca de movimiento"><div class="knob"></div></div>
 
+  <div id="photoFlash"></div>
+  <div id="photoBar" class="hidden">
+    <button id="photoShotBtn" class="photoShot" aria-label="Capturar foto" title="Capturar (Espacio)"><span data-icon="camera"></span></button>
+    <button id="photoExitBtn" class="photoExit" aria-label="Salir del modo foto" title="Salir (Esc)"><span data-icon="close"></span></button>
+    <span class="photoHint">Mueve la cámara y captura · Esc para salir</span>
+  </div>
   <div id="inspectPanel" class="hidden"></div>
 
   <div id="layersPanel" class="sidePanel hidden">

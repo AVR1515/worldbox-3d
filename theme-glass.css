@@ -531,3 +531,16 @@ body.possessing #brushRow, body.possessing #touchControls { display: none !impor
 .raceLegend { flex-wrap: wrap; gap: 4px 12px; }
 .raceLegend span { display: inline-flex; align-items: center; gap: 5px; }
 .raceLegend span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+
+/* Modo foto */
+body.photoMode > *:not(canvas):not(#photoBar):not(#photoFlash):not(#iconSprite):not(script):not(#toast) { visibility: hidden !important; }
+body.photoMode #hud, body.photoMode #topBar { visibility: hidden !important; }
+#photoBar { position: fixed; z-index: 60; left: 50%; bottom: calc(22px + var(--sab)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); box-shadow: var(--soft-shadow); color: #fff; }
+#photoBar.hidden { display: none; }
+#photoBar .photoShot { width: 62px; height: 62px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: rgba(255,255,255,.92); color: var(--on-accent); border: 0; }
+#photoBar .photoShot .ic { width: 26px; height: 26px; }
+#photoBar .photoExit { width: 38px; height: 38px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: rgba(255,255,255,.14); border: 1px solid var(--line); color: #fff; }
+#photoBar .photoHint { font-size: 11.5px; color: var(--text-dim); }
+@media (pointer: coarse), (max-height: 520px) { #photoBar .photoHint { display: none; } }
+#photoFlash { position: fixed; inset: 0; z-index: 70; background: #fff; opacity: 0; pointer-events: none; transition: opacity .12s; }
+#photoFlash.on { opacity: .75; }
