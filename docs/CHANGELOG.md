@@ -8,6 +8,14 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.5.0 — 28-dic-2026 · «El mapa manda»
+- **HUD rediseñado** (un único diseño horizontal para PC, tableta y teléfono): se acabaron las 3 filas de opciones abajo.
+  - **Riel de categorías** a la izquierda (Mundo, Seres, Poderes, Reino) con iconos.
+  - **Panel de herramientas** desplegable junto al riel, con pestañas de sección y casillas con nombre; se cierra al elegir una herramienta o al tocar el mapa. Abierto al inicio solo en pantallas grandes.
+  - **Franja delgada abajo** con la herramienta activa y el tamaño del pincel; minimapa circular abajo a la derecha; cruceta táctil abajo a la izquierda.
+- El botón flotante y la bandeja inferior del teléfono desaparecen: el teléfono usa el mismo diseño, compactado.
+- Solo horizontal: en vertical se muestra «Gira tu dispositivo», se pausa la simulación y se intenta bloquear la orientación.
+
 ## v1.4.1 — 28-dic-2026 · «Todo en horizontal»
 - **Creador de mundos en dos columnas** (resumen y acciones a la izquierda, opciones a la derecha): ya no se sale de la pantalla ni corta los botones.
 - **Pausa en dos columnas**, ayuda en dos columnas y ajustes adaptados; todas las ventanas respetan las zonas seguras del iPad (barra de estado) y se ajustan a iPad, escritorio y teléfono apaisado.

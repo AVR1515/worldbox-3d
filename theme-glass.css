@@ -366,6 +366,88 @@ body.deskHud .categoryBtn { height: 46px; }
 #helpModal #closeHelp { position: sticky; bottom: 0; display: block; margin: 12px auto 0; }
 
 /* Estadísticas centradas (no chocan con la velocidad ni con los botones de la derecha) */
-body.deskHud #hud-top { position: absolute; }
-body.deskHud #stats { position: absolute; left: 50%; transform: translateX(-50%); top: calc(10px + var(--sat)); z-index: 2; }
-body.deskHud #topExtras { margin-left: auto; }
+body.deskHud:not(.phoneHud) #hud-top { position: absolute; }
+body.deskHud:not(.phoneHud) #stats { position: absolute; left: 50%; transform: translateX(-50%); top: calc(10px + var(--sat)); z-index: 2; }
+body.deskHud:not(.phoneHud) #topExtras { margin-left: auto; }
+
+/* =====================================================================
+   v1.5 — HUD rediseñado: el mapa manda
+   · Riel vertical de categorías a la izquierda (4 iconos).
+   · Panel de herramientas desplegable junto al riel (se cierra al elegir o al tocar el mapa).
+   · Una sola franja delgada abajo con la herramienta y el tamaño del pincel.
+   Un único diseño para PC, tableta y teléfono (siempre horizontal).
+   ===================================================================== */
+body.deskHud #hud-bottom {
+  display: block !important; position: static; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+  transform: none !important; transition: none !important; pointer-events: none; border-radius: 0; height: 0; gap: 0;
+}
+body.deskHud #hud-bottom::before { display: none !important; }
+body.deskHud #hud-bottom > * { pointer-events: auto; }
+body.deskHud #toolTrayFab, body.deskHud #toolTrayBackdrop { display: none !important; }
+
+/* Riel de categorías */
+body.deskHud #powerCategories {
+  position: fixed; z-index: 21; left: calc(12px + var(--sal)); top: calc(70px + var(--sat)); width: auto !important; height: auto; max-width: none;
+  display: flex; flex-direction: column; flex-wrap: nowrap; gap: 6px; padding: 6px; border-radius: 30px; overflow: visible; justify-content: flex-start; border: 1px solid var(--line);
+}
+body.deskHud .categoryBtn, body.deskHud .categoryBtn:not(.active) { width: 48px; height: 48px; padding: 0; border-radius: 50%; justify-content: center; flex: none; }
+body.deskHud .categoryBtn span { display: none !important; }
+body.deskHud .categoryBtn .ic { width: 22px; height: 22px; }
+body.deskHud.toolsClosed .categoryBtn.active, body.deskHud.toolsClosed .categoryBtn.active[data-category] { background: rgba(255, 255, 255, .28); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .8); }
+
+/* Panel de herramientas */
+body.deskHud #toolFlyout {
+  position: fixed; z-index: 20; left: calc(76px + var(--sal)); top: calc(70px + var(--sat)); display: flex; flex-direction: column; gap: 10px;
+  padding: 12px; width: max-content; max-width: calc(100vw - 100px - var(--sal) - var(--sar)); max-height: calc(100vh - 150px - var(--sat) - var(--sab)); overflow-y: auto; overscroll-behavior: contain;
+  background: rgba(16, 62, 80, .84); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--soft-shadow); animation: flyIn .16s ease-out;
+}
+@media (hover: hover) and (pointer: fine) { body.deskHud #toolFlyout { background: rgba(16, 62, 80, .66); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); } }
+@keyframes flyIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+body.deskHud.toolsClosed #toolFlyout { display: none; }
+body.deskHud #powerSubcategories {
+  position: static; display: flex !important; flex-wrap: nowrap; gap: 4px; padding: 4px; height: auto; background: rgba(255, 255, 255, .1); border: 0; box-shadow: none; border-radius: 999px; overflow-x: auto; width: auto; max-width: none; justify-content: flex-start;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body.deskHud #powerSubcategories::-webkit-scrollbar, body.deskHud #toolbar::-webkit-scrollbar { display: none; }
+body.deskHud .subcategoryBtn { height: 34px; padding: 0 16px; font-size: 14px; flex: none; white-space: nowrap; }
+body.deskHud #toolbar {
+  position: static; display: grid; grid-template-columns: repeat(4, 68px); gap: 8px; padding: 2px; background: none; border: 0; box-shadow: none; border-radius: 0; max-width: none; width: auto; overflow: visible;
+  -webkit-backdrop-filter: none; backdrop-filter: none; animation: none;
+}
+body.deskHud .toolBtn { width: 68px; height: 76px; border-radius: 20px; padding: 6px 2px 4px; justify-content: center; gap: 4px; flex: none; }
+body.deskHud .toolBtn .lbl { display: block; font-size: 11px; max-width: 64px; }
+body.deskHud .toolBtn .ic { width: 26px; height: 26px; }
+body.deskHud .toolBtn.active, body.deskHud .toolBtn:hover { transform: none; }
+body.deskHud .toolBtn.active { box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); }
+body.deskHud .toolBtn.is-hidden { display: none !important; }
+
+/* Franja de pincel (abajo, delgada y centrada) */
+body.deskHud #brushRow {
+  position: fixed; z-index: 21; left: 50%; right: auto; bottom: calc(12px + var(--sab)); transform: translateX(-50%); margin: 0; width: auto; max-width: calc(100vw - 340px);
+  height: 42px; padding: 0 16px 0 14px; border-radius: 999px; display: flex; align-items: center; gap: 10px;
+}
+body.deskHud #brushRow input[type="range"] { width: 130px; flex: none; }
+
+/* Minimapa: abajo a la derecha, circular */
+body.deskHud #minimapWrap { top: auto !important; right: calc(12px + var(--sar)); bottom: calc(12px + var(--sab)) !important; }
+body.deskHud #minimapWrap canvas { width: 118px; height: 118px; }
+
+/* Cruceta táctil: abajo a la izquierda, sin chocar con el riel */
+body.deskHud #touchControls { left: calc(12px + var(--sal)); bottom: calc(12px + var(--sab)); top: auto; transform: none; }
+
+/* Teléfono apaisado */
+@media (max-height: 520px) {
+  body.deskHud #powerCategories { top: calc(60px + var(--sat)); gap: 4px; padding: 5px; }
+  body.deskHud .categoryBtn, body.deskHud .categoryBtn:not(.active) { width: 42px; height: 42px; }
+  body.deskHud .categoryBtn .ic { width: 20px; height: 20px; }
+  body.deskHud #toolFlyout { top: calc(60px + var(--sat)); left: calc(66px + var(--sal)); padding: 8px; gap: 8px; max-height: calc(100vh - 124px - var(--sat) - var(--sab)); border-radius: 20px; }
+  body.deskHud #toolbar { grid-template-columns: repeat(5, 56px); gap: 6px; }
+  body.deskHud .toolBtn { width: 56px; height: 62px; border-radius: 16px; }
+  body.deskHud .toolBtn .ic { width: 22px; height: 22px; }
+  body.deskHud .toolBtn .lbl { font-size: 9.5px; max-width: 54px; }
+  body.deskHud .subcategoryBtn { height: 30px; padding: 0 12px; font-size: 12.5px; }
+  body.deskHud #brushRow { height: 38px; max-width: calc(100vw - 300px); }
+  body.deskHud #brushRow input[type="range"] { width: 100px; }
+  body.deskHud #minimapWrap canvas { width: 88px; height: 88px; }
+  body.deskHud #touchControls { width: 126px; height: 86px; }
+}
