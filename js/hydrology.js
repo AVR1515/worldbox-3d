@@ -350,7 +350,20 @@ export function computeRivers({ height, moisture, size, waterLevel = 5, seed = 1
       }
       for (const c of cells) riverHeight[c] = tmp[c];
     }
+    // Tramos demasiado empinados (la lámina caería en escalones): quedan como barranco seco.
+    const steep = [];
     for (const c of cells) {
+      const cx = c % V, cz = (c - cx) / V;
+      let g = 0;
+      for (let d = 0; d < 8; d++) {
+        const n = (cz + D8[d][1]) * V + cx + D8[d][0];
+        if (n >= 0 && n < N && riverMask[n]) g = Math.max(g, Math.abs(riverHeight[c] - riverHeight[n]) / Math.hypot(D8[d][0], D8[d][1]));
+      }
+      if (g > 0.34 && riverHeight[c] > waterLevel + 1.2) steep.push(c);
+    }
+    for (const c of steep) { riverMask[c] = 0; riverHeight[c] = 0; }
+    for (const c of cells) {
+      if (!riverMask[c]) continue;
       if (riverHeight[c] <= waterLevel + 0.02 || height[c] >= riverHeight[c] - 0.03) { riverMask[c] = 0; riverHeight[c] = 0; }
     }
   }

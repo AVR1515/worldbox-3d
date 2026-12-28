@@ -612,11 +612,11 @@ body.deskHud #touchControls { left: 0 !important; bottom: 0 !important; }
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .flyJoy .lbl { position: absolute; top: 9px; font: 600 10px/1 Outfit, system-ui; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.55); font-style: normal; pointer-events: none; }
 .flyJoy .knob { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.78); box-shadow: 0 3px 12px rgba(0,0,0,.35); pointer-events: none; will-change: transform; }
-.flyZoom { display: grid; gap: 10px; }
-.flyZoom button { width: 60px; height: 60px; border-radius: 50% !important; font-size: 26px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.flyLift { display: grid; gap: 12px; align-self: flex-end; margin-left: 14px; margin-right: auto; }
+.flyLift button { width: 66px; height: 66px; border-radius: 50% !important; font-size: 24px; touch-action: none; user-select: none; -webkit-user-select: none; }
 @media (max-height: 520px) {
   .flyJoy { width: 118px; height: 118px; } .flyJoy .knob { width: 50px; height: 50px; }
-  .flyZoom button { width: 48px; height: 48px; font-size: 22px; }
+  .flyLift button { width: 52px; height: 52px; font-size: 19px; }
   .flyRight { margin-right: 104px; gap: 10px; }
   #touchControls { padding-bottom: calc(10px + var(--sab)); }
 }

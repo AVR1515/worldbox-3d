@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.16.0
+
+- **Ríos:** el agua comparte vértices (sombreado liso, sin facetas) y los tramos demasiado empinados quedan como barranco seco en vez de caer en escalones.
+- **Vuelo vertical:** los botones ▲ / ▼ junto a la palanca de movimiento suben y bajan la cámara (teclas T / G). Sustituyen a los botones de zoom (el pellizco sigue haciendo zoom).
+
 ## v1.15.1
 
 - **Mirar como en un juego real:** la palanca derecha (y Q/E/R/F) gira la cabeza sobre el sitio: la cámara conserva su posición y cambia hacia dónde apunta, incluso un poco por encima del horizonte. Antes orbitaba alrededor de un punto fijo del mapa.

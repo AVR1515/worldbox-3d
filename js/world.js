@@ -686,6 +686,7 @@ export class World {
     const flows = [];
     const indices = [];
     const vertices = new Map();
+    const shared = new Map();
     // Dirección y velocidad de la corriente: sentido en el que baja la superficie del agua entre
     // las celdas de río vecinas. Se deriva del propio mapa (no se guarda), así que sirve en partidas viejas.
     const flowAt = (x, z) => {
@@ -711,7 +712,7 @@ export class World {
       if (vertices.has(i)) return vertices.get(i);
       const v = riverVertex(this, x, z);
       const f = flowAt(x, z);
-      v[4] = f[0]; v[5] = f[1];
+      v[4] = f[0]; v[5] = f[1]; v[6] = i;
       vertices.set(i, v);
       return v;
     };
@@ -722,12 +723,15 @@ export class World {
         if (a[3] >= 0) clipped.push(a);
         if ((a[3] >= 0) !== (b[3] >= 0)) {
           const t = a[3] / (a[3] - b[3]);
-          clipped.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), 0, lerp(a[4], b[4], t), lerp(a[5], b[5], t)]);
+          clipped.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), 0, lerp(a[4], b[4], t), lerp(a[5], b[5], t), a[6] < b[6] ? `${a[6]}_${b[6]}` : `${b[6]}_${a[6]}`]);
         }
       }
       if (clipped.length < 3) return;
-      const base = positions.length / 3;
+      const ids = [];
       for (const v of clipped) {
+        const key = v[3] === 0 && typeof v[6] === 'string' ? v[6] : v[6];
+        if (shared.has(key)) { ids.push(shared.get(key)); continue; }
+        shared.set(key, positions.length / 3); ids.push(positions.length / 3);
         positions.push(v[0], v[1], v[2]);
         // Same hue range as the ocean material (ocean-material.js: deep 0x247b9d, shallow
         // 0.09/0.39/0.36) so a river reads as a continuation of the sea instead of a paler,
@@ -741,7 +745,7 @@ export class World {
         colors.push(cr, cg, cb, ca);
         flows.push(v[4], v[5]);
       }
-      for (let k = 1; k < clipped.length - 1; k++) indices.push(base, base + k, base + k + 1);
+      for (let k = 1; k < clipped.length - 1; k++) indices.push(ids[0], ids[k], ids[k + 1]);
     };
     for (let z = 0; z < this.size; z++) {
       for (let x = 0; x < this.size; x++) {

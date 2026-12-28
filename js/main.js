@@ -1527,7 +1527,7 @@ minimap.addEventListener('pointerdown', event => {
   rig.target.set(x, world.heightAtWorld(x, z), z);
 });
 
-const touchKey = { zoomIn: 'KeyZ', zoomOut: 'KeyX' };
+const touchKey = { rise: 'KeyT', sink: 'KeyG' };
 // Dos palancas analógicas como en un mando: izquierda = moverse (adelante/atrás/lados), derecha =
 // mirar (girar a los lados e inclinar arriba/abajo). Cuanto más se inclina, más rápido.
 function setupFlyJoystick(el, onChange) {

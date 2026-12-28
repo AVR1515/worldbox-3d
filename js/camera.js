@@ -11,6 +11,7 @@ export class CameraRig {
     this.azimuth = Math.PI * 0.25;
     this.polar = Math.PI * 0.32;
     this.distance = 46;
+    this.lift = 0; // altura sobre el suelo (vuelo vertical)
     this.analog = { moveX: 0, moveZ: 0, lookX: 0, lookY: 0 }; // palancas táctiles, -1..1
     this.minDist = 6;
     this.maxDist = 240;
@@ -245,6 +246,12 @@ export class CameraRig {
       if (this.keys['KeyA'] || this.keys['ArrowLeft']) this.target.addScaledVector(right, -panSpeed);
       if (this.keys['KeyD'] || this.keys['ArrowRight']) this.target.addScaledVector(right, panSpeed);
     }
+    // Subir / bajar (T / G o botones ▲▼): vuelo vertical, la cámara se eleva sobre el terreno.
+    const rise = (this.keys['KeyT'] ? 1 : 0) - (this.keys['KeyG'] ? 1 : 0);
+    if (rise && !this.aerial && !this.panDisabled && !this.firstPerson) {
+      const nl = Math.min(160, Math.max(0, this.lift + rise * Math.max(8, this._dist * 0.5) * dt * sprint));
+      this.target.y += nl - this.lift; this.lift = nl;
+    }
     const A = this.analog, dead = v => Math.abs(v) < .12 ? 0 : (v - Math.sign(v) * .12) / .88;
     const mx = dead(A.moveX), mz = dead(A.moveZ), lx = dead(A.lookX), ly = dead(A.lookY);
     if (!this.panDisabled && (mx || mz)) {
@@ -296,7 +303,7 @@ export class CameraRig {
     // El pivote sigue la altura del terreno: girar/inclinar orbita el punto del suelo que miras.
     if (heightSampler && !this.panDisabled && !this.aerial && !this.firstPerson && !this._closeFollow && !(this._lookHold > 0) && !this._lookT) {
       const ground = heightSampler(this.target.x, this.target.z);
-      if (Number.isFinite(ground)) this.target.y += (ground - this.target.y) * (dt > 0 ? 1 - Math.exp(-7 * dt) : 1);
+      if (Number.isFinite(ground)) this.target.y += (ground + this.lift - this.target.y) * (dt > 0 ? 1 - Math.exp(-7 * dt) : 1);
     }
 
     // Suavizado exponencial hacia los valores deseados.
