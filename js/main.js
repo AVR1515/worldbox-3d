@@ -43,7 +43,7 @@ function checkpointTab() {
   try { sessionStorage.setItem(TAB_SNAPSHOT_KEY, JSON.stringify(encodeSnapshotForStorage(buildSaveSnapshot()))); }
   catch { try { sessionStorage.removeItem(TAB_SNAPSHOT_KEY); } catch {} /* Fall back to the persistent save. */ }
 }
-const APP_VERSION = '0.8.0';
+import { APP_VERSION } from './version.js'; // la versión real viene de package.json en la compilación
 
 // ---------- Renderer / Scene ----------
 const canvas = document.getElementById('scene');
@@ -222,6 +222,7 @@ let autosaveTimer = 0;
 
 const saveRepository = createBrowserSaveRepository();
 const diagnostics = new RuntimeDiagnostics({ version: APP_VERSION });
+diagnostics.installConsoleCapture(console, canvas);
 diagnostics.installGlobalHandlers(window, entry => {
   console.error(`[${entry.source}] ${entry.message}`);
   toast('⚠️ Se detectó un error. Revisa el panel de diagnóstico.', { history: false });
@@ -620,7 +621,7 @@ document.getElementById('btnHelpMenu').addEventListener('click', () => helpModal
 // ---------- Powers ----------
 const powerSystem = new PowerSystem();
 
-let currentTool = 'raise';
+let currentTool = 'inspect'; // arranca con la mano: mover el mapa, no editar el terreno
 let brushSize = 3;
 let currentCategory = 'world';
 let diploFirst = null;
@@ -644,6 +645,7 @@ const toolTrayFab = document.getElementById('toolTrayFab');
 const toolTrayFabIcon = document.getElementById('toolTrayFabIcon');
 function syncToolTrayFab() {
   const def = POWERS.find(p => p.id === currentTool);
+  document.body.classList.toggle('handTool', currentTool === 'inspect');
   if (def) {
     toolTrayFabIcon.innerHTML = iconSvg(def.id) || def.icon;
     document.getElementById('brushToolIcon').innerHTML = iconSvg(def.id) || def.icon;
@@ -654,7 +656,7 @@ function syncToolTrayFab() {
 // abre el panel de poderes y se cierra solo al elegir uno. El teléfono usa su propia bandeja (FAB).
 const phoneLayoutMQ = window.matchMedia('(pointer: coarse) and (hover: none) and (max-width: 640px), (pointer: coarse) and (hover: none) and (max-height: 500px)');
 // Abierto al inicio solo en pantallas grandes (en el teléfono el mapa va primero).
-let deskToolsOpen = window.innerWidth >= 900 && window.innerHeight >= 600;
+let deskToolsOpen = false; // el panel de herramientas empieza cerrado
 // Un único diseño horizontal para PC, tableta y teléfono: riel de categorías a la izquierda y panel
 // de herramientas desplegable (se cierra al elegir una herramienta o al tocar el mapa).
 function syncDeskHud() {
@@ -1506,17 +1508,38 @@ minimap.addEventListener('pointerdown', event => {
 });
 
 const touchKey = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' };
-for (const button of document.querySelectorAll('[data-touch]')) {
-  const release = () => { rig.keys[touchKey[button.dataset.touch]] = false; };
-  button.addEventListener('pointerdown', event => { event.preventDefault(); rig.keys[touchKey[button.dataset.touch]] = true; button.setPointerCapture(event.pointerId); });
-  button.addEventListener('pointerup', release); button.addEventListener('pointercancel', release); button.addEventListener('pointerleave', release);
+// Cada botón recuerda el puntero que lo pulsa. Cualquier fin de gesto (soltar, cancelar, perder la
+// captura, salir de la pestaña) suelta la tecla: antes, si el evento no llegaba al botón, la tecla
+// virtual se quedaba pulsada y la cámara seguía moviéndose sola.
+const heldTouch = new Map();
+function releaseTouchKey(button) {
+  if (!heldTouch.has(button)) return;
+  heldTouch.delete(button);
+  rig.keys[touchKey[button.dataset.touch]] = false;
 }
+function releaseAllTouchKeys() { for (const button of [...heldTouch.keys()]) releaseTouchKey(button); }
+for (const button of document.querySelectorAll('[data-touch]')) {
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    heldTouch.set(button, event.pointerId);
+    rig.keys[touchKey[button.dataset.touch]] = true;
+    try { button.setPointerCapture(event.pointerId); } catch { /* sin captura: el listener global lo suelta */ }
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) button.addEventListener(type, () => releaseTouchKey(button));
+}
+window.addEventListener('pointerup', event => { for (const [button, id] of [...heldTouch]) if (id === event.pointerId) releaseTouchKey(button); });
+window.addEventListener('pointercancel', releaseAllTouchKeys);
+window.addEventListener('blur', releaseAllTouchKeys);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAllTouchKeys(); });
 function updateTouchMovement() { /* CameraRig y la posesión consumen las mismas teclas virtuales. */ }
 
 window.addEventListener('pointerdown', () => audioSystem.unlock(), { once: true });
 document.querySelectorAll('button[title]').forEach(button => { if (!button.getAttribute('aria-label')) button.setAttribute('aria-label', button.title); });
 applyUserSettings({ persist: false });
 
+function syncErrorBadge() {
+  document.getElementById('gameMenuBtn')?.classList.toggle('hasErrors', diagnostics.errors.length > 0);
+}
 function renderDiagnosticsPanel() {
   const state = diagnostics.snapshot();
   const integer = value => Math.round(Number(value) || 0).toLocaleString('es-ES');
@@ -1550,11 +1573,13 @@ function renderDiagnosticsPanel() {
   diagnosticsSummary.innerHTML = metrics.map(([label, value]) => `
     <div class="diagnosticMetric"><span>${escapeHtml(label)}</span><b>${escapeHtml(value)}</b></div>
   `).join('');
+  const clock = t => new Date(t).toLocaleTimeString('es-ES');
   diagnosticsErrors.innerHTML = state.errors.length
-    ? state.errors.slice(-6).reverse().map(error => `
-      <div class="diagnosticError"><b>${escapeHtml(error.source)}</b><br>${escapeHtml(error.message)}</div>
+    ? state.errors.slice(-12).reverse().map(error => `
+      <details class="diagnosticError"><summary><b>${escapeHtml(error.source)}</b>${error.count > 1 ? ` <em>×${error.count}</em>` : ''} <small>${clock(error.time)}</small><br>${escapeHtml(error.message)}</summary>${error.stack ? `<pre>${escapeHtml(error.stack.split('\n').slice(0, 8).join('\n'))}</pre>` : ''}</details>
     `).join('')
     : '<div class="emptyNote">No se han detectado errores.</div>';
+  syncErrorBadge();
 }
 
 function toggleDiagnosticsPanel() {
@@ -1573,6 +1598,15 @@ function toggleDiagnosticsPanel() {
 }
 
 document.getElementById('diagnosticsBtn').addEventListener('click', toggleDiagnosticsPanel);
+document.getElementById('copyReportBtn')?.addEventListener('click', async () => {
+  const report = diagnostics.buildReport({ userAgent: navigator.userAgent, screen: `${innerWidth}×${innerHeight} @${(window.devicePixelRatio || 1).toFixed(1)}x`, quality: renderSystem?.quality });
+  try { await navigator.clipboard.writeText(report); toast('📋 Informe copiado', { history: false }); }
+  catch {
+    const box = document.getElementById('reportText'); if (box) { box.value = report; box.classList.remove('hidden'); box.focus(); box.select(); }
+    toast('Selecciona y copia el informe del cuadro', { history: false });
+  }
+});
+document.getElementById('clearErrorsBtn')?.addEventListener('click', () => { diagnostics.clearErrors(); renderDiagnosticsPanel(); });
 document.getElementById('closeDiagnosticsBtn').addEventListener('click', () => diagnosticsPanel.classList.add('hidden'));
 
 // ---------- Save / load ----------
@@ -2114,13 +2148,24 @@ window.addEventListener('keydown', e => {
 canvas.addEventListener('pointerdown', e => {
   // A second finger landing starts a rotate/pinch-zoom gesture (js/camera.js) — don't also dab
   // the current tool down at that second touch point.
+  if (rig.multiTouch) tapStart = null;
   if (e.button !== 0 || !gameStarted || rig.multiTouch) return;
   setNDC(e);
+  // Con la mano, pulsar sin arrastrar inspecciona; arrastrar mueve el mapa (lo gestiona la cámara).
+  if (currentTool === 'inspect') { tapStart = { x: e.clientX, y: e.clientY, id: e.pointerId }; return; }
   pointerDown = true;
   beginSculptStroke();
   tryApply(true);
 });
-window.addEventListener('pointerup', () => { pointerDown = false; endSculptStroke(); });
+let tapStart = null;
+window.addEventListener('pointermove', e => {
+  if (tapStart && e.pointerId === tapStart.id && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 8) tapStart = null;
+});
+window.addEventListener('pointerup', e => {
+  pointerDown = false; endSculptStroke();
+  if (tapStart && e.pointerId === tapStart.id && !rig.multiTouch && gameStarted && currentTool === 'inspect') { setNDC(e); tryApply(true); }
+  tapStart = null;
+});
 window.addEventListener('pointercancel', () => { pointerDown = false; endSculptStroke(); });
 canvas.addEventListener('dblclick', e => {
   if (!gameStarted) return;
@@ -2266,6 +2311,7 @@ function updateStats(rawDt, dt) {
   popVillagesEl.textContent = settlements.settlements.length;
   popEmpiresEl.textContent = settlements.empireCount();
   fpsEl.textContent = Math.round(diagnostics.snapshot().fps);
+  syncErrorBadge();
   if (!diagnosticsPanel.classList.contains('hidden')) renderDiagnosticsPanel();
   if (!empiresPanel.classList.contains('hidden')) renderEmpiresPanel();
   if (dayNight.gameTime < lastPopulationSample || dayNight.gameTime - lastPopulationSample >= 9) {

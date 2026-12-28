@@ -46,3 +46,38 @@ describe('RuntimeDiagnostics', () => {
     expect(target.removeEventListener).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('registro de errores ampliado', () => {
+  it('agrupa repeticiones consecutivas con un contador', async () => {
+    const { RuntimeDiagnostics } = await import('../../js/diagnostics.js');
+    const d = new RuntimeDiagnostics();
+    d.recordError('boom', 'x'); d.recordError('boom', 'x'); d.recordError('otro', 'x');
+    const errors = d.snapshot().errors;
+    expect(errors.map(e => [e.message, e.count])).toEqual([['boom', 2], ['otro', 1]]);
+  });
+
+  it('captura console.error y console.warn y los restaura', async () => {
+    const { RuntimeDiagnostics } = await import('../../js/diagnostics.js');
+    const d = new RuntimeDiagnostics();
+    const calls = [];
+    const fake = { error: (...a) => calls.push(['error', ...a]), warn: (...a) => calls.push(['warn', ...a]) };
+    const original = fake.error;
+    const restore = d.installConsoleCapture(fake, null);
+    fake.error('fallo', { a: 1 }); fake.warn('aviso');
+    expect(d.snapshot().errors.map(e => e.source)).toEqual(['console.error', 'console.warn']);
+    expect(calls.length).toBe(2);
+    restore();
+    expect(fake.error).toBe(original);
+  });
+
+  it('genera un informe con versión y errores', async () => {
+    const { RuntimeDiagnostics } = await import('../../js/diagnostics.js');
+    const d = new RuntimeDiagnostics({ version: '9.9.9' });
+    d.recordError(new Error('kaput'), 'test');
+    const report = d.buildReport({ userAgent: 'UA', quality: 'medium' });
+    expect(report).toContain('Your World v9.9.9');
+    expect(report).toContain('test: kaput');
+    d.clearErrors();
+    expect(d.snapshot().errors).toEqual([]);
+  });
+});

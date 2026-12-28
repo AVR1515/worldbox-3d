@@ -70,7 +70,7 @@ test('completa un ciclo de guardado y carga y publica el diagnóstico', async ({
   const diagnostic = await page.evaluate(() => window.__WB3D_DIAGNOSTICS__?.snapshot());
   expect(firstSave.schema.version).toBe(8);
   expect(firstSave.civilization).toBeTruthy();
-  expect(diagnostic.version).toBe('0.8.0');
+  expect(diagnostic.version).toMatch(/^\d+\.\d+\.\d+$/);
   expect(diagnostic.counts.simulationSteps).toBeGreaterThanOrEqual(0);
   expect(diagnostic.samples).toBeGreaterThan(0);
   expect(diagnostic.render.calls).toBeGreaterThan(0);

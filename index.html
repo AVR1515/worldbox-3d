@@ -162,8 +162,6 @@
       <div class="stat" id="fpsStat"><span class="ico" data-icon="gear"></span><span id="fps">60</span></div>
     </div>
     <div id="topActions">
-      <button id="undoBtn" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" data-icon="undo" disabled></button>
-      <button id="redoBtn" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer" data-icon="redo" disabled></button>
       <button id="photoBtn" title="Modo foto" aria-label="Modo foto" data-icon="camera"></button>
       <button id="aerialViewBtn" title="Vista aérea" aria-label="Vista aérea" aria-pressed="false" data-icon="map"></button>
       <button id="humanViewBtn" title="Vista humana" aria-label="Vista humana" aria-pressed="false" data-icon="walk"></button>
@@ -292,6 +290,8 @@
     <div id="diagnosticsSummary" class="diagnosticsGrid"></div>
     <div class="diagnosticsSectionTitle">Errores recientes</div>
     <div id="diagnosticsErrors" class="diagnosticsErrors"></div>
+    <div class="diagnosticsActions"><button id="copyReportBtn" class="panelActionBtn">Copiar informe</button><button id="clearErrorsBtn" class="panelActionBtn">Limpiar</button></div>
+    <textarea id="reportText" class="hidden" readonly rows="6" aria-label="Informe"></textarea>
     <p class="diagnosticsHint">También puedes abrir o cerrar este panel con F3.</p>
   </div>
 

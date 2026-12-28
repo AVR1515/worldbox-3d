@@ -53,7 +53,8 @@ export class CameraRig {
         }
         return;
       }
-      if (e.button === 2 || e.button === 1) {
+      // Con la mano (herramienta de movimiento) el botón izquierdo también arrastra el mapa.
+      if (e.button === 2 || e.button === 1 || (e.button === 0 && this.isRotateTool?.())) {
         this._dragButton = e.button;
         this._lastX = e.clientX; this._lastY = e.clientY;
         dom.setPointerCapture?.(e.pointerId);
@@ -76,7 +77,9 @@ export class CameraRig {
         if (this._touches.size === 1 && this._singleTouchLast && this.isRotateTool?.()) {
           const dx = e.clientX - this._singleTouchLast.x, dy = e.clientY - this._singleTouchLast.y;
           this._singleTouchLast = { x: e.clientX, y: e.clientY };
-          if (!this.aerial) this._rotate(dx, dy);
+          // Un dedo: arrastrar el mapa (agarrar); si la cámara está atada a una criatura, orbitar a su alrededor.
+          if (!this.panDisabled) this._panPixels(dx, dy);
+          else if (!this.aerial) this._rotate(dx, dy);
         } else if (this._touches.size === 2 && this._pinch) {
           const [a, b] = [...this._touches.values()];
           const dist = Math.hypot(a.x - b.x, a.y - b.y), angle = Math.atan2(b.y - a.y, b.x - a.x);
@@ -95,7 +98,7 @@ export class CameraRig {
       if (this._dragButton === -1) return;
       const dx = e.clientX - this._lastX, dy = e.clientY - this._lastY;
       this._lastX = e.clientX; this._lastY = e.clientY;
-      if (this._dragButton === 2 && !this.aerial && !e.shiftKey) {
+      if ((this._dragButton === 2 && !this.aerial && !e.shiftKey) || (this._dragButton === 0 && this.panDisabled && !this.aerial)) {
         this._rotate(dx, dy);
       } else if (!this.panDisabled) {
         this._panPixels(dx, dy);
@@ -112,6 +115,7 @@ export class CameraRig {
     window.addEventListener('keydown', e => { this.keys[e.code] = true; });
     window.addEventListener('keyup', e => { this.keys[e.code] = false; });
     window.addEventListener('blur', () => { this.keys = {}; });
+    globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.hidden) this.keys = {}; });
   }
 
   _trackPointer(e) { this._pointer = { x: e.clientX, y: e.clientY }; }

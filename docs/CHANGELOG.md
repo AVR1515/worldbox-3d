@@ -8,6 +8,15 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.11.0 — 28-dic-2026 · «Mover primero»
+**Controles**
+- El juego arranca con la **mano** (mover/inspeccionar) y el panel de herramientas **cerrado**, en vez de con Elevar abierto. Un dedo o el botón izquierdo del ratón arrastran el mapa; pulsar sin arrastrar inspecciona; dos dedos hacen zoom, giro y desplazamiento. Si controlas una criatura, un dedo orbita a su alrededor.
+- La franja del pincel solo aparece con herramientas de pincel; los botones deshacer/rehacer salieron de la barra superior (que se solapaba con el contador) y quedan en esa franja y en `Ctrl+Z`.
+- **Arreglo:** la cruceta táctil podía dejar la tecla «pulsada» si el gesto se cancelaba o perdía la captura, y la cámara seguía moviéndose sola. Ahora cualquier fin de gesto, cambio de pestaña o pérdida de foco la suelta.
+**Diagnóstico**
+- El panel de errores (menú ▸ Rendimiento, o `F3`) registra también `console.error`/`console.warn` y la pérdida del contexto WebGL, agrupa repeticiones (×N), muestra hora y pila desplegable, y tiene **Copiar informe** (versión, dispositivo, FPS, GPU y errores) y **Limpiar**. Un punto rojo en el botón de menú avisa si hay errores.
+- Corregido: el diagnóstico y los guardados mostraban siempre la versión 0.8.0; ahora usan la de `package.json`.
+
 ## v1.10.0 — 28-dic-2026 · «Modo foto»
 - Nuevo botón **📷 Modo foto** (barra superior): oculta toda la interfaz, deja la cámara libre y guarda la imagen como PNG (botón o `Espacio`, destello al capturar). `Esc` o la ✕ salen del modo.
 - La captura usa la resolución interna del juego; en calidades Media/Alta o Ultra sale con más detalle.
