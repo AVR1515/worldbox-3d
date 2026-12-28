@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.4.1 — 28-dic-2026 · «Todo en horizontal»
+- **Creador de mundos en dos columnas** (resumen y acciones a la izquierda, opciones a la derecha): ya no se sale de la pantalla ni corta los botones.
+- **Pausa en dos columnas**, ayuda en dos columnas y ajustes adaptados; todas las ventanas respetan las zonas seguras del iPad (barra de estado) y se ajustan a iPad, escritorio y teléfono apaisado.
+- Estadísticas centradas arriba, sin chocar con la barra de velocidad.
+- Nuevo documento `docs/IDEAS-MEJORAS.md` con la lista de mejoras propuestas.
+
 ## v1.4.0 — 28-dic-2026 · «Cristal II»
 - **Interfaz igual que la maqueta**: iconos de línea propios (`js/ui-icons.js`) en lugar de emojis en herramientas, pestañas, estadísticas, velocidad, acciones, ventanas, pausa y ajustes; cristal claro y esmerilado; herramientas en círculos sin rótulo (el nombre va en el tooltip y junto al pincel); solo la pestaña activa muestra texto.
 - Ayuda, creador de mundos y ajustes sin emojis decorativos.

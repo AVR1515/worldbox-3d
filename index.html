@@ -52,7 +52,21 @@
 
   <div id="mapCreator" class="menuOverlay hidden">
     <div class="menuCard wide">
+      <div class="creatorSide">
       <div class="creatorBanner"><div class="menuEyebrow">EL COMIENZO DE UNA HISTORIA</div><div class="menuTitle small">Crea tu mundo</div><p>Elige su forma. Dale vida. Decide su destino.</p></div>
+      <div class="creatorSection seedRow">
+        <label for="seedInput">Semilla (opcional)</label>
+        <div class="seedInputRow">
+          <input type="number" id="seedInput" placeholder="Aleatoria" />
+          <button id="randomSeedBtn" title="Semilla aleatoria" aria-label="Semilla aleatoria" data-icon="dice"></button>
+        </div>
+      </div>
+      <div class="creatorActions">
+        <button id="btnBack" class="menuBtnSecondary">Volver</button>
+        <button id="btnGenerate" class="menuBtnPrimary">Generar y jugar</button>
+      </div>
+      </div>
+      <div class="creatorMain">
 
       <div class="creatorSection">
         <label>Tipo de mapa</label>
@@ -113,33 +127,22 @@
         </div>
       </div>
 
-      <div class="creatorSection seedRow">
-        <label for="seedInput">Semilla (opcional)</label>
-        <div class="seedInputRow">
-          <input type="number" id="seedInput" placeholder="Aleatoria" />
-          <button id="randomSeedBtn" title="Semilla aleatoria" aria-label="Semilla aleatoria" data-icon="dice"></button>
-        </div>
-      </div>
-
-      <div class="creatorActions">
-        <button id="btnBack" class="menuBtnSecondary">Volver</button>
-        <button id="btnGenerate" class="menuBtnPrimary">Generar y jugar</button>
       </div>
     </div>
   </div>
 
   <div id="pauseMenu" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
-    <div class="pauseCard"><div class="menuEyebrow">YOUR WORLD</div><h1 id="pauseTitle">Tu mundo espera</h1><p class="pauseSubtitle">Partida en pausa</p>
+    <div class="pauseCard"><div class="pauseLeft"><div class="menuEyebrow">YOUR WORLD</div><h1 id="pauseTitle">Tu mundo espera</h1><p class="pauseSubtitle">Partida en pausa</p>
     <button id="resumeGameBtn" class="menuBtnPrimary">Continuar partida</button>
-    <h3>PARTIDAS</h3><div class="pauseGrid">      <button class="pauseAction" id="saveBtn" title="Guardar mundo"><i data-icon="save"></i> Guardar partida</button>
+    <button id="exitToMenuBtn" class="pauseAction exitAction"><i data-icon="back"></i> Guardar y salir al menú principal</button><p class="pauseFootnote">Esc para volver · Tu mundo se conserva al salir</p><p class="versionTag" data-version-tag></p>
+    </div><div class="pauseRight"><h3>PARTIDAS</h3><div class="pauseGrid">      <button class="pauseAction" id="saveBtn" title="Guardar mundo"><i data-icon="save"></i> Guardar partida</button>
       <button class="pauseAction" id="loadBtn" title="Cargar mundo guardado"><i data-icon="folder"></i> Cargar última partida</button>
       <button class="pauseAction" id="saveManagerBtn" title="Administrar ranuras de guardado"><i data-icon="folder"></i> Administrar partidas</button></div>
     <h3>JUEGO</h3><div class="pauseGrid">      <button class="pauseAction" id="settingsBtn" title="Ajustes"><i data-icon="gear"></i> Ajustes</button>
       <button class="pauseAction" id="regenBtn" title="Nuevo mundo"><i data-icon="globe"></i> Recrear mundo</button>
       <button class="pauseAction" id="helpBtn" title="Ayuda"><i data-icon="help"></i> Cómo jugar</button>
       <button class="pauseAction" id="diagnosticsBtn" title="Diagnóstico de rendimiento"><i data-icon="chart"></i> Rendimiento</button></div>
-    <button id="exitToMenuBtn" class="pauseAction exitAction"><i data-icon="back"></i> Guardar y salir al menú principal</button><p class="pauseFootnote">Esc para volver · Tu mundo se conserva al salir</p><p class="versionTag" data-version-tag></p>
-    </div>
+    </div></div>
   </div>
   <div id="hud-top">
     <div id="topLeft">
