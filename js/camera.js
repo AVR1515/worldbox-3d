@@ -252,8 +252,17 @@ export class CameraRig {
       const sp = Math.max(6, this._dist) * 1.1 * dt;
       this.target.addScaledVector(f, mz * sp * Math.abs(mz)).addScaledVector(r, mx * sp * Math.abs(mx));
     }
+    // «Mirar» gira la cabeza sobre el sitio (la cámara es el jugador): la posición se conserva y el
+    // punto de mira se desplaza, en vez de orbitar alrededor de un punto fijo del mapa.
+    const lookKeys = this.keys['KeyQ'] || this.keys['KeyE'] || this.keys['KeyR'] || this.keys['KeyF'];
+    const lookInPlace = !this.aerial && !this.panDisabled && !this.firstPerson && !this._closeFollow && (lx || ly || lookKeys);
+    let eye = null;
+    if (lookInPlace) {
+      const sp0 = Math.sin(this.polar), cp0 = Math.cos(this.polar);
+      eye = new THREE.Vector3(this.target.x + this.distance * sp0 * Math.sin(this.azimuth), this.target.y + this.distance * cp0, this.target.z + this.distance * sp0 * Math.cos(this.azimuth));
+    }
     if (!this.aerial) this.azimuth -= lx * Math.abs(lx) * dt * 2.2;
-    if (!this.aerial && !this.panDisabled && ly) this.polar = Math.min(Math.PI * 0.49, Math.max(0.1, this.polar + ly * Math.abs(ly) * dt * 1.5));
+    if (!this.aerial && !this.panDisabled && ly) this.polar = Math.min(Math.PI * 0.56, Math.max(0.1, this.polar - ly * Math.abs(ly) * dt * 1.5));
     if (!this.aerial) {
       if (this.keys['KeyQ']) this.azimuth += dt * 1.7;
       if (this.keys['KeyE']) this.azimuth -= dt * 1.7;
@@ -262,17 +271,30 @@ export class CameraRig {
       if (this.keys['KeyR'] || this.keys['PageUp']) this.polar = Math.max(0.1, this.polar - dt * 1.3);
       if (this.keys['KeyF'] || this.keys['PageDown']) this.polar = Math.min(Math.PI * 0.49, this.polar + dt * 1.3);
     }
+    if (eye) {
+      const sp1 = Math.sin(this.polar), cp1 = Math.cos(this.polar);
+      this.target.set(eye.x - this.distance * sp1 * Math.sin(this.azimuth), eye.y - this.distance * cp1, eye.z - this.distance * sp1 * Math.cos(this.azimuth));
+      this._lookHold = 0.35;
+      this._lookT = this.target.clone();
+      // Sin suavizado extra mientras se mira: la cámara queda exactamente en su sitio.
+      this._az = this.azimuth; this._pol = this.polar; this._dist = this.distance; this._tgt.copy(this.target);
+    }
+    if (this._lookHold > 0) this._lookHold -= dt;
     // Acercar / alejar con el teclado (Z / X) o con los botones táctiles.
     if (!this.aerial && (this.keys['KeyZ'] || this.keys['KeyX'])) {
       const k = Math.exp(((this.keys['KeyX'] ? 1 : 0) - (this.keys['KeyZ'] ? 1 : 0)) * dt * 1.4 * sprint);
       this.distance = Math.min(this.maxDist, Math.max(this.minDist, this.distance * k));
     }
-    if (worldHalfSize) {
+    // Tras mirar, el punto de mira puede quedar fuera del mapa mientras la cámara sigue dentro:
+    // solo se recorta cuando algo más (mover, arrastrar) cambia el objetivo.
+    const keepLook = this._lookT && !eye && Math.hypot(this.target.x - this._lookT.x, this.target.z - this._lookT.z) < 1e-3;
+    if (!keepLook && !eye) this._lookT = null;
+    if (worldHalfSize && !eye && !keepLook) {
       this.target.x = Math.max(-worldHalfSize, Math.min(worldHalfSize, this.target.x));
       this.target.z = Math.max(-worldHalfSize, Math.min(worldHalfSize, this.target.z));
     }
     // El pivote sigue la altura del terreno: girar/inclinar orbita el punto del suelo que miras.
-    if (heightSampler && !this.panDisabled && !this.aerial && !this.firstPerson && !this._closeFollow) {
+    if (heightSampler && !this.panDisabled && !this.aerial && !this.firstPerson && !this._closeFollow && !(this._lookHold > 0) && !this._lookT) {
       const ground = heightSampler(this.target.x, this.target.z);
       if (Number.isFinite(ground)) this.target.y += (ground - this.target.y) * (dt > 0 ? 1 - Math.exp(-7 * dt) : 1);
     }
