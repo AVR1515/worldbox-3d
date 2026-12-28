@@ -162,6 +162,8 @@
       <div class="stat" id="fpsStat"><span class="ico" data-icon="gear"></span><span id="fps">60</span></div>
     </div>
     <div id="topActions">
+      <button id="undoBtn" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" data-icon="undo" disabled></button>
+      <button id="redoBtn" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer" data-icon="redo" disabled></button>
       <button id="aerialViewBtn" title="Vista aérea" aria-label="Vista aérea" aria-pressed="false" data-icon="map"></button>
       <button id="humanViewBtn" title="Vista humana" aria-label="Vista humana" aria-pressed="false" data-icon="walk"></button>
       <button id="fullscreenBtn" title="Entrar en pantalla completa" aria-label="Entrar en pantalla completa" aria-pressed="false" data-icon="expand"></button>
@@ -310,6 +312,8 @@
       <label for="brushSize">Tamaño</label>
       <input type="range" id="brushSize" min="1" max="9" step="1" value="3" />
       <span id="brushSizeVal">3</span>
+      <button id="brushUndoBtn" class="brushUndo" title="Deshacer" aria-label="Deshacer" data-icon="undo" disabled></button>
+      <button id="brushRedoBtn" class="brushUndo" title="Rehacer" aria-label="Rehacer" data-icon="redo" disabled></button>
     </div>
     <div id="powerCategories" aria-label="Categorías de poderes"></div>
     <div id="toolFlyout">

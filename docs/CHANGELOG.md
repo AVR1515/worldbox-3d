@@ -8,6 +8,10 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.8.0 — 28-dic-2026 · «Deshacer»
+- **Deshacer y rehacer el esculpido** de terreno (Elevar / Bajar): hasta 30 trazos, con `Ctrl+Z`, `Ctrl+Shift+Z` / `Ctrl+Y`, botones en la barra superior y en la franja del pincel (táctil).
+- Cada trazo guarda solo las celdas que cambió; al deshacer se recalculan ríos, bioma, clima, árboles y minerales de esas celdas.
+
 ## v1.7.0 — 28-dic-2026 · «Ser otro»
 **Experiencia al controlar una criatura**
 - Botón **🎮 Controlar** en la ficha de cualquier ser (antes solo con el poder Poseer o «Vista humana»).

@@ -4,7 +4,7 @@ Simulador de mundos 3D para navegador, inspirado en WorldBox, construido con [Th
 
 Un mundo generado proceduralmente (terreno, biomas, clima, minerales) se puebla con fauna, criaturas civilizadas (humanos, orcos, elfos, enanos) y criaturas fantásticas. El jugador interviene con más de 50 poderes divinos — terraformar, invocar, bendecir, maldecir, desatar desastres — mientras las civilizaciones crecen de forma autónoma: fundan aldeas, forman clanes y familias, heredan genes, desarrollan cultura/idioma/religión propios, comercian, hacen la guerra y se alían entre sí.
 
-## Estado actual (v1.7.0) — ver [CHANGELOG](docs/CHANGELOG.md)
+## Estado actual (v1.8.0) — ver [CHANGELOG](docs/CHANGELOG.md)
 
 - **Mundo**: terreno con heightmap, 11 biomas, clima y temperatura por celda, ríos, hielo/lava, minerales finitos (piedra/oro/gemas), navegación A* independiente para tierra/agua/aire.
 - **Criaturas**: 17 tipos (fauna, civilizadas y fantásticas) con genes heredables, adaptación climática, subespecies emergentes, estados temporales (congelación, veneno, escudo, locura, bendición, maldición) y LOD con instancing para escalar a miles de unidades.

@@ -1817,6 +1817,41 @@ export class World {
     this._emitTerrainChanged(vx, vz, radius);
   }
 
+  // Deshacer/rehacer del esculpido: copia de las alturas y restauración dispersa de celdas.
+  captureHeights() { return new Float32Array(this.height); }
+
+  diffHeights(before) {
+    const idxs = [];
+    for (let i = 0; i < before.length; i++) if (before[i] !== this.height[i]) idxs.push(i);
+    if (!idxs.length) return null;
+    const cells = Int32Array.from(idxs);
+    return { cells, old: Float32Array.from(idxs, i => before[i]), now: Float32Array.from(idxs, i => this.height[i]) };
+  }
+
+  applyHeights(cells, values) {
+    let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+    for (let n = 0; n < cells.length; n++) {
+      const i = cells[n], x = i % this.verts, z = (i - x) / this.verts;
+      const h = values[n];
+      this.height[i] = h;
+      if (this.riverMask[i] && h > this.riverHeight[i] + 0.08) { this.riverMask[i] = 0; this.riverHeight[i] = 0; }
+      if (h <= CONFIG.WATER_LEVEL && this.treeState[i] !== 0) this.removeTree(x, z);
+      if (h <= CONFIG.WATER_LEVEL && this.mineralType[i]) { this.mineralType[i] = 0; this.mineralAmount[i] = 0; this.scheduleMineralRefresh(); }
+      this.temperature[i] = this.baselineTemperature(x, z);
+      this._classifyBiome(x, z);
+      this.writeVertex(x, z);
+      if (this.treeState[i] !== 0) this.updateTreeAt(x, z);
+      if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    if (!cells.length) return;
+    this.scheduleGrassRefresh();
+    this.scheduleRiverRefresh();
+    this.navigationRevision++;
+    this.scheduleClimateRefresh();
+    this.refreshTerrainRegion();
+    this.events?.emit?.('world:terrainChanged', { minX, minZ, maxX, maxZ });
+  }
+
   // Same side effects as terraform() (rivers, minerals, biome/climate, tree height sync), but
   // blends height toward a fixed targetHeight instead of adding a delta — used when a settlement
   // is founded or grows, so its houses sit on level ground instead of whatever slope the raw

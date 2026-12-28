@@ -1983,15 +1983,68 @@ function inspectAt() {
   closeInspect();
 }
 
+// ---------- Deshacer / rehacer del esculpido (subir/bajar terreno) ----------
+const SCULPT_TOOLS = new Set(['raise', 'lower']);
+const undoStack = [], redoStack = [];
+let strokeBefore = null, strokeWorld = null;
+const undoBtns = ['undoBtn', 'brushUndoBtn'].map(id => document.getElementById(id)).filter(Boolean);
+const redoBtns = ['redoBtn', 'brushRedoBtn'].map(id => document.getElementById(id)).filter(Boolean);
+function syncUndoButtons() {
+  const u = !undoStack.some(e => e.world === world), r = !redoStack.some(e => e.world === world);
+  undoBtns.forEach(b => { b.disabled = u; }); redoBtns.forEach(b => { b.disabled = r; });
+}
+function beginSculptStroke() {
+  if (!SCULPT_TOOLS.has(currentTool) || strokeBefore) return;
+  strokeBefore = world.captureHeights(); strokeWorld = world;
+}
+function endSculptStroke() {
+  if (!strokeBefore) return;
+  const before = strokeBefore, w = strokeWorld; strokeBefore = null; strokeWorld = null;
+  if (w !== world) return;
+  const d = world.diffHeights(before);
+  if (!d) return;
+  undoStack.push({ world, ...d });
+  if (undoStack.length > 30) undoStack.shift();
+  redoStack.length = 0;
+  syncUndoButtons();
+}
+function undoSculpt() {
+  const e = undoStack.pop();
+  if (!e || e.world !== world) { syncUndoButtons(); return; }
+  world.applyHeights(e.cells, e.old); redoStack.push(e); syncUndoButtons();
+  toast('↶ Deshecho', { history: false });
+}
+function redoSculpt() {
+  const e = redoStack.pop();
+  if (!e || e.world !== world) { syncUndoButtons(); return; }
+  world.applyHeights(e.cells, e.now); undoStack.push(e); syncUndoButtons();
+  toast('↷ Rehecho', { history: false });
+}
+undoBtns.forEach(b => b.addEventListener('click', undoSculpt));
+redoBtns.forEach(b => b.addEventListener('click', redoSculpt));
+window.addEventListener('keydown', e => {
+  if (!gameStarted || !(e.ctrlKey || e.metaKey) || e.code !== 'KeyZ') return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  e.preventDefault();
+  if (e.shiftKey) redoSculpt(); else undoSculpt();
+});
+window.addEventListener('keydown', e => {
+  if (!gameStarted || !(e.ctrlKey || e.metaKey) || e.code !== 'KeyY') return;
+  e.preventDefault(); redoSculpt();
+});
+
 canvas.addEventListener('pointerdown', e => {
   // A second finger landing starts a rotate/pinch-zoom gesture (js/camera.js) — don't also dab
   // the current tool down at that second touch point.
   if (e.button !== 0 || !gameStarted || rig.multiTouch) return;
   setNDC(e);
   pointerDown = true;
+  beginSculptStroke();
   tryApply(true);
 });
-window.addEventListener('pointerup', () => { pointerDown = false; });
+window.addEventListener('pointerup', () => { pointerDown = false; endSculptStroke(); });
+window.addEventListener('pointercancel', () => { pointerDown = false; endSculptStroke(); });
 canvas.addEventListener('dblclick', e => {
   if (!gameStarted) return;
   setNDC(e);
