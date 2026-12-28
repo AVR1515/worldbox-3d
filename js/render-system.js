@@ -339,7 +339,11 @@ export class RenderSystem {
     this.renderer.info.reset();
     // Update shadows for the color pass, not again for SSAO's normals pass.
     this.renderer.shadowMap.autoUpdate = false;
-    this.renderer.shadowMap.needsUpdate = this.renderer.shadowMap.enabled;
+    // Mapa de sombras: un fotograma de cada dos salvo en Ultra (casi la mitad del coste de sombras;
+    // la matriz de la luz se conserva junto al mapa, así que no hay desajuste visible).
+    this._shadowFrame = (this._shadowFrame || 0) + 1;
+    const everyFrame = this.graphics?.quality === 'ultra';
+    this.renderer.shadowMap.needsUpdate = this.renderer.shadowMap.enabled && (everyFrame || this._shadowFrame % 2 === 0 || !this.sun?.shadow?.map);
     this.sky.position.copy(this.camera.position);
     this.stars.position.copy(this.camera.position);
     if (this.clouds) {
@@ -380,7 +384,10 @@ export class RenderSystem {
   setGraphics(settings = {}) {
     const config = resolveGraphics(settings);
     this.graphics = config;
-    const ratio = Math.min((window.devicePixelRatio || 1) * config.resolution, 2.5);
+    // En pantallas táctiles (iPad/móvil, DPR 2–3) limita la resolución interna: dibujar a 2× multiplica
+    // por 4 los píxeles a sombrear y es la causa más común de bajar de 30 FPS.
+    const coarse = !!window.matchMedia?.('(pointer: coarse)').matches;
+    const ratio = Math.min((window.devicePixelRatio || 1) * config.resolution, coarse ? 1.5 : 2.5);
     this.basePixelRatio = ratio;
     this.resolutionController.reset();
     this.renderer.setPixelRatio(ratio);

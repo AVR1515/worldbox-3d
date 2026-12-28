@@ -8,6 +8,22 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.6.0 — 28-dic-2026 · «Rendimiento y cámara»
+**Rendimiento** (un mapa mediano pasó de ~1,25 M a ~0,33 M triángulos por fotograma)
+- Árboles rediseñados: ~10× menos triángulos (pino 2.982 → 296; árbol redondo 1.776 → 610) con mejor aspecto: copas irregulares con facetas, pinos de capas caídas, troncos cónicos con base ensanchada, abedules con corteza marcada, acacias de copa plana.
+- Cada árbol tiene su propio matiz y brillo; los árboles lejanos no proyectan sombra.
+- Rocas ~6× más ligeras (envolvente simplificada).
+- El terreno se dibuja en bloques que se descartan por cámara y por luz (la selección y la edición siguen usando la malla completa).
+- Mapa de sombras actualizado un fotograma de cada dos (salvo Ultra).
+- En pantallas táctiles la resolución interna se limita a 1,5× (un iPad dibujaba casi 4 millones de píxeles).
+- La resolución dinámica reacciona antes (objetivo ≥ 35 FPS).
+**Cámara**
+- Movimiento suavizado (arranque y frenada graduales), zoom multiplicativo hacia el puntero, arrastre 1:1 con el terreno y pivote que sigue la altura del terreno.
+- Táctil: pellizco = zoom, girar dos dedos = rotar, arrastrar dos dedos = mover.
+- Teclado: `Shift` = más rápido, `Q`/`E` = girar, `R`/`F` = inclinar.
+**Controlar criaturas:** aceleración y frenada suaves, giro progresivo y deslizamiento a lo largo de obstáculos.
+**Terreno:** paleta más natural (verdes y arena menos amarilla) con manchas de color a gran escala; el hielo marino se desvanece hacia el borde del mundo.
+
 ## v1.5.2 — 28-dic-2026
 - **Corregido el parpadeo negro**: el ajuste de resolución dinámica redimensionaba el lienzo *después* de dibujar y se presentaba un fotograma vacío. Ahora ocurre antes del dibujado, con saltos más pequeños (mínimo 65 %) y más espera entre ajustes.
 - **Corregido el parpadeo del terreno/costas con la cámara lejos** (z-fighting entre agua y arena): el plano cercano de la cámara crece con la altura.

@@ -25,6 +25,8 @@ export function loadTreeLods(file, height) {
   }) ?? null);
 }
 
+const cellNoise = (cell, salt) => { const v = Math.sin(cell * 12.9898 + salt * 78.233) * 43758.5453; return v - Math.floor(v); };
+
 // Logical slots stay compact in World. Spatial batches only change representation;
 // Three.js tests each batch independently against the view and shadow frusta.
 export class TreeRenderer {
@@ -39,6 +41,7 @@ export class TreeRenderer {
     this.cameraPosition = new THREE.Vector3(Infinity, Infinity, Infinity);
     this.matrix = new THREE.Matrix4();
     this.point = new THREE.Vector3();
+    this.tint = new THREE.Color();
     this.boundPoint = new THREE.Vector3();
     this.stats = { active: 0, full: 0, medium: 0, far: 0, batches: 0, triangles: 0 };
   }
@@ -48,7 +51,7 @@ export class TreeRenderer {
     // Visibility/shadow controls may change without a tree or camera transform.
     for (const batch of this.batches.values()) {
       const source = world.treeMeshes[batch.kind].trunk;
-      batch.mesh.castShadow = source.castShadow;
+      batch.mesh.castShadow = source.castShadow && batch.level !== 2;
       batch.mesh.receiveShadow = source.receiveShadow;
     }
     const changed = this.revision !== world._treeVisualRevision;
@@ -91,7 +94,13 @@ export class TreeRenderer {
         for (const cell of batch.cells) {
           const rec = world.treeSlots.get(cell);
           source.trunk.getMatrixAt(rec.slot, this.matrix);
-          mesh.setMatrixAt(index++, this.matrix);
+          mesh.setMatrixAt(index, this.matrix);
+          // Cada árbol con su propio matiz y brillo (el geometría compartida se ve igual si no).
+          const h1 = cellNoise(cell, 1), h2 = cellNoise(cell, 2), h3 = cellNoise(cell, 3);
+          const k = .84 + h1 * .32;
+          this.tint.setRGB(k * (1 + (h2 - .5) * .2), k * (1 + (h3 - .5) * .12), k * (1 - (h2 - .5) * .16));
+          mesh.setColorAt(index, this.tint);
+          index++;
           // Conservative bound includes full model and the wind displacement.
           this.point.setFromMatrixPosition(this.matrix);
           const radius = 5 * this.matrix.getMaxScaleOnAxis();
@@ -103,6 +112,7 @@ export class TreeRenderer {
         mesh.boundingBox = batch.bounds.clone();
         mesh.count = batch.cells.length;
         mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }
       const distance = Math.max(1, camera.position.distanceTo(batch.sphere.center) - batch.sphere.radius);
       const projected = 3.2 * (camera.userData.viewportHeight || 1080) * camera.zoom /
@@ -112,7 +122,8 @@ export class TreeRenderer {
       const far = batch.level === 2 ? 23 : 19;
       const level = projected >= near ? 0 : projected >= far ? 1 : 2;
       mesh.geometry = level === 0 ? source.trunk.geometry : source.lods[level - 1];
-      mesh.castShadow = source.trunk.castShadow;
+      // Los árboles lejanos no proyectan sombra: ahorra casi la mitad del dibujado de vegetación.
+      mesh.castShadow = source.trunk.castShadow && level < 2;
       mesh.receiveShadow = source.trunk.receiveShadow;
       batch.level = level;
       stats[['full', 'medium', 'far'][level]] += mesh.count;

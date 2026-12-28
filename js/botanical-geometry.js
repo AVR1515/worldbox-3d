@@ -2,59 +2,150 @@ import * as THREE from 'three';
 import { mergeGeometries } from '../node_modules/three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Shared, vertex-coloured botanical silhouettes, with genuinely cheaper distant levels.
+// ---------------------------------------------------------------------------------------------
+// Árboles procedurales: baratos (≈650 / 110 / 50 triángulos por nivel en frondosas y ≈200 / 70 / 30
+// en coníferas) pero con silueta irregular, copas formadas por masas de hojas, troncos cónicos y
+// sombreado de color por vértice (más oscuro hacia dentro/abajo, más claro hacia arriba y fuera).
+// ---------------------------------------------------------------------------------------------
+const _hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const _hashV = (x, y, z, seed) => _hash(x * 12.9898 + y * 78.233 + z * 37.719 + seed);
+const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+const _mix = (a, b, t) => _c1.set(a).lerp(_c2.set(b), Math.min(1, Math.max(0, t)));
+
+function finishPart(g, colorFn) {
+  if (g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; }
+  g.deleteAttribute('uv');
+  const pos = g.attributes.position, colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const c = colorFn(pos.getX(i), pos.getY(i), pos.getZ(i), i);
+    colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return g;
+}
+
+// Masa de hojas: icosaedro deformado con ruido (silueta orgánica), base algo aplastada.
+function leafBlob(cx, cy, cz, rx, ry, rz, detail, seed, dark, light, bias = 0) {
+  const g = new THREE.IcosahedronGeometry(1, detail);
+  const pos = g.attributes.position, nrm = g.attributes.normal, colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const ux = pos.getX(i), uy = pos.getY(i), uz = pos.getZ(i);
+    const n = 1 + (_hashV(Math.round(ux * 5), Math.round(uy * 5), Math.round(uz * 5), seed) - .5) * .46;
+    const sy = uy < 0 ? .72 : 1;
+    pos.setXYZ(i, cx + ux * n * rx, cy + uy * n * ry * sy, cz + uz * n * rz);
+    // Luz arriba/afuera, sombra abajo/dentro; pequeña variación por vértice para romper la uniformidad.
+    const lit = .46 + uy * .5 + (ux * .14 + uz * .1) + (_hashV(ux * 3, uy * 3, uz * 3, seed + 9) - .5) * .34 + bias;
+    const c = _mix(dark, light, lit);
+    colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+  }
+  g.deleteAttribute('uv');
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  g.computeVertexNormals(); // geometría sin índice → normales planas: facetas que dan textura de follaje
+  return g;
+}
+
+// Tronco/rama cónica entre dos puntos (sin tapas: la base queda en el suelo y la copa tapa la punta).
+function limb(a, b, r0, r1, radial, colorFn) {
+  const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b), delta = end.clone().sub(start);
+  const g = new THREE.CylinderGeometry(r1, r0, delta.length(), radial, 1, true);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.clone().normalize()));
+  const mid = start.add(end).multiplyScalar(.5); g.translate(mid.x, mid.y, mid.z);
+  return finishPart(g, colorFn);
+}
+
+// Capa de conífera: cono caído con borde irregular y 2 filas (cuerpo + falda).
+function coniferTier(baseY, height, R, sides, rows, seed, tip, base, twist) {
+  const positions = [], colors = [], indices = [];
+  const push = (x, y, z, t, lit) => {
+    positions.push(x, y, z);
+    const c = _mix(base, tip, lit).clone(); const k = .86 + _hash(seed + positions.length) * .28; c.multiplyScalar(k);
+    colors.push(c.r, c.g, c.b);
+  };
+  push(0, baseY + height, 0, 0, 1);
+  for (let r = 1; r <= rows; r++) {
+    const t = r / rows;
+    for (let i = 0; i < sides; i++) {
+      const a = twist + (i + (r % 2) * .5) * Math.PI * 2 / sides;
+      const jitter = 1 + (_hash(seed * 13 + r * 7 + i * 3.1) - .5) * .34;
+      const rad = R * Math.pow(t, .85) * jitter;
+      const droop = (r === rows ? .16 : .05) * R * (_hash(seed + i * 5.7 + r) - .2);
+      push(Math.cos(a) * rad, baseY + height * (1 - t) - droop, Math.sin(a) * rad, t, .95 - t * .55 + (_hash(seed + i * 2.3) - .5) * .25);
+    }
+  }
+  const ring = r => 1 + (r - 1) * sides;
+  for (let i = 0; i < sides; i++) indices.push(0, ring(1) + i, ring(1) + (i + 1) % sides);
+  for (let r = 1; r < rows; r++) {
+    for (let i = 0; i < sides; i++) {
+      const a = ring(r) + i, b = ring(r) + (i + 1) % sides, c = ring(r + 1) + i, d = ring(r + 1) + (i + 1) % sides;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  // Orientación hacia fuera: invierte los triángulos cuya normal apunta hacia el eje.
+  for (let k = 0; k < indices.length; k += 3) {
+    const [i0, i1, i2] = [indices[k], indices[k + 1], indices[k + 2]].map(i => new THREE.Vector3(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]));
+    const n = new THREE.Vector3().subVectors(i1, i0).cross(new THREE.Vector3().subVectors(i2, i0));
+    const centroid = new THREE.Vector3().add(i0).add(i1).add(i2).divideScalar(3);
+    if (n.x * centroid.x + n.z * centroid.z < 0) { const t = indices[k + 1]; indices[k + 1] = indices[k + 2]; indices[k + 2] = t; }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  g.setIndex(indices); g.computeVertexNormals();
+  const flat = g.toNonIndexed(); g.dispose();
+  return flat;
+}
+
 export function createTreeGeometry(kind, level = 0) {
   const parts = [];
-  const add = (geometry, color, x, y, z, sx = 1, sy = 1, sz = 1) => {
-    let g = geometry.index ? geometry.toNonIndexed() : geometry;
-    if (g !== geometry) geometry.dispose();
-    g.deleteAttribute('uv');
-    g.scale(sx, sy, sz); g.translate(x, y, z);
-    const c = new THREE.Color(color), colors = [];
-    for (let i = 0; i < g.attributes.position.count; i++) colors.push(c.r, c.g, c.b);
-    g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); parts.push(g);
-  };
-  const branch = (a, b, radius, color) => {
-    const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b), delta = end.clone().sub(start);
-    const g = new THREE.CylinderGeometry(radius * .45, radius, delta.length(), level ? 4 : 8);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize()));
-    const mid = start.add(end).multiplyScalar(.5); add(g, color, mid.x, mid.y, mid.z);
-  };
-  const pine = kind === 'pine', dry = kind === 'dry', birch = kind === 'birch';
-  const bark = birch ? 0xdad5bb : dry ? 0x806047 : 0x765039;
-  branch([0, 0, 0], [.08, pine ? 3.7 : 2.9, 0], birch ? .095 : .17, bark);
-  if (level === 0) {
-    // A couple of thin root-flare branches near the base add silhouette detail only where
-    // the camera is close enough (level 0 = full geometry) to actually notice it.
-    branch([0, .05, 0], [.22, .55, .12], .05, bark);
-    branch([0, .05, 0], [-.16, .45, -.1], .045, bark);
-  }
-  if (pine) {
-    const tiers = level === 2 ? 4 : level === 1 ? 7 : 9;
-    for (let i = 0; i < tiers; i++) {
-      const t = i / tiers, y = 1.05 + t * 2.7, reach = 1.05 * (1 - t * .8);
-      const arms = level === 2 ? 3 : level === 1 ? 5 : 6;
-      for (let j = 0; j < arms; j++) {
-        const angle = j * Math.PI * 2 / arms + i * 1.7;
-        const length = reach * (.7 + .3 * Math.sin(i * 7 + j * 3) ** 2);
-        const x = Math.cos(angle) * length, z = Math.sin(angle) * length;
-        if (level === 0) branch([0,y-.1,0], [x,y+.12,z], .028 * (1-t*.5), bark);
-        add(new THREE.ConeGeometry(.39 * (1-t*.6), .65 * (1-t*.45), level ? 4 : 7), (i+j)%2 ? 0x4f7458 : 0x345641, x*.7, y+.12, z*.7, 1, .7, 1);
-      }
+  const pine = kind === 'pine', dry = kind === 'dry', birch = kind === 'birch', autumn = kind === 'autumn';
+  const radial = level === 0 ? 6 : level === 1 ? 5 : 4;
+  const barkColor = (x, y) => {
+    if (birch) { // corteza clara con marcas oscuras horizontales
+      const band = _hash(Math.floor(y * 7) + 3) > .62 ? .45 : 1;
+      return _mix(0x3d3a33, 0xe4dfcf, band * (.8 + y * .06));
     }
-    add(new THREE.ConeGeometry(.22,.65,level ? 6 : 8), 0x577c5a, .04,3.72,0);
+    return _mix(pine ? 0x4a3828 : dry ? 0x6d5a48 : 0x4f3a2b, pine ? 0x6b5038 : 0x7d6246, y / 3.2);
+  };
+
+  if (pine) {
+    limbPine(parts, level, barkColor);
+    const T = level === 0 ? 9 : level === 1 ? 6 : 4;
+    const sides = level === 0 ? 10 : level === 1 ? 7 : 5;
+    const rows = level === 0 ? 2 : 1;
+    for (let i = 0; i < T; i++) {
+      const t = i / T;
+      const baseY = .85 + t * 2.45, h = 1.05 - t * .38, R = 1.12 * (1 - t * .8);
+      const tipCol = i % 2 ? 0x5f8a58 : 0x4f7d4d, baseCol = i % 2 ? 0x1f4a33 : 0x2a5a3a;
+      parts.push(coniferTier(baseY, h, R, sides, rows, 17 + i * 5, tipCol, baseCol, i * 1.1));
+    }
   } else {
-    const palette = kind === 'autumn' ? [0xb65a2d, 0xdd8736, 0xeca948] : birch ? [0x759a45, 0x9cb65c, 0xb4c96a] : dry ? [0x7d9146, 0x9fa957, 0xb5b970] : [0x3d793e, 0x60954a, 0x83ad58];
-    const n = level === 2 ? 4 : level === 1 ? 7 : 15;
-    for (let i = 0; i < n; i++) {
-      const angle = i * 2.39996, radius = i === 0 ? 0 : .6 + (i % 4) * .16;
-      const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
-      const y = dry ? 2.65 + (i % 4) * .14 : 2.4 + (i % 5) * .26;
-      if (level === 0) branch([0, 1.1 + (i % 3) * .24, 0], [x, y, z], .065, bark);
-      add(new THREE.IcosahedronGeometry(1, level === 0 ? 1 : 0), palette[i % 3], x, y, z, birch ? .5 : .68, dry ? .28 : birch ? .8 : .62, birch ? .5 : .66);
+    const palette = autumn ? [0x8b3417, 0xe2993a] : birch ? [0x3f6c2e, 0xb9d06a] : dry ? [0x5f7034, 0xb4b266] : [0x1c4524, 0x8cb356];
+    const trunkTop = dry ? 2.7 : 2.9;
+    parts.push(limb([0, 0, 0], [.06, trunkTop, 0], birch ? .1 : .21, birch ? .05 : .09, radial, barkColor));
+    if (level === 0) parts.push(limb([0, -.05, 0], [0, .3, 0], birch ? .24 : .34, birch ? .15 : .21, 7, (x, y) => _mix(0x3d2c20, 0x4f3a2b, y + .1)));
+    let blobs;
+    if (dry) {
+      blobs = [[0, 3.05, 0, 1.45, .34, 1.4], [.7, 2.8, .3, 1.0, .28, .95], [-.7, 2.85, -.25, 1.0, .28, 1.0], [.1, 2.7, -.8, .9, .26, .85]];
+    } else if (birch) {
+      blobs = [[0, 3.3, 0, .62, .95, .62], [.42, 2.7, .12, .5, .75, .5], [-.4, 2.9, -.14, .5, .78, .5], [.05, 2.45, .42, .46, .62, .46], [-.1, 3.8, -.05, .4, .55, .4]];
+    } else {
+      blobs = [[0, 3.05, 0, .98, .8, .98], [.78, 2.55, .15, .72, .6, .7], [-.72, 2.65, -.2, .74, .6, .72], [.2, 2.5, -.78, .7, .58, .68], [-.25, 2.55, .75, .7, .58, .68], [.5, 3.4, .5, .55, .48, .55], [-.45, 3.45, -.35, .55, .5, .55]];
+    }
+    const count = level === 0 ? blobs.length : level === 1 ? Math.min(4, blobs.length) : Math.min(2, blobs.length);
+    const order = level === 0 ? blobs : [blobs[0], ...blobs.slice(1)]; // el primero siempre es la masa principal
+    for (let i = 0; i < count; i++) {
+      const [x, y, z, rx, ry, rz] = order[i];
+      if (level === 0 && i > 0 && i < 4 && !dry) parts.push(limb([0, 1.75 + i * .18, 0], [x * .62, y - ry * .55, z * .62], .06, .028, 4, barkColor));
+      parts.push(leafBlob(x, y, z, rx, ry, rz, level === 0 ? 1 : 0, 31 + i * 17, palette[0], palette[1], i === 0 ? .06 : (i % 3) * .03));
     }
   }
   const result = mergeGeometries(parts); parts.forEach(g => g.dispose());
   result.computeBoundingBox(); result.computeBoundingSphere(); return result;
+}
+
+function limbPine(parts, level, barkColor) {
+  parts.push(limb([0, 0, 0], [.04, 3.9, 0], .17, .03, level === 0 ? 6 : level === 1 ? 5 : 4, barkColor));
+  if (level === 0) parts.push(limb([0, -.05, 0], [0, .3, 0], .3, .18, 7, (x, y) => _mix(0x3a2b20, 0x4a3828, y + .1)));
 }
 
 export function createGrassGeometry() {

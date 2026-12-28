@@ -46,9 +46,9 @@ export const BIOME_IDS = Object.freeze([
 export const MINERAL_IDS = Object.freeze(['none', 'stone', 'gold', 'gems']);
 const BIOME_INDEX = Object.freeze(Object.fromEntries(BIOME_IDS.map((id, index) => [id, index])));
 const BIOME_TINTS = Object.freeze({
-  autumn: 0x8b904c, meadow: 0x719b4e, ocean: 0x346477, beach: 0xb9aa80, grassland: 0x597a3e, forest: 0x3f6336,
-  desert: 0xc8a85c, swamp: 0x53653f, jungle: 0x3f8b3f, savanna: 0x879548,
-  tundra: 0xb7c4b5, alpine: 0x92999e, volcanic: 0x3b302e,
+  autumn: 0x8f8a3e, meadow: 0x6a9a42, ocean: 0x346477, beach: 0xc4b58a, grassland: 0x5a8236, forest: 0x2f5530,
+  desert: 0xcba966, swamp: 0x4d6238, jungle: 0x2e7c34, savanna: 0x9a9a4c,
+  tundra: 0xaebcab, alpine: 0x8d9398, volcanic: 0x3b302e,
 });
 
 const TREE_KINDS = ['round', 'pine', 'dry', 'autumn', 'birch'];
@@ -110,20 +110,20 @@ const WL = CONFIG.WATER_LEVEL, MH = CONFIG.MAX_H;
 const WET_RAMP = [
   { h: 0,          c: 0x18425a },
   { h: WL - 1.2,   c: 0x2f6f82 },
-  { h: WL,         c: 0xd8c68e },
-  { h: WL + 0.7,   c: 0xe6d6a3 },
-  { h: WL + 2.0,   c: 0x629b4c },
-  { h: MH - 4.0,   c: 0x87816f },
+  { h: WL,         c: 0xcdbd91 },
+  { h: WL + 0.7,   c: 0xdccfa4 },
+  { h: WL + 2.0,   c: 0x5b8c42 },
+  { h: MH - 4.0,   c: 0x7d7867 },
   { h: MH - 1.4,   c: 0x898a80 },
   { h: MH,         c: 0x999b91 },
 ];
 const DRY_RAMP = [
   { h: 0,          c: 0x18425a },
   { h: WL - 1.2,   c: 0x2f6f82 },
-  { h: WL,         c: 0xd8c68e },
-  { h: WL + 0.7,   c: 0xe6d6a3 },
-  { h: WL + 2.0,   c: 0x8fa34f },
-  { h: MH - 4.0,   c: 0x8f8877 },
+  { h: WL,         c: 0xcdbd91 },
+  { h: WL + 0.7,   c: 0xdccfa4 },
+  { h: WL + 2.0,   c: 0x85994a },
+  { h: MH - 4.0,   c: 0x867f6e },
   { h: MH - 1.4,   c: 0x898a80 },
   { h: MH,         c: 0x999b91 },
 ];
@@ -142,6 +142,14 @@ function sampleRamp(ramp, h, out) {
 }
 const _tmpA = new THREE.Color(), _tmpB = new THREE.Color(), _wetC = new THREE.Color(), _dryC = new THREE.Color();
 const _terrainColorOut = new THREE.Color();
+const _patchWarm = new THREE.Color(), _patchDark = new THREE.Color();
+const _pnHash = (x, z) => { const v = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return v - Math.floor(v); };
+function patchNoise(x, z) {
+  const x0 = Math.floor(x), z0 = Math.floor(z), fx = x - x0, fz = z - z0;
+  const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+  const a = _pnHash(x0, z0), b = _pnHash(x0 + 1, z0), c = _pnHash(x0, z0 + 1), d = _pnHash(x0 + 1, z0 + 1);
+  return (a + (b - a) * sx) * (1 - sz) + (c + (d - c) * sx) * sz;
+}
 
 // Breaks up the terrain's flat vertex-colored look with a cheap two-octave value-noise
 // multiply, computed per-fragment in GLSL rather than baked into a tiled texture — a tiled
@@ -797,8 +805,17 @@ export class World {
           ax, cornerHeight(ia, aa), az, bx, cornerHeight(ib, ab), bz,
           cx, cornerHeight(ic, ac), cz, dx, cornerHeight(id, ad), dz,
         );
-        const pushColor = active => colors.push(tint.r, tint.g, tint.b, active ? opacity : 0);
-        pushColor(aa); pushColor(ab); pushColor(ac); pushColor(ad);
+        // El hielo se desvanece hacia el borde del mundo y donde apenas hiela, para no dejar un
+        // corte recto de celdas sobre el mar.
+        const fade = i => {
+          if (!isIce) return 1;
+          const edge = Math.min(i % this.verts, (i / this.verts) | 0, this.size - (i % this.verts), this.size - ((i / this.verts) | 0));
+          const edgeFade = smoothstep(Math.min(1, edge / 14));
+          const cold = 0.4 + 0.6 * Math.min(1, Math.max(0, (-2 - this.temperature[i]) / 6));
+          return edgeFade * cold;
+        };
+        const pushColor = (active, i) => colors.push(tint.r, tint.g, tint.b, active ? opacity * fade(i) : 0);
+        pushColor(aa, ia); pushColor(ab, ib); pushColor(ac, ic); pushColor(ad, id);
         indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
         any = true;
       }
@@ -893,7 +910,9 @@ export class World {
       // surfaces or unreliable imported normals can flicker as the camera moves.
       const points = [], position = model.geometry.attributes.position;
       for (let i = 0; i < position.count; i++) points.push(new THREE.Vector3().fromBufferAttribute(position, i));
-      mesh.geometry = new ConvexGeometry(points);
+      // Solo ~28 puntos de la silueta: la envolvente convexa pasa de ~300 a ~50 triángulos por roca.
+      const step = Math.max(1, Math.floor(points.length / 28));
+      mesh.geometry = new ConvexGeometry(points.filter((_, k) => k % step === 0));
       mesh.geometry.computeBoundingSphere();
     });
     this.group.add(mesh);
@@ -948,11 +967,59 @@ export class World {
     const snow = smoothstep((-temp-1)/9);
     const summitSnow = smoothstep((h-(CONFIG.MAX_H-.6))/.6)*smoothstep((8-temp)/10)*.6;
     if (biomeId !== 'ocean' && !this.lava[i]) c.lerp(_wetC.set(0xe4e9e7), Math.max(snow,summitSnow));
+    // Manchas de color a gran escala (claros secos, zonas húmedas, suelo oscuro): rompen la uniformidad.
+    const px = i % this.verts, pz = (i / this.verts) | 0;
+    const patch = patchNoise(px / 7, pz / 7);
+    if (h > CONFIG.WATER_LEVEL + 1 && biomeId !== 'ocean' && !this.lava[i]) {
+      c.lerp(_patchWarm.set(0xa89a52), Math.max(0, patch - .5) * .5);
+      c.lerp(_patchDark.set(0x2f4a28), Math.max(0, .42 - patch) * .6);
+    }
     c.multiplyScalar(this.jitter[i]);
     return c;
   }
 
+  _disposeTerrainChunks() {
+    for (const chunk of this._terrainChunks || []) { this.group.remove(chunk); chunk.geometry.dispose(); }
+    this._terrainChunks = [];
+  }
+
+  // El terreno se dibuja en bloques que comparten los mismos buffers (posición, color, normal) pero
+  // tienen su propio índice y volumen: la cámara y la luz solo dibujan los bloques que ven.
+  _buildTerrainChunks(geo, material) {
+    this._disposeTerrainChunks();
+    const size = this.size, V = this.verts;
+    const chunkCells = Math.max(24, Math.ceil(size / 12));
+    const top = CONFIG.MAX_H + 4;
+    for (let cz = 0; cz < size; cz += chunkCells) {
+      for (let cx = 0; cx < size; cx += chunkCells) {
+        const x1 = Math.min(size, cx + chunkCells), z1 = Math.min(size, cz + chunkCells);
+        const indices = new Uint32Array((x1 - cx) * (z1 - cz) * 6);
+        let k = 0;
+        for (let z = cz; z < z1; z++) {
+          for (let x = cx; x < x1; x++) {
+            const a = z * V + x, b = a + 1, c = a + V, d = c + 1;
+            indices[k++] = a; indices[k++] = c; indices[k++] = b; indices[k++] = b; indices[k++] = c; indices[k++] = d;
+          }
+        }
+        const chunkGeo = new THREE.BufferGeometry();
+        chunkGeo.setAttribute('position', geo.attributes.position);
+        chunkGeo.setAttribute('color', geo.attributes.color);
+        chunkGeo.setAttribute('normal', geo.attributes.normal);
+        chunkGeo.setIndex(new THREE.BufferAttribute(indices, 1));
+        const [minX, minZ] = this.gridToWorld(cx, cz), [maxX, maxZ] = this.gridToWorld(x1, z1);
+        chunkGeo.boundingBox = new THREE.Box3(new THREE.Vector3(minX, -2, minZ), new THREE.Vector3(maxX, top, maxZ));
+        chunkGeo.boundingSphere = chunkGeo.boundingBox.getBoundingSphere(new THREE.Sphere());
+        const chunk = new THREE.Mesh(chunkGeo, material);
+        chunk.castShadow = true; chunk.receiveShadow = true;
+        chunk.matrixAutoUpdate = false; chunk.name = 'Terrain chunk';
+        this._terrainChunks.push(chunk);
+        this.group.add(chunk);
+      }
+    }
+  }
+
   buildTerrainMesh() {
+    this._disposeTerrainChunks();
     if (this.terrainMesh) {
       this.group.remove(this.terrainMesh);
       this.terrainMesh.geometry.disposeBoundsTree?.();
@@ -998,10 +1065,11 @@ export class World {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.0, side: THREE.FrontSide });
     applyTerrainDetailShader(mat);
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    // La malla completa solo sirve para los rayos (selección con BVH y ediciones); se dibuja por bloques.
+    mesh.visible = false;
     this.terrainMesh = mesh;
     this.group.add(mesh);
+    this._buildTerrainChunks(geo, mat);
     this._terrainColorDirty = false;
     this._terrainGeometryDirty = false;
     this._terrainDirtyBounds = null;
@@ -2290,6 +2358,7 @@ export class World {
     this.treeRenderer?.dispose();
     this.treeRenderer = null;
     this._seabedTexture?.dispose();
+    this._disposeTerrainChunks();
     this._disposeMesh(this.terrainMesh);
     this._disposeMesh(this.waterMesh);
     this._disposeMesh(this.riverMesh);

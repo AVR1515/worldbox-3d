@@ -4,11 +4,14 @@ export class CameraRig {
   constructor(camera, dom, target) {
     this.camera = camera;
     this.dom = dom;
+    // `azimuth`, `polar`, `distance` y `target` son los valores DESEADOS (el resto del juego los lee
+    // y escribe). La cámara real (`_az`, `_pol`, `_dist`, `_tgt`) los sigue con suavizado exponencial:
+    // arranque y frenada graduales, sin saltos bruscos al girar, hacer zoom o desplazarse.
     this.target = target.clone();
     this.azimuth = Math.PI * 0.25;
     this.polar = Math.PI * 0.32;
     this.distance = 46;
-    this.minDist = 8;
+    this.minDist = 6;
     this.maxDist = 240;
     this.panDisabled = false;
     this.aerial = false;
@@ -16,27 +19,29 @@ export class CameraRig {
     this.firstPerson = false;
     this.shakeTime = 0; this.shakeDuration = 0; this.shakeIntensity = 0;
     this.keys = {};
+    this._smoothReady = false;
+    this._az = this.azimuth; this._pol = this.polar; this._dist = this.distance; this._tgt = this.target.clone();
     this._dragButton = -1;
     this._lastX = 0; this._lastY = 0;
-    // A single finger is reserved for painting/applying the current tool (js/main.js's own
-    // pointerdown/pointermove on the canvas already does that, mirroring left-click on desktop).
-    // Two fingers rotate + pinch-zoom instead — the touch equivalent of right-click-drag + wheel —
-    // so touch devices get camera control without a finger ever being ambiguous between "paint"
-    // and "look around". `multiTouch` lets main.js suppress tool application while a two-finger
-    // gesture is in progress, so rotating/zooming never also drags a stray edit across the terrain.
+    this._pointer = null;
+    this._ray = new THREE.Raycaster();
+    this._plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this._hit = new THREE.Vector3();
+    this._ndc = new THREE.Vector2();
+    // Un dedo se reserva para pintar/aplicar la herramienta (js/main.js). Dos dedos controlan la
+    // cámara como en cualquier juego móvil: pellizcar = zoom, girar los dedos = rotar, arrastrar = mover.
+    // `multiTouch` evita que se aplique la herramienta mientras dura el gesto.
     this._touches = new Map();
     this._pinch = null;
     this._singleTouchLast = null;
     this.multiTouch = false;
-    // main.js assigns this to `() => currentTool === 'inspect'`: the hand/inspect tool has
-    // nothing to paint or drag-apply, so its single finger is free to orbit the camera (the
-    // touch equivalent of right-click-drag) instead of being reserved for tool application like
-    // every other (paintable) tool's finger is. Panning stays on the on-screen d-pad, same as
-    // it already was for every other tool.
+    // main.js lo asigna a `() => currentTool === 'inspect'`: con la herramienta de inspección el dedo
+    // único orbita la cámara (no hay nada que pintar).
     this.isRotateTool = null;
 
     dom.addEventListener('contextmenu', e => e.preventDefault());
     dom.addEventListener('pointerdown', e => {
+      this._trackPointer(e);
       if (e.pointerType === 'touch') {
         this._touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (this._touches.size === 1) this._singleTouchLast = { x: e.clientX, y: e.clientY };
@@ -44,14 +49,14 @@ export class CameraRig {
           this.multiTouch = true;
           this._singleTouchLast = null;
           const [a, b] = [...this._touches.values()];
-          this._pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), midX: (a.x + b.x) / 2, midY: (a.y + b.y) / 2 };
+          this._pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), angle: Math.atan2(b.y - a.y, b.x - a.x), midX: (a.x + b.x) / 2, midY: (a.y + b.y) / 2 };
         }
         return;
       }
       if (e.button === 2 || e.button === 1) {
         this._dragButton = e.button;
         this._lastX = e.clientX; this._lastY = e.clientY;
-        dom.setPointerCapture(e.pointerId);
+        dom.setPointerCapture?.(e.pointerId);
       }
     });
     const releaseTouch = e => {
@@ -64,6 +69,7 @@ export class CameraRig {
     dom.addEventListener('pointercancel', releaseTouch);
     dom.addEventListener('pointerleave', e => { this._dragButton = -1; releaseTouch(e); });
     dom.addEventListener('pointermove', e => {
+      this._trackPointer(e);
       if (e.pointerType === 'touch') {
         if (!this._touches.has(e.pointerId)) return;
         this._touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -73,47 +79,88 @@ export class CameraRig {
           if (!this.aerial) this._rotate(dx, dy);
         } else if (this._touches.size === 2 && this._pinch) {
           const [a, b] = [...this._touches.values()];
-          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          const dist = Math.hypot(a.x - b.x, a.y - b.y), angle = Math.atan2(b.y - a.y, b.x - a.x);
           const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
-          this.distance = Math.min(this.maxDist, Math.max(this.minDist, this.distance * (this._pinch.dist / Math.max(1, dist))));
+          if (dist > 8 && this._pinch.dist > 8) this._zoomAt(this._pinch.dist / dist, midX, midY, true);
           if (!this.aerial) {
-            this.azimuth -= (midX - this._pinch.midX) * 0.0055;
-            this.polar = Math.min(Math.PI * 0.49, Math.max(0.08, this.polar - (midY - this._pinch.midY) * 0.0045));
+            let dAngle = angle - this._pinch.angle;
+            if (dAngle > Math.PI) dAngle -= Math.PI * 2; else if (dAngle < -Math.PI) dAngle += Math.PI * 2;
+            this.azimuth -= dAngle;
           }
-          this._pinch = { dist, midX, midY };
+          if (!this.panDisabled) this._panPixels(midX - this._pinch.midX, midY - this._pinch.midY);
+          this._pinch = { dist, angle, midX, midY };
         }
         return;
       }
       if (this._dragButton === -1) return;
       const dx = e.clientX - this._lastX, dy = e.clientY - this._lastY;
       this._lastX = e.clientX; this._lastY = e.clientY;
-      if (this._dragButton === 2 && !this.aerial) {
+      if (this._dragButton === 2 && !this.aerial && !e.shiftKey) {
         this._rotate(dx, dy);
-      } else if (this._dragButton === 1 || this.aerial) {
-        this._pan(dx, dy);
+      } else if (!this.panDisabled) {
+        this._panPixels(dx, dy);
       }
     });
     dom.addEventListener('wheel', e => {
       e.preventDefault();
-      this.distance = Math.min(this.maxDist, Math.max(this.minDist, this.distance + e.deltaY * 0.04));
+      this._trackPointer(e);
+      const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+      const delta = Math.max(-240, Math.min(240, e.deltaY * unit));
+      this._zoomAt(Math.exp(delta * 0.0013), e.clientX, e.clientY, false);
     }, { passive: false });
 
     window.addEventListener('keydown', e => { this.keys[e.code] = true; });
     window.addEventListener('keyup', e => { this.keys[e.code] = false; });
+    window.addEventListener('blur', () => { this.keys = {}; });
+  }
+
+  _trackPointer(e) { this._pointer = { x: e.clientX, y: e.clientY }; }
+
+  // Punto del suelo bajo un píxel de la pantalla (plano a la altura del pivote), o null.
+  _groundPoint(clientX, clientY) {
+    const rect = this.dom.getBoundingClientRect?.();
+    if (!rect || !rect.width || !rect.height) return null;
+    this._ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -(((clientY - rect.top) / rect.height) * 2 - 1));
+    this._ray.setFromCamera(this._ndc, this.camera);
+    this._plane.constant = -this.target.y;
+    const hit = this._ray.ray.intersectPlane(this._plane, this._hit);
+    if (!hit || hit.distanceTo(this.camera.position) > this._dist * 4) return null;
+    return hit;
+  }
+
+  // Zoom multiplicativo que mantiene fijo el punto bajo el puntero/dedos: acercar entra donde miras.
+  _zoomAt(factor, clientX, clientY) {
+    const before = this.distance;
+    const next = Math.min(this.maxDist, Math.max(this.minDist, before * factor));
+    if (next === before) return;
+    if (!this.panDisabled && !this._closeFollow && !this.firstPerson) {
+      const p = this._groundPoint(clientX, clientY);
+      if (p) {
+        const k = next / before;
+        this.target.x = p.x + (this.target.x - p.x) * k;
+        this.target.z = p.z + (this.target.z - p.z) * k;
+      }
+    }
+    this.distance = next;
   }
 
   _rotate(dx, dy) {
-    this.azimuth -= dx * 0.0055;
-    this.polar = Math.min(Math.PI * 0.49, Math.max(0.08, this.polar - dy * 0.0045));
+    this.azimuth -= dx * 0.0062;
+    this.polar = Math.min(Math.PI * 0.49, Math.max(0.1, this.polar - dy * 0.0048));
   }
 
-  _pan(dx, dy) {
-    const forward = new THREE.Vector3(Math.sin(this.azimuth), 0, Math.cos(this.azimuth));
-    const right = new THREE.Vector3(forward.z, 0, -forward.x);
-    const scale = this.distance * 0.0016;
-    this.target.addScaledVector(right, -dx * scale);
-    this.target.addScaledVector(forward, dy * scale);
+  // Arrastre "de agarre": el terreno sigue al dedo/cursor 1:1 (según zoom e inclinación).
+  _panPixels(dx, dy) {
+    const height = this.dom.clientHeight || this.dom.height || 800;
+    const unit = 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this._dist / height;
+    const vertical = this.aerial ? 1 : 1 / Math.max(0.32, Math.cos(this._pol));
+    const fx = Math.sin(this._az), fz = Math.cos(this._az);
+    this.target.x += (-fz * dx * unit) + (-fx * dy * unit * vertical);
+    this.target.z += (fx * dx * unit) + (-fz * dy * unit * vertical);
   }
+
+  // Lleva la cámara real hasta los valores deseados al instante (carga de partida, nuevo mundo…).
+  snap() { this._smoothReady = false; }
 
   setAerial(active, size = 180, fit = true) {
     if (active && !this.aerial) this._orbitState = {
@@ -183,55 +230,73 @@ export class CameraRig {
 
   update(dt, worldHalfSize, heightSampler) {
     if (this.aerial) { this.polar = 0.001; this.azimuth = 0; }
-    const panSpeed = this.distance * 0.9 * dt;
-    const forward = new THREE.Vector3(Math.sin(this.azimuth), 0, Math.cos(this.azimuth));
-    const right = new THREE.Vector3(forward.z, 0, -forward.x);
+    const sprint = (this.keys['ShiftLeft'] || this.keys['ShiftRight']) ? 2.6 : 1;
     if (!this.panDisabled) {
+      const panSpeed = Math.max(6, this._dist) * 0.9 * dt * sprint;
+      const forward = new THREE.Vector3(Math.sin(this.azimuth), 0, Math.cos(this.azimuth));
+      const right = new THREE.Vector3(forward.z, 0, -forward.x);
       if (this.keys['KeyW'] || this.keys['ArrowUp']) this.target.addScaledVector(forward, -panSpeed);
       if (this.keys['KeyS'] || this.keys['ArrowDown']) this.target.addScaledVector(forward, panSpeed);
       if (this.keys['KeyA'] || this.keys['ArrowLeft']) this.target.addScaledVector(right, -panSpeed);
       if (this.keys['KeyD'] || this.keys['ArrowRight']) this.target.addScaledVector(right, panSpeed);
     }
+    if (!this.aerial) {
+      if (this.keys['KeyQ']) this.azimuth += dt * 1.7;
+      if (this.keys['KeyE']) this.azimuth -= dt * 1.7;
+      if (this.keys['KeyR']) this.polar = Math.max(0.1, this.polar - dt * 1.1);
+      if (this.keys['KeyF']) this.polar = Math.min(Math.PI * 0.49, this.polar + dt * 1.1);
+    }
     if (worldHalfSize) {
       this.target.x = Math.max(-worldHalfSize, Math.min(worldHalfSize, this.target.x));
       this.target.z = Math.max(-worldHalfSize, Math.min(worldHalfSize, this.target.z));
     }
-    const sp = Math.sin(this.polar), cp = Math.cos(this.polar);
-    const dirX = sp * Math.sin(this.azimuth), dirY = cp, dirZ = sp * Math.cos(this.azimuth);
+    // El pivote sigue la altura del terreno: girar/inclinar orbita el punto del suelo que miras.
+    if (heightSampler && !this.panDisabled && !this.aerial && !this.firstPerson && !this._closeFollow) {
+      const ground = heightSampler(this.target.x, this.target.z);
+      if (Number.isFinite(ground)) this.target.y += (ground - this.target.y) * (dt > 0 ? 1 - Math.exp(-7 * dt) : 1);
+    }
+
+    // Suavizado exponencial hacia los valores deseados.
+    const k = rate => (dt > 0 && this._smoothReady ? 1 - Math.exp(-rate * dt) : 1);
+    const follow = this.panDisabled || this._closeFollow;
+    const rotRate = this.firstPerson ? 40 : 15;
+    this._az += (this.azimuth - this._az) * k(rotRate);
+    this._pol += (this.polar - this._pol) * k(rotRate);
+    this._dist += (this.distance - this._dist) * k(11);
+    this._tgt.x += (this.target.x - this._tgt.x) * k(follow ? 13 : 16);
+    this._tgt.y += (this.target.y - this._tgt.y) * k(follow ? 13 : 16);
+    this._tgt.z += (this.target.z - this._tgt.z) * k(follow ? 13 : 16);
+    this._smoothReady = true;
+
+    const sp = Math.sin(this._pol), cp = Math.cos(this._pol);
+    const dirX = sp * Math.sin(this._az), dirY = cp, dirZ = sp * Math.cos(this._az);
+    const t = this._tgt;
     if (this.firstPerson) {
-      // Same azimuth/polar the third-person orbit uses (so right-drag "look around" feels
-      // identical in both modes) — just placed at the target itself instead of `distance` away,
-      // and looking outward along -dir instead of lookAt(target). lookAt(target) at ~0 distance
-      // would aim at (or through) the camera's own position, an undefined/flickery direction.
-      // Nudged slightly forward (along the look direction) from the target's exact centre, so the
-      // near clip plane doesn't sit inside the possessed creature's own head/body geometry.
-      this.camera.position.set(this.target.x - dirX * 0.15, this.target.y - dirY * 0.15, this.target.z - dirZ * 0.15);
+      // Misma orientación que la órbita, pero colocada en el propio objetivo y mirando hacia fuera.
+      this.camera.position.set(t.x - dirX * 0.15, t.y - dirY * 0.15, t.z - dirZ * 0.15);
       this._lookAtTmp = this._lookAtTmp || new THREE.Vector3();
-      this._lookAtTmp.set(this.target.x - dirX, this.target.y - dirY, this.target.z - dirZ);
+      this._lookAtTmp.set(t.x - dirX, t.y - dirY, t.z - dirZ);
       this.camera.lookAt(this._lookAtTmp);
     } else {
-      this.camera.position.set(this.target.x + this.distance * dirX, this.target.y + this.distance * dirY, this.target.z + this.distance * dirZ);
-      this.camera.lookAt(this.target);
+      this.camera.position.set(t.x + this._dist * dirX, t.y + this._dist * dirY, t.z + this._dist * dirZ);
+      this.camera.lookAt(t);
     }
     if (this.shakeTime > 0) {
       this.shakeTime = Math.max(0, this.shakeTime - dt);
-      const k = this.shakeDuration > 0 ? this.shakeTime / this.shakeDuration : 0;
-      const mag = this.shakeIntensity * k * k; // ease-out: sharp kick, quick settle
+      const kk = this.shakeDuration > 0 ? this.shakeTime / this.shakeDuration : 0;
+      const mag = this.shakeIntensity * kk * kk; // ease-out: golpe fuerte, calma rápida
       this.camera.position.x += (Math.random() - 0.5) * mag;
       this.camera.position.y += (Math.random() - 0.5) * mag * 0.6;
       this.camera.position.z += (Math.random() - 0.5) * mag;
-      if (!this.firstPerson) this.camera.lookAt(this.target);
+      if (!this.firstPerson) this.camera.lookAt(t);
     }
-    // Zooming/panning can otherwise push the camera below the terrain surface at its own
-    // x/z (e.g. a nearby hill rising above the orbit target), which puts the near clip plane
-    // inside the ground mesh and renders as a solid blurry smear. Push the camera back up to a
-    // safe clearance above the ground directly beneath it whenever a height sampler is given.
+    // La cámara nunca queda bajo el suelo que tiene debajo (el plano cercano quedaría dentro del terreno).
     if (heightSampler) {
       const clearance = this.firstPerson ? 0.3 : (this._closeFollow ? 0.5 : 1.2);
       const groundY = heightSampler(this.camera.position.x, this.camera.position.z);
       if (Number.isFinite(groundY) && this.camera.position.y < groundY + clearance) {
         this.camera.position.y = groundY + clearance;
-        if (!this.firstPerson) this.camera.lookAt(this.target);
+        if (!this.firstPerson) this.camera.lookAt(t);
       }
     }
   }

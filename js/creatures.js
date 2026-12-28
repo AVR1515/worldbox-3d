@@ -464,6 +464,7 @@ export class CreatureManager {
   setPossessed(c, on) {
     if (!c) return;
     c.possessed = !!on;
+    c.pvx = 0; c.pvz = 0;
     if (c.possessed) {
       this.possessedId = c.id;
       c.target = null; c.hunting = null; c.combatTarget = null; c.fleeing = false;
@@ -1092,23 +1093,42 @@ export class CreatureManager {
 
   _applyPossessedMovement(c, def, dt) {
     const inp = this._possessedInput;
-    const mag = Math.hypot(inp.x, inp.z);
+    const mag = Math.min(1, Math.hypot(inp.x, inp.z));
     c.target = null; c.hunting = null; c.combatTarget = null;
     this._clearNavigation(c);
-    if (mag > 0.001) {
-      const civilized = CIVILIZED_TYPES.includes(c.type);
-      const dirX = inp.x / mag, dirZ = inp.z / mag;
-      const speed = def.speed * (c.speedMul || 1) * (this.statusSystem?.movementMultiplier?.(c) || 1) * POSSESSED_SPEED_MUL
-        * (inp.run ? POSSESSED_RUN_MUL : 1);
-      const nx = c.x + dirX * speed * dt, nz = c.z + dirZ * speed * dt;
-      const nextIsWater = this._isLiquidWaterWorld(nx, nz, c.type === 'fish');
-      const [nextVx, nextVz] = this.world.worldToGrid(nx, nz);
-      const blocked = this.settlementManager?.isNavigationBlockedGrid(nextVx, nextVz);
-      if ((!nextIsWater || civilized) && !blocked && !this.world.lava?.[this.world.idx(nextVx, nextVz)]) {
-        c.x = nx; c.z = nz;
-        c.heading = Math.atan2(dirX, dirZ);
-        c.swimming = civilized && nextIsWater;
-      }
+    const civilized = CIVILIZED_TYPES.includes(c.type);
+    const topSpeed = def.speed * (c.speedMul || 1) * (this.statusSystem?.movementMultiplier?.(c) || 1) * POSSESSED_SPEED_MUL
+      * (inp.run ? POSSESSED_RUN_MUL : 1);
+    // Velocidad con aceleración/frenada (se siente "pesado" y fluido, no un interruptor on/off).
+    const vx0 = c.pvx || 0, vz0 = c.pvz || 0;
+    const wantX = mag > 0.001 ? inp.x / Math.hypot(inp.x, inp.z) * topSpeed * mag : 0;
+    const wantZ = mag > 0.001 ? inp.z / Math.hypot(inp.x, inp.z) * topSpeed * mag : 0;
+    const blend = 1 - Math.exp(-(mag > 0.001 ? 9 : 12) * dt);
+    c.pvx = vx0 + (wantX - vx0) * blend;
+    c.pvz = vz0 + (wantZ - vz0) * blend;
+    const speed = Math.hypot(c.pvx, c.pvz);
+    if (speed < 0.02) { c.pvx = c.pvz = 0; return; }
+    const canStand = (x, z) => {
+      const isWater = this._isLiquidWaterWorld(x, z, c.type === 'fish');
+      const [vx, vz] = this.world.worldToGrid(x, z);
+      const blocked = this.settlementManager?.isNavigationBlockedGrid(vx, vz);
+      return (!isWater || civilized) && !blocked && !this.world.lava?.[this.world.idx(vx, vz)];
+    };
+    const nx = c.x + c.pvx * dt, nz = c.z + c.pvz * dt;
+    // Si el paso diagonal está bloqueado, desliza por un solo eje en vez de quedarse clavado.
+    let moved = false;
+    if (canStand(nx, nz)) { c.x = nx; c.z = nz; moved = true; }
+    else if (canStand(nx, c.z)) { c.x = nx; c.pvz *= 0.3; moved = true; }
+    else if (canStand(c.x, nz)) { c.z = nz; c.pvx *= 0.3; moved = true; }
+    else { c.pvx = c.pvz = 0; }
+    if (moved) {
+      c.swimming = civilized && this._isLiquidWaterWorld(c.x, c.z, false);
+      // Giro progresivo hacia la dirección de avance.
+      const target = Math.atan2(c.pvx, c.pvz);
+      let diff = target - (c.heading || 0);
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      c.heading = (c.heading || 0) + diff * (1 - Math.exp(-14 * dt));
     }
   }
 
