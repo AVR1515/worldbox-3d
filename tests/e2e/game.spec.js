@@ -7,7 +7,7 @@ async function openOfflineGame(page) {
     if (!['127.0.0.1', 'localhost'].includes(url.hostname)) externalRequests.push(request.url());
   });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: '✦ Crear nuevo mundo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Crear nuevo mundo' })).toBeVisible();
   expect(externalRequests).toEqual([]);
 }
 
@@ -26,7 +26,7 @@ async function readIndexedDbSave(page) {
 }
 
 async function generateWorld(page, size) {
-  await page.getByRole('button', { name: '✦ Crear nuevo mundo' }).click();
+  await page.getByRole('button', { name: 'Crear nuevo mundo' }).click();
   await page.locator(`#sizeGrid [data-value="${size}"]`).click();
   await page.getByRole('button', { name: /Generar y jugar/ }).click();
   await expect(page.locator('#mainMenu')).toHaveClass(/hidden/);
@@ -102,8 +102,8 @@ test('migra un guardado local v2 a IndexedDB antes de continuar', async ({ page 
   }, saved);
 
   await page.reload();
-  await expect(page.getByRole('button', { name: /Continuar partida/ })).toBeVisible();
-  await page.getByRole('button', { name: /Continuar partida/ }).click();
+  await expect(page.getByRole('button', { name: /^Continuar$/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Continuar$/ }).click();
   await expect(page.locator('#toast')).toContainText('Mundo restaurado');
 
   const migrated = await readIndexedDbSave(page);

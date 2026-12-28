@@ -37,8 +37,8 @@ test('el juego carga sin errores en un servidor estático sin bundler', async ({
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
 
   await page.goto(`http://127.0.0.1:${PORT}/index.html`);
-  await expect(page.getByRole('button', { name: '✦ Crear nuevo mundo' })).toBeVisible();
-  await page.getByRole('button', { name: '✦ Crear nuevo mundo' }).click();
+  await expect(page.getByRole('button', { name: 'Crear nuevo mundo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Crear nuevo mundo' }).click();
   await page.locator('#sizeGrid [data-value="132"]').click();
   await page.getByRole('button', { name: /Generar y jugar/ }).click();
   await expect(page.locator('#mapCreator')).toHaveClass(/hidden/, { timeout: 15_000 });

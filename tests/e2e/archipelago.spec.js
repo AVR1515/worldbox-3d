@@ -4,7 +4,7 @@ test('crea un archipiélago desde el menú del juego', async ({ page }, testInfo
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
-  await page.getByRole('button', { name: '✦ Crear nuevo mundo' }).click();
+  await page.getByRole('button', { name: 'Crear nuevo mundo' }).click();
   await page.locator('#mapTypeGrid [data-value="archipelago"]').click();
   await page.locator('#sizeGrid [data-value="180"]').click();
   await page.locator('#seedInput').fill('12345');

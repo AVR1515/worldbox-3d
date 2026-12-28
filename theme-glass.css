@@ -1,0 +1,216 @@
+/* =====================================================================
+   Your World — tema «Cristal» (v1.3)
+   Interfaz minimalista y profesional: paneles de cristal translúcido, tipografía
+   fina (Outfit), botones en píldora y círculo, acento blanco. Casi sin marcos:
+   el mapa es el protagonista. Se carga después de theme-game.css y lo sustituye.
+   El desenfoque (backdrop-filter) solo se usa con ratón; en táctil se usa un
+   fondo más opaco para cuidar el rendimiento en móviles y tablets.
+   ===================================================================== */
+@font-face { font-family: 'Outfit'; font-style: normal; font-weight: 200 600; font-display: swap; src: url('./assets/fonts/outfit-latin.woff2') format('woff2'); }
+
+:root {
+  --glass: rgba(10, 44, 58, .62);
+  --glass-solid: rgba(12, 48, 62, .94);
+  --line: rgba(255, 255, 255, .26);
+  --plate: rgba(255, 255, 255, .12);
+  --plate-hi: rgba(255, 255, 255, .18);
+  --plate-lo: rgba(255, 255, 255, .08);
+  --gold: #ffffff; --gold-hi: #ffffff; --gold-lo: #e3f1f4;
+  --accent: #ffffff;
+  --on-accent: #0f3039;
+  --text: #ffffff;
+  --text-dim: #cfe3e8;
+  --head-font: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+  --body-font: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+  --soft-shadow: 0 8px 26px rgba(0, 30, 40, .28);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root { --glass: rgba(10, 44, 58, .42); }
+  .stat, #stats, #speedBar, #powerCategories, #brushRow, #toolbar, #minimapWrap, #hoverInfo, #powerSubcategories, #topActions button, #gameMenuBtn {
+    -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+  }
+}
+body { font-weight: 400; font-size: 15px; letter-spacing: .2px; }
+button { font-family: var(--head-font); font-weight: 500; letter-spacing: .3px; }
+body::after { display: none; }
+
+/* ---------- Superficies de cristal ---------- */
+#stats, #speedBar, #powerCategories, #brushRow, #toolbar, #minimapWrap, #hoverInfo, #possessBanner, #powerSubcategories {
+  background: var(--glass); border: 1px solid var(--line); box-shadow: var(--soft-shadow); border-radius: 999px; color: var(--text);
+}
+#toolbar { border-radius: 28px; }
+.sidePanel, #empiresPanel, #inspectPanel, .modalBox, .tutorialCard, .pauseCard {
+  background: var(--glass-solid); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 18px 50px rgba(0, 20, 30, .45); color: var(--text);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sidePanel, #empiresPanel, #inspectPanel, .modalBox, .tutorialCard, .pauseCard { background: rgba(10, 44, 58, .72); -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }
+}
+
+/* ---------- Botones: píldora de cristal; acción principal = blanco ---------- */
+.menuBtnSecondary, .pauseAction, .panelActionBtn, .importBtn, #randomSeedBtn, .optionBtn, .subcategoryBtn, .categoryBtn, .toolBtn,
+.speedBtn, #dayLockBtn, #topActions button, #gameMenuBtn, #topMoreBtn, .settingsNav button, #touchControls button {
+  background: var(--plate); color: var(--text); text-shadow: none; border: 1px solid var(--line); box-shadow: none; border-radius: 999px; filter: none;
+}
+.menuBtnSecondary:hover, .pauseAction:hover, .panelActionBtn:hover, .importBtn:hover, .optionBtn:hover, .subcategoryBtn:hover, .categoryBtn:hover, .toolBtn:hover,
+.speedBtn:hover, #dayLockBtn:hover, #topActions button:hover, #gameMenuBtn:hover, .settingsNav button:hover {
+  background: var(--plate-hi); filter: none; transform: translateY(-1px);
+}
+.menuBtnPrimary, .categoryBtn.active, .subcategoryBtn.active, .speedBtn.active, .optionBtn.active, #dayLockBtn.active, #topActions button.active,
+.settingsNav button.active, .modalBox button, .tutorialActions #nextTutorial, #toolTrayFab, #mapTypeGrid .optionBtn.active, #powerSubcategories .subcategoryBtn.active {
+  background: #fff; color: var(--on-accent); text-shadow: none; border-color: #fff; box-shadow: 0 6px 18px rgba(0, 30, 40, .25); font-weight: 500;
+}
+.menuBtnPrimary:hover, .categoryBtn.active:hover, .speedBtn.active:hover, .modalBox button:hover, .optionBtn.active:hover, #topActions button.active:hover, .settingsNav button.active:hover {
+  background: #f1fafc; filter: none;
+}
+.menuBtnPrimary:active, .menuBtnSecondary:active, .pauseAction:active, .toolBtn:active, .categoryBtn:active, #topActions button:active { transform: scale(.97); box-shadow: none; }
+.menuBtnPrimary:disabled, .menuBtnSecondary:disabled { opacity: 1; color: rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .06); filter: none; }
+.exitAction { background: rgba(255, 110, 110, .22); border-color: rgba(255, 170, 170, .6); color: #fff; }
+
+/* ---------- Franja superior ---------- */
+#gameMenuBtn { height: 42px; padding: 0 18px; font-size: 15px; background: var(--glass); }
+#stats { padding: 0 10px; gap: 0; height: 42px; align-items: center; }
+.stat { height: 40px; padding: 0 12px; background: none; border: 0; box-shadow: none; border-radius: 0; font-weight: 500; font-size: 15px; color: #fff; }
+.stat + .stat { border-left: 0; }
+.stat .ico { font-size: 16px; filter: grayscale(1) brightness(2.2); }
+.stat span:last-child, #dayStat span:last-child, .stat.human span:last-child, .stat.village span:last-child, .stat.empire span:last-child { font-family: var(--head-font); font-weight: 500; font-size: 15px; color: #fff; letter-spacing: .3px; }
+#topActions { gap: 8px; }
+#topActions button { width: 42px; height: 42px; font-size: 17px; border-radius: 50%; background: var(--glass); }
+#topActions button { filter: none; }
+#topActions button.active { background: #fff; }
+#speedBar { height: 42px; padding: 0 6px; gap: 2px; align-items: center; left: calc(112px + var(--safe-left)); top: calc(8px + var(--safe-top)); }
+.speedBtn, #dayLockBtn { width: 34px; height: 30px; border-radius: 15px; border-color: transparent; background: transparent; font-size: 13px; }
+.speedBtn.active { box-shadow: none; }
+.speedDivider { background: var(--line); }
+
+/* ---------- Barra inferior ---------- */
+#powerCategories { padding: 4px; gap: 2px; height: 54px; align-items: center; }
+.categoryBtn { height: 46px; padding: 0 20px; font-size: 15px; border: 0; background: transparent; color: #fff; border-radius: 23px; }
+.categoryBtn.active, .categoryBtn.active[data-category] { background: #fff; color: var(--on-accent); box-shadow: none; border: 0; text-shadow: none; }
+body.deskHud.toolsClosed .categoryBtn.active, body.deskHud.toolsClosed .categoryBtn.active[data-category] { background: rgba(255, 255, 255, .22); color: #fff; box-shadow: none; }
+#powerSubcategories { padding: 4px; height: 42px; align-items: center; }
+.subcategoryBtn { height: 32px; padding: 0 14px; font-size: 13px; background: transparent; border: 0; }
+.subcategoryBtn.active, #powerSubcategories .subcategoryBtn.active { background: #fff; color: var(--on-accent); }
+#brushRow { height: 42px; padding: 0 16px 0 12px; gap: 10px; font-size: 13px; }
+#brushToolName { color: #fff; font-family: var(--head-font); font-weight: 500; }
+#brushSizeVal { color: #fff; font-family: var(--head-font); font-weight: 500; }
+#brushToolChip { border-right-color: var(--line); }
+#brushRow label { color: var(--text-dim); }
+
+#toolbar { padding: 8px 10px; gap: 8px; }
+.toolBtn {
+  width: 56px; height: 62px; border-radius: 28px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .1); box-shadow: none; overflow: visible;
+  justify-content: center; padding: 0; gap: 2px;
+}
+.toolBtn::before { display: none; }
+.toolBtn > div:first-child { font-size: 24px; filter: none; margin: 0; line-height: 1.1; }
+.toolBtn .lbl { font-family: var(--head-font); font-weight: 400; font-size: 10.5px; color: #fff; text-shadow: none; max-width: 52px; }
+.toolBtn:hover { background: rgba(255, 255, 255, .2); filter: none; transform: translateY(-2px); }
+.toolBtn.active { background: #fff; border-color: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .35), 0 8px 20px rgba(0, 30, 40, .3); transform: translateY(-4px); }
+.toolBtn.active .lbl { color: var(--on-accent); font-weight: 500; }
+
+#minimapWrap { padding: 4px; border-radius: 50%; opacity: 1; }
+#minimapWrap canvas { border-radius: 50%; border: 0; }
+body.deskHud #minimapWrap canvas { width: 124px; height: 124px; }
+
+/* ---------- Ventanas y controles ---------- */
+.panelTitle { margin: -14px -14px 14px; padding: 14px 52px 12px 20px; font-family: var(--head-font); font-weight: 300; font-size: 22px; letter-spacing: 1px; color: #fff; background: none; border-bottom: 1px solid var(--line); border-radius: 0; text-shadow: none; }
+.sidePanel .closeBtn, #empiresPanel .closeBtn, #inspectPanel .closeBtn {
+  background: rgba(255, 255, 255, .14); border: 1px solid var(--line); border-radius: 50%; box-shadow: none; width: 30px; height: 30px; color: #fff; top: 10px; right: 12px;
+}
+.sidePanel .closeBtn:hover, #empiresPanel .closeBtn:hover, #inspectPanel .closeBtn:hover { background: rgba(255, 255, 255, .28); filter: none; }
+.panelField, .lawToggle, .aboutBox, .settingsPage > label { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); border-radius: 14px; }
+select, input[type="number"], input[type="text"], #nameEditorInput { background: rgba(255, 255, 255, .1); border: 1px solid var(--line); border-radius: 10px; color: #fff; font-family: var(--head-font); font-weight: 400; }
+select option { color: #0f3039; background: #fff; }
+input[type="checkbox"] { background: rgba(255, 255, 255, .18); border: 1px solid var(--line); box-shadow: none; }
+input[type="checkbox"]::after { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+input[type="checkbox"]:checked { background: #5fd6a4; border-color: #5fd6a4; }
+input[type="range"]::-webkit-slider-runnable-track { background: rgba(255, 255, 255, .25); border: 0; }
+input[type="range"]::-webkit-slider-thumb { background: #fff; border: 0; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+input[type="range"]::-moz-range-track { background: rgba(255, 255, 255, .25); }
+input[type="range"]::-moz-range-thumb { background: #fff; border: 0; }
+.aboutTitle, .aboutRow b, .versionTag, .pauseCard h3, #tutorialStep, .creatorSection > label, .menuEyebrow { color: #fff; font-family: var(--head-font); font-weight: 300; }
+.pauseCard h3, .aboutTitle, #tutorialStep, .creatorSection > label { letter-spacing: 3px; }
+.aboutRow b { font-weight: 500; }
+.modalBox h2, .tutorialCard h2, .pauseCard h1, .settingsPage h2, #rotateOverlay h2 { font-family: var(--head-font); font-weight: 300; color: #fff; text-shadow: none; letter-spacing: .5px; }
+.pauseCard h1 { font-size: 40px; }
+.modalBox, .tutorialCard { border-radius: 24px; }
+.modalBox button, .tutorialActions button { border-radius: 999px; padding: 11px 26px; }
+.tutorialActions #skipTutorial { background: var(--plate); color: #fff; border-color: var(--line); box-shadow: none; }
+.toastMsg { background: var(--glass-solid); border-radius: 999px; font-weight: 400; padding: 10px 20px; }
+#hoverInfo { border-radius: 14px; font-weight: 400; }
+#applyUpdateBtn { background: #5fd6a4; color: #06301a; border-color: #5fd6a4; }
+dialog#nameEditor { background: var(--glass-solid); border-radius: 22px; }
+dialog::backdrop { background: rgba(4, 28, 38, .55); }
+#pauseMenu { background: rgba(6, 36, 48, .5); }
+.rotatePhone { border-color: #fff; box-shadow: none; } .rotatePhone::after { background: #fff; }
+#rotateOverlay { background: linear-gradient(#0f4a5e, #06222d); }
+
+/* ---------- Menú principal ---------- */
+#mainMenu {
+  padding: 0; justify-content: center; align-items: stretch;
+  background: linear-gradient(180deg, rgba(6, 40, 52, .45), rgba(6, 40, 52, 0) 38%, rgba(6, 40, 52, .62)), url('./assets/menu-world.jpg') 60% 50%/cover;
+}
+#menuFx { opacity: .55; }
+.menuCard.homeCard { width: 100%; max-width: none; height: 100%; padding: clamp(24px, 12vh, 118px) 24px clamp(22px, 8vh, 70px); display: flex; flex-direction: column; align-items: center; text-align: center; background: none; border: 0; box-shadow: none; overflow: visible; }
+.menuEyebrow { font-size: 14px; letter-spacing: 10px; text-shadow: 0 2px 14px rgba(0, 40, 50, .5); opacity: .9; }
+.menuTitle { margin: 12px 0 0; line-height: 1; }
+.homeCard .menuTitle { margin-bottom: 8px; line-height: 1; }
+.menuTitle .logo3d, .homeCard .menuTitle span.logo3d, .menuTitle .logoWord {
+  display: inline; position: static; width: auto; margin: 0; padding: 0; border: 0; border-radius: 0; clip-path: none; transform: none; box-shadow: none; background: none;
+  font-family: var(--head-font); text-transform: lowercase; color: #fff; -webkit-text-fill-color: #fff; -webkit-background-clip: border-box; background-clip: border-box; filter: none;
+  font-size: clamp(64px, 11vw, 132px); letter-spacing: -2px; line-height: 1; text-shadow: 0 8px 40px rgba(0, 40, 50, .45); isolation: auto;
+}
+.menuTitle .logo3d, .homeCard .menuTitle span.logo3d { font-weight: 200; margin-right: .18em; }
+.menuTitle .logoWord { font-weight: 600; }
+.menuTitle .logoWord::before, .menuTitle .logoWord::after { display: none; }
+.homeCard .menuTag { color: #fff; font-size: 20px; font-weight: 300; letter-spacing: 1px; opacity: .95; margin: 22px 0 0; text-shadow: 0 2px 14px rgba(0, 40, 50, .5); }
+.homeCard #btnPlay { margin-top: auto; width: 320px; max-width: 100%; text-align: center; padding: 16px 20px; font-size: 18px; border-radius: 999px; animation: none; box-shadow: 0 8px 24px rgba(0, 30, 40, .3); }
+.homeRow { display: flex; gap: 12px; margin-top: 14px; justify-content: center; flex-wrap: wrap; }
+.homeCard .homeRow button { width: auto; min-width: 140px; margin: 0; padding: 12px 22px; font-size: 16px; text-align: center; border-radius: 999px; border-left: 1px solid var(--line); background: rgba(255, 255, 255, .16); }
+.homeCard .homeRow button:hover { transform: translateY(-1px); border-left-color: var(--line); background: rgba(255, 255, 255, .26); }
+.homeCard .homeRow button:disabled { background: rgba(255, 255, 255, .08); }
+.homeCard > * { animation-name: slideUp; }
+.saveHint { margin: 14px 0 0; color: #e3f1f4; font-size: 14px; font-weight: 300; text-shadow: 0 1px 8px rgba(0, 30, 40, .6); }
+.homeCaption { display: none; }
+.versionCorner { left: 26px; bottom: 22px; }
+.versionCorner span { background: none; border: 0; padding: 0; color: #fff; opacity: .8; font-family: var(--head-font); font-weight: 300; letter-spacing: 3px; font-size: 14px; }
+.updateChip { background: #5fd6a4; color: #06301a; border: 0; border-radius: 999px; box-shadow: none; font-weight: 500; }
+
+/* ---------- Creador de mundos ---------- */
+#mapCreator { background: linear-gradient(rgba(6, 40, 52, .72), rgba(6, 40, 52, .84)), url('./assets/menu-world.jpg') center/cover; }
+.menuCard { background: rgba(10, 44, 58, .78); border: 1px solid var(--line); border-radius: 26px; box-shadow: 0 22px 60px rgba(0, 20, 30, .5); }
+.creatorBanner { background: none !important; border-bottom: 1px solid var(--line); border-radius: 0; }
+.creatorBanner .menuTitle.small, .menuCard .menuTitle.small { font-family: var(--head-font); font-weight: 200; font-size: 44px; color: #fff; -webkit-text-fill-color: #fff; background: none; filter: none; text-transform: none; }
+.optionBtn { border-radius: 16px; background: rgba(255, 255, 255, .1); }
+.optionBtn .oIco { filter: none; }
+.optionBtn.active { box-shadow: 0 0 0 3px rgba(255, 255, 255, .3); }
+.optionBtn.active::after { background: #5fd6a4; color: #06301a; }
+.optionHint { color: var(--text-dim); font-weight: 300; }
+.creatorActions .menuBtnPrimary, .creatorActions .menuBtnSecondary { border-radius: 999px; text-align: center; }
+
+/* ---------- Ajustes ---------- */
+#settingsPanel { background: linear-gradient(rgba(6, 40, 52, .9), rgba(6, 40, 52, .96)), url('./assets/menu-world.jpg') center/cover; border-radius: 0; }
+#settingsPanel > .panelTitle { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; font-size: 34px; font-weight: 200; padding: 14px 22px; }
+.settingsNav button { border-radius: 14px; font-size: 17px; padding: 13px 16px; text-align: left; }
+.settingsPage > p, .settingsFooter { color: var(--text-dim); border-color: var(--line); }
+.homeCard .menuBtnSecondary { border-left-width: 1px; }
+
+/* ---------- Teléfono apaisado: lo justo ---------- */
+@media (max-height: 500px) {
+  .menuCard.homeCard { padding: 6vh 16px 4vh; }
+  .menuTitle .logo3d, .homeCard .menuTitle span.logo3d, .menuTitle .logoWord { font-size: clamp(46px, 17vh, 76px); display: inline; vertical-align: baseline; }
+  .menuEyebrow { font-size: 11px; letter-spacing: 6px; }
+  .homeCard .menuTag { display: block; font-size: 14px; margin-top: 8px; }
+  .homeCard #btnPlay { font-size: 16px; padding: 11px 16px; width: 260px; }
+  .homeRow { margin-top: 8px; gap: 8px; }
+  .homeCard .homeRow button { min-width: 0; padding: 8px 14px; font-size: 14px; }
+  .saveHint { display: none; }
+  .versionCorner { left: 12px; bottom: 8px; }
+}
+
+/* Creador: casillas en cristal (anula los degradados del tema anterior) */
+#mapTypeGrid .optionBtn:not(.active), .optionGrid .optionBtn:not(.active) { background: rgba(255, 255, 255, .1); border: 1px solid var(--line); }
+#mapTypeGrid .optionBtn:not(.active):hover, .optionGrid .optionBtn:not(.active):hover { background: rgba(255, 255, 255, .2); }
+.optionBtn { font-weight: 400; } .optionBtn.active { font-weight: 500; }
+.creatorSection > label::before { display: none; }
+.menuCard:not(.homeCard) { background: rgba(14, 62, 80, .8); }

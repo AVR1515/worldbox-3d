@@ -17,6 +17,7 @@
 <meta name="description" content="Simulador de mundos 3D: crea, puebla y gobierna civilizaciones. Instalable y sin conexión." />
 <link rel="stylesheet" href="style.css" />
 <link rel="stylesheet" href="theme-game.css" />
+<link rel="stylesheet" href="theme-glass.css" />
 <script type="importmap">
 {
   "imports": {
@@ -36,11 +37,13 @@
       <div class="menuEyebrow">SIMULADOR DE MUNDOS VIVOS</div>
       <div class="menuTitle"><span class="logo3d">YOUR</span><b class="logoWord" data-text="WORLD">WORLD</b></div>
       <p class="menuTag">Un mundo en tus manos.<br>Una historia que todavía no existe.</p>
-      <button id="btnPlay" class="menuBtnPrimary">✦ Crear nuevo mundo</button>
-      <button id="btnContinue" class="menuBtnSecondary" disabled>▷ Continuar partida</button>
-      <button id="btnOptionsMenu" class="menuBtnSecondary">⚙ Opciones</button>
-      <button id="btnInstall" class="menuBtnSecondary hidden">📲 Instalar app</button>
-      <button id="btnHelpMenu" class="menuBtnSecondary">❓ Cómo jugar</button>
+      <button id="btnPlay" class="menuBtnPrimary">Crear nuevo mundo</button>
+      <div class="homeRow">
+        <button id="btnContinue" class="menuBtnSecondary" disabled>Continuar</button>
+        <button id="btnOptionsMenu" class="menuBtnSecondary">Opciones</button>
+        <button id="btnHelpMenu" class="menuBtnSecondary">Cómo jugar</button>
+        <button id="btnInstall" class="menuBtnSecondary hidden">Instalar app</button>
+      </div>
       <p class="saveHint" id="saveHint">Crea tu primer mundo para comenzar una historia.</p>
     </div>
     <div class="versionCorner"><span data-version-tag></span><button id="menuUpdateChip" class="updateChip hidden" type="button">⬆ Actualización disponible</button></div>

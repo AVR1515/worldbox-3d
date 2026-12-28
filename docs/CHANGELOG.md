@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.3.0 — 28-dic-2026 · «Cristal»
+- **Nuevo diseño «Cristal minimalista»** (elegido entre tres propuestas): paneles translúcidos, tipografía fina Outfit, botones en píldora y círculo, acción principal en blanco, sin dorado ni colores por categoría. El mapa es el protagonista.
+- Menú principal centrado: logo «your world», botón principal grande y opciones secundarias en fila (Continuar · Opciones · Cómo jugar).
+- Minimapa circular, ventanas, ajustes, creador de mundos y pausa rediseñados en cristal.
+- Rendimiento: el desenfoque de fondo solo se activa con ratón; en táctil se usan fondos más opacos.
+- Nuevo archivo `theme-glass.css` (sustituye visualmente a `theme-game.css`).
+
 ## v1.2.0 — 27-dic-2026 · «Your World»
 - **Nuevo nombre: Your World** (menú, pausa, ayuda, PWA, README).
 - Casillas de poder y pestañas con **color por categoría** (Mundo verde, Seres azul, Poderes naranja, Reino turquesa), brillo y relieve.

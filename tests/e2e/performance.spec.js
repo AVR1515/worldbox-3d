@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 async function generateLargeWorld(page) {
   await page.goto('/');
-  await page.getByRole('button', { name: '✦ Crear nuevo mundo' }).click();
+  await page.getByRole('button', { name: 'Crear nuevo mundo' }).click();
   await page.locator('#sizeGrid [data-value="240"]').click();
   await page.getByRole('button', { name: /Generar y jugar/ }).click();
   await expect(page.locator('#mapCreator')).toHaveClass(/hidden/);

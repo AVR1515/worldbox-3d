@@ -115,7 +115,7 @@ test('graphics controls persist independently and Ultra works on the actual game
   await expect(page.locator('#ambientOcclusionResolutionSetting')).toHaveValue('1');
   await page.screenshot({ path: testInfo.outputPath('graphics-settings.png') });
   await page.locator('#closeSettingsBtn').click();
-  await page.getByRole('button', { name: '✦ Crear nuevo mundo' }).click();
+  await page.getByRole('button', { name: 'Crear nuevo mundo' }).click();
   await page.locator('#sizeGrid [data-value="132"]').click();
   await page.getByRole('button', { name: /Generar y jugar/ }).click();
   await expect(page.locator('#mapCreator')).toHaveClass(/hidden/);
