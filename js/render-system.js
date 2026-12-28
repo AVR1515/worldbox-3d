@@ -99,6 +99,28 @@ export class RenderSystem {
     this.profileGpu = false;
     this.resolutionController = new DynamicResolution();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // Si el sistema (iPad/Safari) descarta el contexto WebGL por falta de memoria o de tiempo de GPU,
+    // el juego se recupera solo y baja resolución y sombras para que no se repita (modo seguro).
+    this.contextLosses = 0;
+    this.onContextRecovered = null;
+    canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); this.contextLost = true; });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      this.contextLosses++;
+      this.basePixelRatio = Math.max(0.6, (this.basePixelRatio || 1) * 0.8);
+      this.resolutionController.reset();
+      this.renderer.setPixelRatio(this.basePixelRatio);
+      this.composer?.setPixelRatio(this.basePixelRatio);
+      if (this.sun?.shadow) {
+        const next = Math.max(512, Math.floor((this.sun.shadow.mapSize.x || 1024) / 2));
+        this.sun.shadow.mapSize.set(next, next);
+        this.sun.shadow.map?.dispose?.();
+        this.sun.shadow.map = null;
+        this.sun.shadow.needsUpdate = true;
+      }
+      this.resize();
+      this.onContextRecovered?.(this.contextLosses);
+    });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     // EffectComposer's passes (SSAO, bloom, output, SMAA) each issue their own internal
@@ -268,14 +290,7 @@ export class RenderSystem {
     const size = this.renderer.getSize(new THREE.Vector2());
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.aoPass = new SSAOPass(this.scene, this.camera, size.x, size.y, 16);
-    this.aoPass.kernelRadius = 0.6;
-    this.aoPass.minDistance = 0.02 / this.camera.far;
-    this.aoPass.maxDistance = 0.8 / this.camera.far;
-    this.aoPass.ssaoMaterial.fragmentShader = this.aoPass.ssaoMaterial.fragmentShader.replace('1.0 - occlusion', '1.0 - occlusion * 0.45');
-    this.aoPass.enabled = false;
-    this._patchAoVisibilityOverride(this.aoPass);
-    this.composer.addPass(this.aoPass);
+    this.aoPass = null; // el SSAO reserva 3 buffers a resolución completa: solo se crea si la calidad lo pide
     // Deliberately subtle: this project's materials aren't emissive/HDR by design, so bloom is
     // meant to catch lava, magic and explosion flashes glowing, not haze up ordinary daylight.
     this.bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.4, 0.88);
@@ -290,6 +305,26 @@ export class RenderSystem {
     // longer touches the final image.
     this.smaaPass = new SMAAPass(size.x, size.y);
     this.composer.addPass(this.smaaPass);
+  }
+
+  _setAmbientOcclusion(on) {
+    if (on && !this.aoPass) {
+      const size = this.renderer.getSize(new THREE.Vector2());
+      const ao = new SSAOPass(this.scene, this.camera, size.x, size.y, 16);
+      ao.kernelRadius = 0.6;
+      ao.minDistance = 0.02 / this.camera.far;
+      ao.maxDistance = 0.8 / this.camera.far;
+      ao.ssaoMaterial.fragmentShader = ao.ssaoMaterial.fragmentShader.replace('1.0 - occlusion', '1.0 - occlusion * 0.45');
+      this._patchAoVisibilityOverride(ao);
+      this.composer.insertPass(ao, 1);
+      this.aoPass = ao;
+    } else if (!on && this.aoPass) {
+      const i = this.composer.passes.indexOf(this.aoPass);
+      if (i >= 0) this.composer.passes.splice(i, 1);
+      this.aoPass.dispose?.();
+      this.aoPass = null;
+    }
+    if (this.aoPass) this.aoPass.enabled = on;
   }
 
   // C-10: SSAOPass.overrideVisibility()/restoreVisibility() each do a full scene.traverse() to
@@ -403,7 +438,7 @@ export class RenderSystem {
     this.bloomPass.strength = 0.16;
     this.bloomPass.threshold = 1.05;
     this.smaaPass.enabled = config.antialias;
-    this.aoPass.enabled = config.ambientOcclusion;
+    this._setAmbientOcclusion(config.ambientOcclusion);
     this.postFXEnabled = config.bloom || config.antialias || config.ambientOcclusion;
     this.setShadows(settings.shadows !== false);
     this.resize();

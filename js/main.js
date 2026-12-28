@@ -223,6 +223,7 @@ let autosaveTimer = 0;
 const saveRepository = createBrowserSaveRepository();
 const diagnostics = new RuntimeDiagnostics({ version: APP_VERSION });
 diagnostics.installConsoleCapture(console, canvas);
+renderSystem.onContextRecovered = n => toast(`⚠️ La GPU reinició el dibujo${n > 1 ? ` (${n} veces)` : ''}: bajé la resolución y las sombras para estabilizarlo`, { history: false });
 diagnostics.installGlobalHandlers(window, entry => {
   console.error(`[${entry.source}] ${entry.message}`);
   toast('⚠️ Se detectó un error. Revisa el panel de diagnóstico.', { history: false });
@@ -1618,7 +1619,7 @@ function toggleDiagnosticsPanel() {
 
 document.getElementById('diagnosticsBtn').addEventListener('click', toggleDiagnosticsPanel);
 document.getElementById('copyReportBtn')?.addEventListener('click', async () => {
-  const report = diagnostics.buildReport({ userAgent: navigator.userAgent, screen: `${innerWidth}×${innerHeight} @${(window.devicePixelRatio || 1).toFixed(1)}x`, quality: renderSystem?.quality });
+  const report = diagnostics.buildReport({ userAgent: navigator.userAgent, screen: `${innerWidth}×${innerHeight} @${(window.devicePixelRatio || 1).toFixed(1)}x`, quality: renderSystem?.quality, extra: `mapa ${world?.size ?? '—'} · resolución ×${renderSystem.renderer.getPixelRatio().toFixed(2)} · sombras ${renderSystem.sun?.shadow?.mapSize?.x ?? '—'} · pérdidas de GPU ${renderSystem.contextLosses || 0} · AO ${renderSystem.aoPass ? 'sí' : 'no'}` });
   try { await navigator.clipboard.writeText(report); toast('📋 Informe copiado', { history: false }); }
   catch {
     const box = document.getElementById('reportText'); if (box) { box.value = report; box.classList.remove('hidden'); box.focus(); box.select(); }

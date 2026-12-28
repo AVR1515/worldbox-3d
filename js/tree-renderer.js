@@ -121,11 +121,16 @@ export class TreeRenderer {
       const near = batch.level === 0 ? 54 : 66;
       const far = batch.level === 2 ? 23 : 19;
       const level = projected >= near ? 0 : projected >= far ? 1 : 2;
+      // Un árbol de menos de ~5 px de alto no aporta nada visible: se omite el sector entero.
+      const hidden = projected < (batch.hidden ? 6 : 5);
+      batch.hidden = hidden;
+      mesh.visible = !hidden;
       mesh.geometry = level === 0 ? source.trunk.geometry : source.lods[level - 1];
       // Los árboles lejanos no proyectan sombra: ahorra casi la mitad del dibujado de vegetación.
       mesh.castShadow = source.trunk.castShadow && level < 2;
       mesh.receiveShadow = source.trunk.receiveShadow;
       batch.level = level;
+      if (hidden) continue;
       stats[['full', 'medium', 'far'][level]] += mesh.count;
       stats.batches++;
       stats.triangles += mesh.count * (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3;

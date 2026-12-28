@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.13.0 — 28-dic-2026 · «Estabilidad de la GPU»
+Nacido de un informe real desde un iPad: el diagnóstico mostró que Safari **perdía el contexto WebGL** (el parpadeo negro) con ~1,9 M de triángulos y 8.000 árboles.
+- **Recuperación automática:** si la GPU descarta el contexto, el juego se recupera solo y entra en «modo seguro»: baja la resolución interna (×0,8) y reduce a la mitad el mapa de sombras, con un aviso.
+- **Menos memoria de GPU:** el efecto de oclusión ambiental (SSAO) ya no reserva tres buffers a resolución completa si la calidad no lo usa (solo Ultra).
+- **Menos triángulos en bosques grandes:** los sectores de árboles que ocupan menos de ~5 px no se dibujan (mapa 720: 1,85 M → 1,27 M triángulos).
+- El informe de diagnóstico incluye ahora tamaño de mapa, resolución real, sombras, pérdidas de GPU y si el AO está activo.
+
 ## v1.12.0 — 28-dic-2026 · «Esculpir mejor»
 - Nuevo poder **Aplanar** (Mundo ▸ Relieve): nivela el terreno hacia la altura donde empiezas el trazo; arrastrar mantiene ese nivel. Se puede deshacer.
 - Nuevo poder **Volcán** (Poderes ▸ Naturaleza y desastres): alza un cono de roca con cráter de lava; su tamaño sigue al del pincel. Se puede deshacer el relieve.

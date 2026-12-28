@@ -108,6 +108,7 @@ export class RuntimeDiagnostics {
       env.userAgent ? `Navegador: ${env.userAgent}` : null,
       env.screen ? `Pantalla: ${env.screen}` : null,
       env.quality ? `Calidad: ${env.quality}` : null,
+      env.extra ? `Ajustes: ${env.extra}` : null,
       `FPS ${s.fps.toFixed(0)} · cuadro ${s.frameMs.toFixed(1)} ms (p95 ${s.p95FrameMs.toFixed(1)}, máx ${s.maxFrameMs.toFixed(1)})`,
       `Criaturas ${s.counts.creatures} · árboles ${s.counts.trees} · dibujos ${s.render.calls} · triángulos ${s.render.triangles}`,
       `GPU: ${s.performance.gpu || '—'} · buffer ${s.performance.buffer || '—'}`,
