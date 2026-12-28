@@ -451,3 +451,12 @@ body.deskHud #touchControls { left: calc(12px + var(--sal)); bottom: calc(12px +
   body.deskHud #minimapWrap canvas { width: 88px; height: 88px; }
   body.deskHud #touchControls { width: 126px; height: 86px; }
 }
+
+/* Población por especie (panel de historia) */
+.speciesStats { display: grid; gap: 6px; margin: 4px 0 14px; max-height: 190px; overflow-y: auto; }
+.speciesRow { display: grid; grid-template-columns: 128px 1fr 38px; align-items: center; gap: 10px; font-size: 13px; }
+.speciesName { display: flex; align-items: center; gap: 8px; color: var(--text-dim); white-space: nowrap; }
+.speciesName .ic { width: 17px; height: 17px; color: #fff; }
+.speciesBar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.speciesBar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #8be9c6, #fff); }
+.speciesRow b { text-align: right; font-weight: 500; color: #fff; }

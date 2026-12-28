@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.5.1 — 28-dic-2026
+- **Perfil de calidad automático** en el primer arranque según el dispositivo (teléfono → Baja/Media, tableta → Media, PC → Media/Alta) con límite de población acorde; los ajustes del jugador mandan después. Nuevo `js/device-profile.js` con pruebas.
+- **Panel de historia: población por especie** con barras (peces, herbívoros, humanos, orcos, elfos, dragones…).
+- Al abrir un panel desde la barra superior se cierra el panel de herramientas.
+
 ## v1.5.0 — 28-dic-2026 · «El mapa manda»
 - **HUD rediseñado** (un único diseño horizontal para PC, tableta y teléfono): se acabaron las 3 filas de opciones abajo.
   - **Riel de categorías** a la izquierda (Mundo, Seres, Poderes, Reino) con iconos.

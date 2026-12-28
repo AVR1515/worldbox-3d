@@ -26,6 +26,7 @@ import { createSettingsPanel } from './ui-settings.js';
 import { GamepadInput } from './gamepad-input.js';
 import { initPwa } from './pwa.js';
 import { installIcons, iconSvg } from './ui-icons.js';
+import { recommendSettings, detectDevice } from './device-profile.js';
 import { initOrientation } from './orientation.js';
 import { initMenuFx } from './menu-fx.js';
 
@@ -51,7 +52,12 @@ const renderSystem = new RenderSystem(canvas, { shadowSpan });
 const { renderer, scene, camera, fog, hemi, sun } = renderSystem;
 const DEFAULT_SETTINGS = Object.freeze({ quality: 'high', populationLimit: 1500, shadows: true, autosaveSeconds: 60, audio: true, reducedMotion: false, highContrast: false });
 let userSettings = { ...DEFAULT_SETTINGS };
-try { Object.assign(userSettings, JSON.parse(localStorage.getItem('worldbox3d.settings') || '{}')); } catch { /* Valores predeterminados seguros. */ }
+// Primer arranque: calidad y población recomendadas para este dispositivo (los ajustes del jugador mandan después).
+try {
+  const stored = localStorage.getItem('worldbox3d.settings');
+  if (stored) Object.assign(userSettings, JSON.parse(stored));
+  else Object.assign(userSettings, recommendSettings(detectDevice()));
+} catch { /* Valores predeterminados seguros. */ }
 const audioSystem = new AudioSystem({ enabled: userSettings.audio !== false });
 // Sonidos de interfaz: un «tic» suave al pulsar cualquier botón y otro más agudo al seleccionar poderes/pestañas.
 document.addEventListener('pointerdown', e => {
@@ -747,6 +753,7 @@ for (const category of POWER_CATEGORIES) {
 }
 selectPowerCategory(currentCategory);
 syncDeskHud();
+document.getElementById('topActions').addEventListener('click', () => { if (deskToolsOpen) { deskToolsOpen = false; syncDeskHud(); } });
 document.getElementById('scene').addEventListener('pointerdown', () => { if (deskToolsOpen) { deskToolsOpen = false; syncDeskHud(); } }, { passive: true });
 initOrientation();
 initMenuFx();
@@ -1359,7 +1366,23 @@ function drawPopulationChart() {
   }
 }
 
+const SPECIES_LABEL = { herbivore: 'Herbívoros', carnivore: 'Carnívoros', fish: 'Peces', boar: 'Jabalíes', bear: 'Osos', human: 'Humanos', orc: 'Orcos', elf: 'Elfos', dwarf: 'Enanos', zombie: 'Zombis', dragon: 'Dragones', demon: 'Demonios', skeleton: 'Esqueletos', mage: 'Magos', fairy: 'Hadas', ghost: 'Fantasmas', alien: 'Aliens' };
+const SPECIES_ICON = { herbivore: 'spawn_herb', carnivore: 'spawn_carn' };
+function renderSpeciesStats() {
+  const box = document.getElementById('speciesStats');
+  const list = creatures?.creatures;
+  if (!box || !list) return;
+  const counts = new Map();
+  for (const c of list) if (c?.alive) counts.set(c.type, (counts.get(c.type) || 0) + 1);
+  const rows = [...counts].sort((a, b) => b[1] - a[1]);
+  const max = rows.length ? rows[0][1] : 1;
+  box.innerHTML = rows.length
+    ? rows.map(([type, n]) => `<div class="speciesRow"><span class="speciesName">${iconSvg(SPECIES_ICON[type] || `spawn_${type}`)}${SPECIES_LABEL[type] || type}</span><span class="speciesBar"><i style="width:${Math.max(4, Math.round(n / max * 100))}%"></i></span><b>${n}</b></div>`).join('')
+    : '<div class="emptyNote">Aún no hay seres vivos.</div>';
+}
+
 function renderHistoryPanel() {
+  renderSpeciesStats();
   const filter = document.getElementById('historyFilter').value;
   const filtered = filter === 'all' ? historyEvents : historyEvents.filter(event => (event.category || 'society') === filter);
   if (!filtered.length) {
