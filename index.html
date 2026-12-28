@@ -198,11 +198,12 @@
       <div class="pbBar"><span>Vida</span><i><b id="pbHealth"></b></i><em id="pbHealthTxt"></em></div>
       <div class="pbBar hunger"><span>Hambre</span><i><b id="pbHunger"></b></i><em id="pbHungerTxt"></em></div>
     </div>
-    <div class="pbHint">WASD mover · Shift correr · Espacio saltar · F atacar · Esc soltar</div>
+    <div class="pbHint">WASD mover · Shift correr · Espacio saltar · F atacar · G acción · Esc soltar</div>
   </div>
   <div id="possessActions" class="hidden">
     <button id="pbJump" class="pa" aria-label="Saltar" title="Saltar (Espacio)"><span data-icon="walk"></span><i>Saltar</i></button>
     <button id="pbRun" class="pa" aria-label="Correr" aria-pressed="false" title="Correr (Shift)"><span data-icon="fwd3"></span><i>Correr</i></button>
+    <button id="pbAct" class="pa hidden" aria-label="Acción" title="Acción (G)"><span data-icon="axe"></span><i>Talar</i></button>
     <button id="pbAttack" class="pa big" aria-label="Atacar" title="Atacar (F)"><span data-icon="bolt"></span><i>Atacar</i></button>
   </div>
   <div id="possessJoy" class="hidden" aria-label="Palanca de movimiento"><div class="knob"></div></div>
@@ -233,6 +234,8 @@
     <div class="chartLegend"><span class="civilLine">Civilización</span><span class="wildLine">Fauna</span></div>
     <canvas id="societyChart" width="320" height="90" aria-label="Gráfica de aldeas e imperios"></canvas>
     <div class="chartLegend"><span class="civilLine">Aldeas</span><span class="wildLine">Imperios</span></div>
+    <canvas id="raceChart" width="320" height="100" aria-label="Población por raza"></canvas>
+    <div id="raceLegend" class="chartLegend raceLegend"></div>
     <select id="historyFilter" aria-label="Filtrar historial"><option value="all">Todos los acontecimientos</option><option value="war">Guerras y política</option><option value="nature">Naturaleza y desastres</option><option value="society">Sociedad y progreso</option></select>
     <div id="historyList"></div>
     <button id="clearHistoryBtn" class="panelActionBtn">Limpiar historial</button>

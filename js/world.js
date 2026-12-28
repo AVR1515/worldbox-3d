@@ -858,7 +858,11 @@ export class World {
   }
 
   buildMineralMesh() {
-    if (this.mineralMesh) {
+    if (this.mineralMeshes?.length) {
+      for (const m of this.mineralMeshes) { this.group.remove(m); m.dispose?.(); }
+      this.mineralMeshes[0].geometry.dispose();
+      this.mineralMeshes[0].material.dispose();
+    } else if (this.mineralMesh) {
       this.group.remove(this.mineralMesh);
       this.mineralMesh.geometry.dispose();
       this.mineralMesh.material.dispose();
@@ -874,15 +878,27 @@ export class World {
       roughness: 0.88, metalness: 0.04,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     });
-    const capacity = Math.max(1, Math.min(this.n, 3200));
-    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    // Las rocas se reparten en sectores (cada uno su InstancedMesh) para que la GPU descarte
+    // por vista y por sombra las que no se ven: en un mapa grande eran 3.200 rocas siempre dibujadas.
+    const MAX_ROCKS = 3200, SECTOR = 48;
+    const buckets = new Map();
+    let total = 0;
+    for (let z = 1; z < this.size && total < MAX_ROCKS; z++) {
+      for (let x = 1; x < this.size && total < MAX_ROCKS; x++) {
+        const i = this.idx(x, z);
+        if (!this.mineralType[i] || this.mineralAmount[i] <= 0) continue;
+        const key = Math.floor(x / SECTOR) + ',' + Math.floor(z / SECTOR);
+        let list = buckets.get(key); if (!list) buckets.set(key, list = []);
+        list.push(i); total++;
+      }
+    }
     const matrix = new THREE.Matrix4();
     const color = new THREE.Color();
-    let count = 0;
-    for (let z = 1; z < this.size && count < capacity; z++) {
-      for (let x = 1; x < this.size && count < capacity; x++) {
-        const i = this.idx(x, z), type = this.mineralType[i];
-        if (!type || this.mineralAmount[i] <= 0) continue;
+    const meshes = [];
+    for (const list of buckets.values()) {
+      const mesh = new THREE.InstancedMesh(geometry, material, list.length);
+      list.forEach((i, n) => {
+        const x = i % this.verts, z = (i - x) / this.verts, type = this.mineralType[i];
         const [wx, wz] = this.gridToWorld(x, z);
         const scale = 0.75 + Math.min(1, this.mineralAmount[i] / 70) * 0.65;
         matrix.compose(
@@ -890,32 +906,39 @@ export class World {
           new THREE.Quaternion().setFromAxisAngle(_upAxis, cellHash(x, z, 941) * Math.PI * 2),
           new THREE.Vector3(scale, scale, scale),
         );
-        mesh.setMatrixAt(count, matrix);
+        mesh.setMatrixAt(n, matrix);
         color.set(type === 1 ? 0x85847d : (type === 2 ? 0xa58a53 : 0x807488));
-        mesh.setColorAt(count, color);
-        count++;
-      }
+        mesh.setColorAt(n, color);
+      });
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = true;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      this.group.add(mesh);
+      meshes.push(mesh);
     }
-    mesh.count = count;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    this.mineralMesh = mesh;
+    if (!meshes.length) { // sin rocas: una malla vacía mantiene viva la geometría y el material compartidos
+      const empty = new THREE.InstancedMesh(geometry, material, 1);
+      empty.count = 0; empty.frustumCulled = false; this.group.add(empty); meshes.push(empty);
+    }
+    this.mineralMeshes = meshes;
+    this.mineralMesh = meshes[0];
+    const primary = meshes[0];
     loadEnvironmentMesh('./assets/packs/ImageToStl.com_free_pack_rocks_stylized/mesh-3.glb', 0.44).then(model => {
-      if (!model || this._disposed || this.mineralMesh !== mesh) return;
-      mesh.geometry.dispose();
+      if (!model || this._disposed || this.mineralMeshes !== meshes) return;
+      primary.geometry.dispose();
       // Rebuild a closed shell from the asset silhouette; no overlapping interior
       // surfaces or unreliable imported normals can flicker as the camera moves.
       const points = [], position = model.geometry.attributes.position;
       for (let i = 0; i < position.count; i++) points.push(new THREE.Vector3().fromBufferAttribute(position, i));
       // Solo ~28 puntos de la silueta: la envolvente convexa pasa de ~300 a ~50 triángulos por roca.
       const step = Math.max(1, Math.floor(points.length / 28));
-      mesh.geometry = new ConvexGeometry(points.filter((_, k) => k % step === 0));
-      mesh.geometry.computeBoundingSphere();
+      const shell = new ConvexGeometry(points.filter((_, k) => k % step === 0));
+      shell.computeBoundingSphere();
+      for (const m of meshes) { m.geometry = shell; m.computeBoundingSphere(); }
     });
-    this.group.add(mesh);
     this._mineralVisualDirty = false;
   }
 
@@ -1164,7 +1187,8 @@ export class World {
     }
     updateSeabed(this);
     const span = this.size + 64;
-    const seg = this.graphics.water === 0 ? 32 : Math.min(320, Math.round(span * (this.graphics.water >= 3 ? 1 : 0.6)));
+    const waterSegCap = [32, 200, 260, 320][Math.max(0, Math.min(3, this.graphics.water | 0))];
+    const seg = this.graphics.water === 0 ? 32 : Math.min(waterSegCap, Math.round(span * (this.graphics.water >= 3 ? 1 : 0.6)));
     const geo = new THREE.PlaneGeometry(span, span, seg, seg);
     geo.rotateX(-Math.PI / 2);
     // Keep the coastal grid resolution; stretch only its outermost ring beyond
@@ -2400,7 +2424,9 @@ export class World {
     this._disposeMesh(this.grassMesh);
     this._disposeMesh(this.iceMesh);
     this._disposeMesh(this.lavaMesh);
-    this._disposeMesh(this.mineralMesh);
+    if (this.mineralMeshes?.length) { for (const m of this.mineralMeshes) this.group?.remove(m); this._disposeMesh(this.mineralMeshes[0]); }
+    else this._disposeMesh(this.mineralMesh);
+    this.mineralMeshes = null;
     this._disposeMesh(this.rainMesh);
     if (this.treeMeshes) {
       for (const kind of TREE_KINDS) {

@@ -25,7 +25,7 @@ import { createInspectionPanel } from './ui-inspect.js';
 import { createSettingsPanel } from './ui-settings.js';
 import { GamepadInput } from './gamepad-input.js';
 import { initPwa } from './pwa.js';
-import { installIcons, iconSvg } from './ui-icons.js';
+import { installIcons, iconSvg, hydrateIcons } from './ui-icons.js';
 import { recommendSettings, detectDevice } from './device-profile.js';
 import { initOrientation } from './orientation.js';
 import { initMenuFx } from './menu-fx.js';
@@ -819,6 +819,7 @@ window.addEventListener('keydown', e => {
     else setSimSpeed(simSpeed === 0 ? lastRunningSpeed : 0);
   }
   if (e.code === 'KeyF' && possessing && !e.repeat) possessAttack();
+  if (e.code === 'KeyG' && possessing && !e.repeat) possessAct();
   if (e.code === 'KeyV' && humanViewOn && !e.repeat) {
     rig.setFirstPerson(!rig.firstPerson);
     syncViewModeButton();
@@ -1368,6 +1369,28 @@ function drawPopulationChart() {
   }
 }
 
+const RACE_CHART = [
+  { type: 'human', label: 'Humanos', color: '#ffc86b' }, { type: 'elf', label: 'Elfos', color: '#8be9c6' },
+  { type: 'dwarf', label: 'Enanos', color: '#9ec5ff' }, { type: 'orc', label: 'Orcos', color: '#ff9b8a' },
+];
+function drawRaceChart() {
+  const cv = document.getElementById('raceChart'); if (!cv) return;
+  const ctx = cv.getContext('2d'), w = cv.width, h = cv.height;
+  ctx.clearRect(0, 0, w, h);
+  const samples = populationSeries.slice(-100).filter(x => x.races);
+  const legend = document.getElementById('raceLegend');
+  if (legend) legend.innerHTML = RACE_CHART.map(r => `<span style="--c:${r.color}">${r.label} <b>${samples.length ? samples[samples.length - 1].races[r.type] ?? 0 : 0}</b></span>`).join('');
+  if (samples.length < 2) return;
+  const max = Math.max(4, ...samples.flatMap(x => RACE_CHART.map(r => x.races[r.type] || 0)));
+  for (const r of RACE_CHART) {
+    ctx.beginPath();
+    samples.forEach((x, i) => {
+      const px = 5 + i / (samples.length - 1) * (w - 10), py = h - 6 - ((x.races[r.type] || 0) / max) * (h - 12);
+      if (!i) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = r.color; ctx.lineWidth = 2; ctx.stroke();
+  }
+}
 const SPECIES_LABEL = { herbivore: 'Herbívoros', carnivore: 'Carnívoros', fish: 'Peces', boar: 'Jabalíes', bear: 'Osos', human: 'Humanos', orc: 'Orcos', elf: 'Elfos', dwarf: 'Enanos', zombie: 'Zombis', dragon: 'Dragones', demon: 'Demonios', skeleton: 'Esqueletos', mage: 'Magos', fairy: 'Hadas', ghost: 'Fantasmas', alien: 'Aliens' };
 const SPECIES_ICON = { herbivore: 'spawn_herb', carnivore: 'spawn_carn' };
 function renderSpeciesStats() {
@@ -1398,6 +1421,7 @@ function renderHistoryPanel() {
     `).join('');
   }
   drawPopulationChart();
+  drawRaceChart();
 }
 document.getElementById('historyFilter').addEventListener('change', renderHistoryPanel);
 
@@ -1851,6 +1875,7 @@ function togglePossessionUI(on, target) {
     banner.querySelector('.possessName').textContent = target.name || TYPE_LABEL[target.type] || target.type;
     if (pbEls.kind) pbEls.kind.textContent = TYPE_LABEL[target.type] || target.type;
     banner.classList.remove('hidden');
+    syncPossessAct(target);
     pbEls.actions?.classList.remove('hidden');
     pbEls.joy?.classList.remove('hidden');
     document.body.classList.add('possessing');
@@ -1900,6 +1925,29 @@ function possessAttack() {
   }
 }
 document.getElementById('pbAttack').addEventListener('click', possessAttack);
+const PB_ACT = { chop: ['axe', 'Talar'], graze: ['leaf', 'Pastar'] };
+function possessAct() {
+  if (!possessing) return;
+  const res = creatures.possessedAct();
+  if (!res || res.cooldown) return;
+  if (res.kind === 'chop') {
+    toast(res.ok ? (res.home ? '🪓 +3,5 de madera para tu aldea' : '🪓 Talas un árbol') : '🪓 No hay ningún árbol a tu alcance', { history: false });
+    if (res.ok) { audioSystem.tone(180, 0.08, 0.05, 'square'); rig.shake(0.1, 0.1); }
+  } else if (res.kind === 'graze') {
+    toast(res.ok ? '🌿 Pastas: el hambre baja' : '🌿 Aquí no hay hierba', { history: false });
+    if (res.ok) audioSystem.tone(520, 0.06, 0.02, 'triangle');
+  }
+}
+document.getElementById('pbAct').addEventListener('click', possessAct);
+function syncPossessAct(c) {
+  const b = document.getElementById('pbAct'); if (!b) return;
+  const kind = c && CIVILIZED_TYPES.includes(c.type) ? 'chop' : (c && (c.type === 'herbivore' || c.type === 'boar') ? 'graze' : null);
+  b.classList.toggle('hidden', !kind);
+  if (kind) {
+    b.querySelector('i').textContent = PB_ACT[kind][1]; b.setAttribute('aria-label', PB_ACT[kind][1]);
+    b.querySelector('span').setAttribute('data-icon', PB_ACT[kind][0]); hydrateIcons(b);
+  }
+}
 document.getElementById('pbJump').addEventListener('click', () => { if (possessing) creatures.triggerJump(); });
 document.getElementById('pbRun').addEventListener('click', e => {
   possessRunToggle = !possessRunToggle;
@@ -2193,9 +2241,9 @@ function updateStats(rawDt, dt) {
   if (!empiresPanel.classList.contains('hidden')) renderEmpiresPanel();
   if (dayNight.gameTime < lastPopulationSample || dayNight.gameTime - lastPopulationSample >= 9) {
     lastPopulationSample = dayNight.gameTime;
-    populationSeries.push({ day: dayNight.gameTime / DAY_LENGTH + 1, civil, wild: herbivores + carnivores, villages: settlements.settlements.length, empires: settlements.empireCount() });
+    populationSeries.push({ day: dayNight.gameTime / DAY_LENGTH + 1, civil, wild: herbivores + carnivores, villages: settlements.settlements.length, empires: settlements.empireCount(), races: Object.fromEntries(RACE_CHART.map(r => [r.type, creatures.count(r.type)])) });
     if (populationSeries.length > 120) populationSeries.shift();
-    if (!historyPanel.classList.contains('hidden')) drawPopulationChart();
+    if (!historyPanel.classList.contains('hidden')) { drawPopulationChart(); drawRaceChart(); }
   }
   refreshInspectPanel();
 }

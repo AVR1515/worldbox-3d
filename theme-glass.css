@@ -528,3 +528,6 @@ body.possessing #brushRow, body.possessing #touchControls { display: none !impor
 .brushUndo { width: 30px; height: 30px; padding: 0; border-radius: 50%; flex: none; display: grid; place-items: center; background: rgba(255,255,255,.14); border: 1px solid var(--line); color: #fff; }
 .brushUndo .ic { width: 15px; height: 15px; }
 .brushUndo:disabled { opacity: .35; pointer-events: none; }
+.raceLegend { flex-wrap: wrap; gap: 4px 12px; }
+.raceLegend span { display: inline-flex; align-items: center; gap: 5px; }
+.raceLegend span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }

@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.9.0 — 28-dic-2026 · «Razas y acciones»
+- **Gráfica de población por raza** (humanos, elfos, enanos, orcos) en «Historia del mundo», con leyenda de valores actuales; se guarda con la partida.
+- **Acciones propias al controlar una criatura** (tecla `G` o botón): los civilizados **talan** árboles (+3,5 de madera para su aldea), herbívoros y jabalíes **pastan** (bajan el hambre y recuperan algo de vida). Cazar con carnívoros y osos sacia el hambre.
+- **Rendimiento en mapas grandes:** las rocas se reparten en sectores con descarte por vista y sombra; el agua usa menos segmentos en calidad Media/Alta (200/260 en vez de 320).
+
 ## v1.8.0 — 28-dic-2026 · «Deshacer»
 - **Deshacer y rehacer el esculpido** de terreno (Elevar / Bajar): hasta 30 trazos, con `Ctrl+Z`, `Ctrl+Shift+Z` / `Ctrl+Y`, botones en la barra superior y en la franja del pincel (táctil).
 - Cada trazo guarda solo las celdas que cambió; al deshacer se recalculan ríos, bioma, clima, árboles y minerales de esas celdas.

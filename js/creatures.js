@@ -525,8 +525,38 @@ export class CreatureManager {
     const nx = best.x + dx / dist * 0.55, nz = best.z + dz / dist * 0.55;
     if (!this._isLiquidWaterWorld(nx, nz, best.type === 'fish') || best.type === 'fish') { best.x = nx; best.z = nz; }
     const kill = best.health <= 0;
-    if (kill) this.civilizationSystem?.recordKill(c, best);
+    if (kill) {
+      this.civilizationSystem?.recordKill(c, best);
+      if (c.type === 'carnivore' || c.type === 'bear') c.hunger = 0; // cazar sacia
+    }
     return { hit: true, kill, target: best, damage };
+  }
+
+  // Acción propia de la especie controlada: talar (civilizados) o pastar (herbívoros y jabalíes).
+  // Devuelve null si la especie no tiene acción, o { kind, ok, ... }.
+  possessedAct() {
+    const c = this.possessedId != null ? this.creatureById.get(this.possessedId) : null;
+    if (!c || !c.alive) return null;
+    if (this._animationTime < (c.actReadyAt || 0)) return { cooldown: true };
+    if (CIVILIZED_TYPES.includes(c.type)) {
+      c.actReadyAt = this._animationTime + 0.9;
+      c.attackAnim = 0.3;
+      const tree = this.world.findNearestTree(c.x, c.z, 2.6);
+      if (!tree) return { kind: 'chop', ok: false };
+      this.world.removeTree(tree.gx, tree.gz);
+      const settlement = this._getSettlement(c.settlementId);
+      if (settlement?.resources) settlement.resources.wood = finiteOr(settlement.resources.wood, 0) + 3.5;
+      return { kind: 'chop', ok: true, home: !!settlement };
+    }
+    if (c.type === 'herbivore' || c.type === 'boar') {
+      c.actReadyAt = this._animationTime + 1.2;
+      const h = this.world.heightAtWorld(c.x, c.z);
+      if (!(h > CONFIG.WATER_LEVEL + 0.3 && h < CONFIG.MAX_H - 4)) return { kind: 'graze', ok: false };
+      c.hunger = Math.max(0, c.hunger - 22);
+      c.health = Math.min(c.maxHealth, c.health + 4);
+      return { kind: 'graze', ok: true };
+    }
+    return null;
   }
 
   killAllInRadius(wx, wz, radius) {

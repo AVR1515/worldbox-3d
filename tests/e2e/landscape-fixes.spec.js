@@ -58,9 +58,9 @@ for (const quality of ['high', 'ultra']) test(`${quality} casts ground shadows a
     settlements.houseMeshes.forEach(mesh => { mesh.castShadow = false; });
     const noHouse = draw();
     settlements.houseMeshes.forEach(mesh => { mesh.castShadow = true; });
-    world.mineralMesh.castShadow = false;
+    world.mineralMeshes.forEach(m => { m.castShadow = false; });
     const noRock = draw();
-    world.mineralMesh.castShadow = true;
+    world.mineralMeshes.forEach(m => { m.castShadow = true; });
     // Count only projected shadows on terrain, never self-shadowing on objects.
     const { THREE } = window.landscapeFixes;
     const black = new THREE.MeshBasicMaterial({ color: 0, toneMapped: false });

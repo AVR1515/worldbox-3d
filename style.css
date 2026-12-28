@@ -187,7 +187,7 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--text-dim); width: 22px; height: 22px; border-radius: 6px; font-size: 12px;
 }
 .sidePanel .closeBtn:hover { background: rgba(255,255,255,0.14); color: var(--text); }
-#populationChart {
+#populationChart, #societyChart, #raceChart {
   display: block; width: 100%; height: 120px; border-radius: 9px;
   background: rgba(2,5,11,0.48); border: 1px solid var(--panel-border);
 }
