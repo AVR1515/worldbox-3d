@@ -559,3 +559,44 @@ body.handTool #brushRow { display: none !important; }
 #reportText.hidden { display: none; }
 #gameMenuBtn.hasErrors { position: relative; }
 #gameMenuBtn.hasErrors::after { content: ""; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #ff7a66; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
+
+/* =====================================================================
+   Paneles para pantalla ancha: hojas horizontales con columnas, sin scroll si todo cabe
+   ===================================================================== */
+.sidePanel:not(#settingsPanel), #empiresPanel {
+  width: min(1240px, calc(100vw - 56px)) !important; max-width: none !important;
+  max-height: calc(100dvh - 32px - var(--sat) - var(--sab)) !important;
+  padding: 22px 30px 24px !important; border-radius: 26px !important;
+}
+#lawsPanel, #layersPanel { width: min(1020px, calc(100vw - 56px)) !important; }
+#saveManagerPanel { width: min(1060px, calc(100vw - 56px)) !important; }
+#lawsList, #layersList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 10px 14px; align-items: stretch; }
+#lawsList > *, #layersList > * { margin: 0 !important; }
+#saveSlots { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+#empiresList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 12px; align-items: start; }
+
+.panelCols { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 28px; align-items: start; min-height: 0; }
+.panelCol { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#historyPanel, #diagnosticsPanel { height: min(780px, calc(100dvh - 32px - var(--sat) - var(--sab))); display: flex; flex-direction: column; overflow: hidden !important; }
+#historyPanel .panelCols, #diagnosticsPanel .panelCols { flex: 1; min-height: 0; align-items: stretch; }
+#historyPanel .panelCol, #diagnosticsPanel .panelCol { overflow-y: auto; padding-right: 6px; }
+#historyList { flex: 1; max-height: none !important; min-height: 160px; }
+#historyFilter { margin-bottom: 10px; }
+.speciesStats { grid-template-columns: 1fr 1fr; gap: 6px 22px; max-height: none !important; overflow: visible !important; }
+.chartGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+.chartBox { min-width: 0; }
+.chartBox.chartWide { grid-column: 1 / -1; }
+.chartBox canvas { width: 100%; height: auto !important; aspect-ratio: 320 / 110; }
+.diagCols { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+#diagnosticsSummary { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)) !important; gap: 8px !important; }
+#diagnosticsSummary .diagnosticMetric { padding: 8px 11px; min-height: 0; }
+.diagnosticsSectionTitle { margin-top: 0; }
+
+/* Teléfono apaisado: menos relleno y todo el ancho */
+@media (max-height: 520px) {
+  .sidePanel:not(#settingsPanel), #empiresPanel { width: calc(100vw - 24px) !important; padding: 12px 18px 14px !important; border-radius: 20px !important; max-height: calc(100dvh - 16px) !important; }
+  #historyPanel, #diagnosticsPanel { height: calc(100dvh - 16px); }
+  .panelCols { gap: 18px; }
+  .speciesStats { grid-template-columns: 1fr 1fr 1fr; }
+  #lawsList, #layersList, #empiresList { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+}

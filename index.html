@@ -234,16 +234,24 @@
   <div id="historyPanel" class="sidePanel hidden">
     <button class="closeBtn" aria-label="Cerrar ventana" id="closeHistoryBtn" data-icon="close"></button>
     <div class="panelTitle"><i data-icon="scroll"></i> Historia del mundo</div>
+    <div class="panelCols">
+    <div class="panelCol">
     <div id="speciesStats" class="speciesStats" aria-label="Población por especie"></div>
-    <canvas id="populationChart" width="320" height="120" aria-label="Gráfica de población"></canvas>
-    <div class="chartLegend"><span class="civilLine">Civilización</span><span class="wildLine">Fauna</span></div>
-    <canvas id="societyChart" width="320" height="90" aria-label="Gráfica de aldeas e imperios"></canvas>
-    <div class="chartLegend"><span class="civilLine">Aldeas</span><span class="wildLine">Imperios</span></div>
-    <canvas id="raceChart" width="320" height="100" aria-label="Población por raza"></canvas>
-    <div id="raceLegend" class="chartLegend raceLegend"></div>
+    <div class="chartGrid">
+    <div class="chartBox"><canvas id="populationChart" width="320" height="120" aria-label="Gráfica de población"></canvas>
+    <div class="chartLegend"><span class="civilLine">Civilización</span><span class="wildLine">Fauna</span></div></div>
+    <div class="chartBox"><canvas id="societyChart" width="320" height="90" aria-label="Gráfica de aldeas e imperios"></canvas>
+    <div class="chartLegend"><span class="civilLine">Aldeas</span><span class="wildLine">Imperios</span></div></div>
+    <div class="chartBox chartWide"><canvas id="raceChart" width="320" height="100" aria-label="Población por raza"></canvas>
+    <div id="raceLegend" class="chartLegend raceLegend"></div></div>
+    </div>
+    </div>
+    <div class="panelCol panelColList">
     <select id="historyFilter" aria-label="Filtrar historial"><option value="all">Todos los acontecimientos</option><option value="war">Guerras y política</option><option value="nature">Naturaleza y desastres</option><option value="society">Sociedad y progreso</option></select>
     <div id="historyList"></div>
     <button id="clearHistoryBtn" class="panelActionBtn">Limpiar historial</button>
+    </div>
+    </div>
   </div>
 
   <div id="saveManagerPanel" class="sidePanel hidden">
@@ -287,12 +295,18 @@
   <div id="diagnosticsPanel" class="sidePanel hidden" aria-live="polite">
     <button class="closeBtn" aria-label="Cerrar ventana" id="closeDiagnosticsBtn" data-icon="close"></button>
     <div class="panelTitle"><i data-icon="chart"></i> Diagnóstico</div>
+    <div class="panelCols diagCols">
+    <div class="panelCol">
     <div id="diagnosticsSummary" class="diagnosticsGrid"></div>
+    </div>
+    <div class="panelCol panelColList">
     <div class="diagnosticsSectionTitle">Errores recientes</div>
     <div id="diagnosticsErrors" class="diagnosticsErrors"></div>
     <div class="diagnosticsActions"><button id="copyReportBtn" class="panelActionBtn">Copiar informe</button><button id="clearErrorsBtn" class="panelActionBtn">Limpiar</button></div>
     <textarea id="reportText" class="hidden" readonly rows="6" aria-label="Informe"></textarea>
     <p class="diagnosticsHint">También puedes abrir o cerrar este panel con F3.</p>
+    </div>
+    </div>
   </div>
 
   <div id="speedBar">

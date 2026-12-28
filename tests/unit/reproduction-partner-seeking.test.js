@@ -34,7 +34,7 @@ function setup() {
   let cx = null, cz = null;
   outer: for (let z = 10; z < world.size - 10; z++) {
     for (let x = 10; x < world.size - 10; x++) {
-      if (!world.isWater(x, z) && world.isFlatEnough(x, z, 1.6)) { [cx, cz] = world.gridToWorld(x, z); break outer; }
+      if (!world.isWater(x, z) && x + 15 < world.size - 4 && !world.isWater(x + 15, z) && world.isFlatEnough(x, z, 1.6)) { [cx, cz] = world.gridToWorld(x, z); break outer; }
     }
   }
   return { world, creatures, settlements, civilization, cx, cz };

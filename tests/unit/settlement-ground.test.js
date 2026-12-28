@@ -35,6 +35,10 @@ function setup() {
       // founding-ground checks below — a corner-of-the-map or coastline hit would fail those for
       // reasons unrelated to this test.
       if (h <= 6.5 || h >= 12.5 || x < 8 || x > world.size - 8 || z < 8 || z > world.size - 8) continue;
+      // Sin agua (mar, río o lago) en el radio de fundación: aplanar respeta el agua a propósito.
+      let wet = false;
+      for (let ez = -5; ez <= 5 && !wet; ez++) for (let ex = -5; ex <= 5 && !wet; ex++) if (Math.hypot(ex, ez) <= 5) if (world.isWater(x + ex, z + ez)) wet = true;
+      if (wet) continue;
       const [wx, wz] = world.gridToWorld(x, z);
       land = { x, z, wx, wz };
     }

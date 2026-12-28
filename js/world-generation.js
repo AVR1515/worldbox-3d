@@ -1,4 +1,5 @@
 import { SimplexNoise } from './noise.js';
+import { erodeTerrain } from './hydrology.js';
 
 const HUMIDITY_BIAS = { arido: -0.26, normal: 0, exuberante: 0.26 };
 const CLIMATE_MOISTURE_BIAS = { templado: 0, arido: -0.2, artico: 0.05, tropical: 0.25 };
@@ -134,6 +135,7 @@ export function generateBaseTerrain({
   const moistNoise = new SimplexNoise(seed + 91.7);
   const islandNoise = new SimplexNoise(seed + 251.3);
   const ridgeNoise = new SimplexNoise(seed + 517.9);
+  const rangeNoise = new SimplexNoise(seed + 733.1);
   let rngState = seedState(seed);
   const random = () => {
     let state = rngState >>> 0;
@@ -167,7 +169,9 @@ export function generateBaseTerrain({
         falloff = 1 - smoothstep(Math.abs(distance - 0.36) / 0.24);
       } else {
         elevation = elevNoise.fbm(wx * 3, wz * 3, 5, 2.05, 0.5);
-        falloff = 1 - smoothstep(distance / 0.72);
+        // Radio de costa modulado por ruido de baja frecuencia: bahías, penínsulas y cabos en vez de un óvalo.
+        const coastRadius = (size <= 64 ? 0.72 : 0.5) + islandNoise.fbm(wx * 2.1 + 9, wz * 2.1 - 4, 3, 2, 0.5) * 0.11;
+        falloff = 1 - smoothstep(distance / coastRadius);
       }
 
       let normalized = islands ? elevation / maxHeight
@@ -180,6 +184,22 @@ export function generateBaseTerrain({
         const ridge = 1 - Math.abs(ridgeNoise.fbm(wx * 6.5, wz * 6.5, 4, 2.1, 0.5));
         const ridgeMask = smoothstep((normalized - 0.5) / 0.5);
         normalized = Math.min(1, normalized + ridge * ridgeMask * 0.22);
+      }
+      // Cordilleras: crestas de ruido «ridged» multifractal dispuestas en cadenas sobre tierra firme.
+      // Dan picos y collados con aristas reales; luego la erosión talla valles entre ellas.
+      if (!islands && mountainLevel > 0 && normalized > 0.34) {
+        const amp = [0, 0.34, 0.56][mountainLevel] ?? 0.34;
+        const onLand = smoothstep((normalized - 0.34) / 0.22);
+        const chain = smoothstep((rangeNoise.fbm(wx * 1.7 + 5, wz * 1.7 - 9, 3, 2, 0.5) + 0.12) / 0.62);
+        let ridged = 0, weight = 1, frequency = 4.2, gain = 0.55;
+        for (let octave = 0; octave < 5; octave++) {
+          let n = 1 - Math.abs(rangeNoise.noise2D(wx * frequency + octave * 17.3, wz * frequency - octave * 9.1));
+          n *= n; n *= weight;
+          weight = Math.max(0, Math.min(1, n * 1.6));
+          ridged += n * gain;
+          frequency *= 2.05; gain *= 0.5;
+        }
+        normalized = Math.min(1, normalized + ridged * chain * onLand * amp);
       }
       const edgeDistance = Math.min(vx, size - vx, vz, size - vz);
       const edgeMask = smoothstep(Math.min(1, edgeDistance / 9));
@@ -229,5 +249,8 @@ export function generateBaseTerrain({
       jitter[index] = 0.94 + random() * 0.12;
     }
   }
+  // Erosión hidráulica: valles en V, laderas suavizadas y crestas naturales. El archipiélago conserva
+  // su reparto de tierra (fijado por tests y por el diseño de sus canales).
+  if (!islands && mountainLevel > 0) erodeTerrain(height, size, { seed, waterLevel, maxHeight, strength: mountainLevel === 2 ? 1.25 : 1 });
   return { height, moisture, jitter, rngState: rngState >>> 0 };
 }

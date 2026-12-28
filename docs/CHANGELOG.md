@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.14.0
+
+- **Terreno más realista:** erosión hidráulica (valles en V, laderas suavizadas), cordilleras con crestas y collados, costas con bahías y penínsulas.
+- **Ríos nuevos:** red real de cuencas con afluentes que desembocan en el mar, cauces excavados con orillas, lagos de cuenca y llanuras aluviales. Agua con color según profundidad, corriente animada con espuma y orillas de suelo húmedo.
+- **Árboles:** tres variedades nuevas (palmera, ciprés, roble de copa ancha) repartidas por clima, altitud y cercanía al agua. Las partidas guardadas siguen funcionando.
+- **Paneles apaisados:** Historia, Diagnóstico, Leyes, Capas, Imperios y Partidas usan todo el ancho en columnas, sin scroll cuando caben.
+
 ## v1.13.0 — 28-dic-2026 · «Estabilidad de la GPU»
 Nacido de un informe real desde un iPad: el diagnóstico mostró que Safari **perdía el contexto WebGL** (el parpadeo negro) con ~1,9 M de triángulos y 8.000 árboles.
 - **Recuperación automática:** si la GPU descarta el contexto, el juego se recupera solo y entra en «modo seguro»: baja la resolución interna (×0,8) y reduce a la mitad el mapa de sombras, con un aviso.

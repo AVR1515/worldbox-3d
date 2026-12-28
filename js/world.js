@@ -10,6 +10,7 @@ import { loadEnvironmentMesh, addVegetationWind } from './environment-assets.js'
 import { TreeRenderer } from './tree-renderer.js';
 import { generateBaseTerrain, regionalClimate, regionalClimateSample } from './world-generation.js';
 import { traceRiver, RIVER_DEPTH, MAX_RIVER_CUT } from './river-routing.js';
+import { computeRivers } from './hydrology.js';
 import { riverVertex, riverSurfaceAt } from './river-surface.js';
 import { bridgeHeightAt } from './river-bridges.js';
 import { SimplifyModifier } from '../node_modules/three/examples/jsm/modifiers/SimplifyModifier.js';
@@ -51,7 +52,8 @@ const BIOME_TINTS = Object.freeze({
   tundra: 0xaebcab, alpine: 0x8d9398, volcanic: 0x3b302e,
 });
 
-const TREE_KINDS = ['round', 'pine', 'dry', 'autumn', 'birch'];
+// El orden es parte del formato de guardado (treeKind guarda el índice): solo se añade al final.
+const TREE_KINDS = ['round', 'pine', 'dry', 'autumn', 'birch', 'palm', 'cypress', 'oak'];
 const TREE_KIND_CAP = 2600;
 const TREE_DENSITY_BY_BIOME = { autumn: 0.35, meadow: 0.09, jungle: 0.52, forest: 0.42, swamp: 0.24, grassland: 0.17, savanna: 0.08, tundra: 0.07, desert: 0.015 };
 const GRASS_BIOMES = new Set(['grassland', 'forest', 'jungle', 'savanna', 'autumn', 'meadow']);
@@ -200,6 +202,8 @@ function applyTerrainDetailShader(material) {
 }
 
 const _grassDir = new THREE.Vector3(), _grassViewProj = new THREE.Matrix4(), _grassInv = new THREE.Matrix4(), _grassFrustum = new THREE.Frustum();
+
+const _bankBed = new THREE.Color(), _bankMud = new THREE.Color(), _bankSand = new THREE.Color();
 
 export class World {
   constructor(scene, opts = {}) {
@@ -462,7 +466,7 @@ export class World {
     this.moisture = generated.moisture instanceof Float32Array ? generated.moisture : new Float32Array(generated.moisture);
     this.jitter = generated.jitter instanceof Float32Array ? generated.jitter : new Float32Array(generated.jitter);
     this._seedRngState = Number(generated.rngState) >>> 0 || seedState(this.seed);
-    if (this.mapType !== 'ring') this.carveRivers(Math.max(2, Math.round(this.size / 75)));
+    this.carveHydrology();
     this.rebuildEcology();
     this.generateMinerals();
     this.buildTerrainMesh();
@@ -638,6 +642,18 @@ export class World {
     return changed;
   }
 
+  // Red de ríos real: cuencas, afluentes y lagos de cuenca (ver js/hydrology.js).
+  carveHydrology() {
+    const out = computeRivers({
+      height: this.height, moisture: this.moisture, size: this.size,
+      waterLevel: CONFIG.WATER_LEVEL, seed: this.seed,
+      density: this.humidity === 'arido' ? 0.55 : this.humidity === 'exuberante' ? 1.5 : 1,
+    });
+    this.riverMask.set(out.riverMask);
+    this.riverHeight.set(out.riverHeight);
+    this.hydrology = { rivers: out.count, threshold: out.threshold };
+  }
+
   carveRivers(count) {
     for (let r = 0; r < count; r++) {
       let best = null, bestH = -1;
@@ -667,12 +683,35 @@ export class World {
     }
     const positions = [];
     const colors = [];
+    const flows = [];
     const indices = [];
     const vertices = new Map();
+    // Dirección y velocidad de la corriente: sentido en el que baja la superficie del agua entre
+    // las celdas de río vecinas. Se deriva del propio mapa (no se guarda), así que sirve en partidas viejas.
+    const flowAt = (x, z) => {
+      const i = this.idx(x, z);
+      if (!this.riverMask[i]) return [0, 0];
+      let fx = 0, fz = 0;
+      const h0 = this.riverHeight[i];
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+        if ((!dx && !dz) || !this.inBounds(x + dx, z + dz)) continue;
+        const j = this.idx(x + dx, z + dz);
+        if (!this.riverMask[j]) continue;
+        const drop = h0 - this.riverHeight[j];
+        const l = Math.hypot(dx, dz);
+        fx += drop * dx / (l * l); fz += drop * dz / (l * l);
+      }
+      const m = Math.hypot(fx, fz);
+      if (m < 1e-4) return [0, 0];
+      const speed = Math.min(1, 0.25 + m * 3.2);
+      return [fx / m * speed, fz / m * speed];
+    };
     const vertex = (x, z) => {
       const i = this.idx(x, z);
       if (vertices.has(i)) return vertices.get(i);
       const v = riverVertex(this, x, z);
+      const f = flowAt(x, z);
+      v[4] = f[0]; v[5] = f[1];
       vertices.set(i, v);
       return v;
     };
@@ -683,7 +722,7 @@ export class World {
         if (a[3] >= 0) clipped.push(a);
         if ((a[3] >= 0) !== (b[3] >= 0)) {
           const t = a[3] / (a[3] - b[3]);
-          clipped.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), 0]);
+          clipped.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), 0, lerp(a[4], b[4], t), lerp(a[5], b[5], t)]);
         }
       }
       if (clipped.length < 3) return;
@@ -693,9 +732,10 @@ export class World {
         // Same hue range as the ocean material (ocean-material.js: deep 0x247b9d, shallow
         // 0.09/0.39/0.36) so a river reads as a continuation of the sea instead of a paler,
         // unrelated blue where it reaches the coastline.
-        const depthT = Math.min(1, v[3] / RIVER_DEPTH);
-        colors.push(lerp(0.09, 0.14, depthT), lerp(0.37, 0.48, depthT), lerp(0.38, 0.62, depthT),
-          lerp(0.55, 0.88, depthT));
+        // Poco profundo: agua clara verdosa sobre cantos y arena; hondo: verde azulado oscuro.
+        const depthT = Math.min(1, v[3] / 0.85), deep = depthT * depthT * (3 - 2 * depthT);
+        colors.push(lerp(0.30, 0.06, deep), lerp(0.47, 0.27, deep), lerp(0.42, 0.34, deep), lerp(0.42, 0.94, Math.sqrt(depthT)));
+        flows.push(v[4], v[5]);
       }
       for (let k = 1; k < clipped.length - 1; k++) indices.push(base, base + k, base + k + 1);
     };
@@ -713,6 +753,7 @@ export class World {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(colors), 4));
+    geo.setAttribute('aFlow', new THREE.BufferAttribute(new Float32Array(flows), 2));
     geo.setIndex(indices);
     geo.computeVertexNormals();
     // Lit (MeshLambertMaterial, not the old unlit MeshBasicMaterial) so rivers pick up the same
@@ -738,18 +779,26 @@ export class World {
       mat.onBeforeCompile = shader => {
         shader.uniforms.uTime = uTime;
         shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vRiverPosition;')
+          .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vRiverPosition; varying vec2 vFlow; attribute vec2 aFlow;')
           .replace('#include <begin_vertex>', `#include <begin_vertex>
-          vRiverPosition = position;`);
-        // Animate the shading, not the shoreline vertices: the banks remain attached.
+          vRiverPosition = position; vFlow = aFlow;`);
+        // La superficie fluye: vetas y espuma que avanzan según la corriente local; los remansos casi no se mueven.
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vRiverPosition;')
+          .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vRiverPosition; varying vec2 vFlow;')
           .replace('#include <color_fragment>', `#include <color_fragment>
-            float ripple = sin(vRiverPosition.x * 12.0 + vRiverPosition.z * 8.0 - uTime * 2.2);
-            float fineRipple = sin(vRiverPosition.z * 25.0 - vRiverPosition.x * 5.0 + uTime * 1.3);
-            diffuseColor.rgb *= 0.96 + ripple * 0.045 + fineRipple * 0.02;
-            float shore = 1.0 - smoothstep(0.55, 0.7, diffuseColor.a);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.53, 0.68, 0.60), shore * (0.12 + 0.06 * ripple));`);
+            float spd = length(vFlow);
+            vec2 dir = spd > 0.001 ? vFlow / spd : vec2(0.0, 1.0);
+            vec2 side = vec2(-dir.y, dir.x);
+            float along = dot(vRiverPosition.xz, dir), across = dot(vRiverPosition.xz, side);
+            float t = uTime * (0.6 + spd * 2.4);
+            float streak = sin(along * 3.4 - t * 3.0 + sin(across * 4.0 + along * 1.3) * 1.8);
+            float streak2 = sin(along * 6.5 - t * 3.6 + across * 3.2);
+            float lines = smoothstep(0.55, 1.0, streak * 0.6 + streak2 * 0.4);
+            diffuseColor.rgb *= 0.95 + streak * 0.035;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.90, 0.88), lines * (0.10 + spd * 0.30));
+            float shore = 1.0 - smoothstep(0.5, 0.78, diffuseColor.a);
+            float foam = shore * (0.35 + 0.35 * streak2) + smoothstep(0.7, 1.0, spd) * lines * 0.5;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.93, 0.90), clamp(foam, 0.0, 0.7));`);
       };
       this._riverMaterial = mat;
     }
@@ -996,6 +1045,22 @@ export class World {
     if (h > CONFIG.WATER_LEVEL + 1 && biomeId !== 'ocean' && !this.lava[i]) {
       c.lerp(_patchWarm.set(0xa89a52), Math.max(0, patch - .5) * .5);
       c.lerp(_patchDark.set(0x2f4a28), Math.max(0, .42 - patch) * .6);
+    }
+    // Cauce y orillas: lecho de grava y limo bajo el agua, suelo húmedo y oscuro en las márgenes.
+    if (this.riverMask[i]) {
+      c.lerp(_bankBed.set(0x7b7560), .75);
+    } else if (h > CONFIG.WATER_LEVEL + .3 && !this.lava[i]) {
+      let near = 9;
+      for (let dz = -3; dz <= 3 && near > 1; dz++) for (let dx = -3; dx <= 3; dx++) {
+        const x = px + dx, z = pz + dz;
+        if (x < 0 || z < 0 || x > this.size || z > this.size) continue;
+        if (this.riverMask[z * this.verts + x]) { const d = Math.hypot(dx, dz); if (d < near) near = d; }
+      }
+      if (near < 4) {
+        const t = 1 - near / 4;
+        c.lerp(_bankMud.set(0x4d4636), t * t * .6);
+        c.lerp(_bankSand.set(0xb5a77c), Math.max(0, 1 - near / 1.6) * .25);
+      }
     }
     c.multiplyScalar(this.jitter[i]);
     return c;
@@ -1302,11 +1367,21 @@ export class World {
 
   _decideTreeKind(i) {
     const biome = BIOME_IDS[this.biome[i]] || 'grassland';
+    const vx = i % this.verts, vz = Math.floor(i / this.verts);
+    const roll = cellHash(vx, vz, 77);
+    const warm = this.temperature[i];
+    const hAbove = this.height[i] - CONFIG.WATER_LEVEL;
+    // Palmeras en playas cálidas, oasis y selvas húmedas.
+    if (warm > 19 && !this.swampy[i] && ((hAbove < 2.6 && roll < .8) || (biome === 'jungle' && roll < .3) || (biome === 'desert' && this.moisture[i] > .16 && roll < .55))) return 5;
     if (this.swampy[i] || biome === 'swamp' || biome === 'desert' || biome === 'savanna') return 2;
     if (biome === 'tundra' || biome === 'alpine') return 1;
-    if (biome === 'forest' && this.temperature[i] < 17 && cellHash(i % this.verts, Math.floor(i / this.verts), 31) < .65) return 1;
-    if (biome === 'autumn') return 3;
-    if (biome === 'meadow' || (biome === 'forest' && cellHash(i % this.verts, Math.floor(i / this.verts), 51) > .7)) return 4;
+    if (biome === 'forest' && this.temperature[i] < 17 && cellHash(vx, vz, 31) < .65) return 1;
+    if (biome === 'autumn') return roll > .86 ? 7 : 3;
+    // Cipreses/álamos: siluetas altas y estrechas junto a prados y orillas de agua.
+    if ((biome === 'meadow' || biome === 'grassland') && roll > .9) return 6;
+    if (biome === 'meadow' || (biome === 'forest' && cellHash(vx, vz, 51) > .7)) return 4;
+    // Robles de copa ancha en bosques y praderas húmedas templadas.
+    if ((biome === 'forest' || biome === 'grassland') && warm > 8 && warm < 24 && roll > .5 && roll < .66) return 7;
     const m = this.moisture[i];
     const hEff = this.height[i] + this._climateHeightBias;
     if (m < 0.24) return 2;

@@ -98,12 +98,14 @@ function coniferTier(baseY, height, R, sides, rows, seed, tip, base, twist) {
 export function createTreeGeometry(kind, level = 0) {
   const parts = [];
   const pine = kind === 'pine', dry = kind === 'dry', birch = kind === 'birch', autumn = kind === 'autumn';
+  const palm = kind === 'palm', cypress = kind === 'cypress', oak = kind === 'oak';
   const radial = level === 0 ? 6 : level === 1 ? 5 : 4;
   const barkColor = (x, y) => {
     if (birch) { // corteza clara con marcas oscuras horizontales
       const band = _hash(Math.floor(y * 7) + 3) > .62 ? .45 : 1;
       return _mix(0x3d3a33, 0xe4dfcf, band * (.8 + y * .06));
     }
+    if (palm) return _mix(0x7a6850, 0xa8957a, (Math.sin(y * 9) * .5 + .5) * .5 + y * .1); // anillos de la corteza
     return _mix(pine ? 0x4a3828 : dry ? 0x6d5a48 : 0x4f3a2b, pine ? 0x6b5038 : 0x7d6246, y / 3.2);
   };
 
@@ -118,14 +120,36 @@ export function createTreeGeometry(kind, level = 0) {
       const tipCol = i % 2 ? 0x5f8a58 : 0x4f7d4d, baseCol = i % 2 ? 0x1f4a33 : 0x2a5a3a;
       parts.push(coniferTier(baseY, h, R, sides, rows, 17 + i * 5, tipCol, baseCol, i * 1.1));
     }
+  } else if (palm) {
+    // Palmera: tronco esbelto y curvado y una corona de frondas colgantes (playas y trópicos).
+    const bend = x => x * x * .035;
+    let prev = [0, 0, 0];
+    const segs = level === 0 ? 5 : 3;
+    for (let k = 1; k <= segs; k++) {
+      const y = 3.6 * k / segs, cur = [bend(y), y, bend(y) * .3];
+      parts.push(limb(prev, cur, .17 - k * .018, .15 - k * .018, level === 0 ? 6 : 4, barkColor));
+      prev = cur;
+    }
+    const top = prev, fronds = level === 0 ? 8 : level === 1 ? 6 : 4;
+    for (let f = 0; f < fronds; f++) {
+      const a = f / fronds * Math.PI * 2 + .3, dx = Math.cos(a), dz = Math.sin(a);
+      const mid = [top[0] + dx * .75, top[1] + .42, top[2] + dz * .75], tip = [top[0] + dx * 1.55, top[1] - .38, top[2] + dz * 1.55];
+      if (level === 0) parts.push(limb(top, mid, .05, .03, 3, () => _mix(0x5f7a35, 0x6f8c3a, .5)));
+      parts.push(leafBlob(mid[0] * .55 + tip[0] * .45, mid[1] * .5 + tip[1] * .5, mid[2] * .55 + tip[2] * .45, Math.abs(dx) * .5 + .26, .09, Math.abs(dz) * .5 + .26, 0, 41 + f * 7, 0x2f6a2c, 0x9cc455, .04));
+    }
+    parts.push(leafBlob(top[0], top[1] + .08, top[2], .26, .22, .26, 0, 77, 0x4a3b22, 0x7d5d36));
   } else {
-    const palette = autumn ? [0x8b3417, 0xe2993a] : birch ? [0x3f6c2e, 0xb9d06a] : dry ? [0x5f7034, 0xb4b266] : [0x1c4524, 0x8cb356];
-    const trunkTop = dry ? 2.7 : 2.9;
-    parts.push(limb([0, 0, 0], [.06, trunkTop, 0], birch ? .1 : .21, birch ? .05 : .09, radial, barkColor));
+    const palette = autumn ? [0x8b3417, 0xe2993a] : cypress ? [0x14391f, 0x5f8a45] : oak ? [0x25521f, 0xa0c25a] : birch ? [0x3f6c2e, 0xb9d06a] : dry ? [0x5f7034, 0xb4b266] : [0x1c4524, 0x8cb356];
+    const trunkTop = dry ? 2.7 : cypress ? 2.2 : 2.9;
+    parts.push(limb([0, 0, 0], [.06, trunkTop, 0], birch ? .1 : cypress ? .12 : oak ? .3 : .21, birch ? .05 : cypress ? .06 : oak ? .13 : .09, radial, barkColor));
     if (level === 0) parts.push(limb([0, -.05, 0], [0, .3, 0], birch ? .24 : .34, birch ? .15 : .21, 7, (x, y) => _mix(0x3d2c20, 0x4f3a2b, y + .1)));
     let blobs;
     if (dry) {
       blobs = [[0, 3.05, 0, 1.45, .34, 1.4], [.7, 2.8, .3, 1.0, .28, .95], [-.7, 2.85, -.25, 1.0, .28, 1.0], [.1, 2.7, -.8, .9, .26, .85]];
+    } else if (cypress) {
+      blobs = [[0, 3.1, 0, .46, 1.35, .46], [.1, 2.0, .05, .52, .95, .5], [-.08, 4.3, 0, .3, .8, .3], [0, 1.3, .1, .5, .6, .5]];
+    } else if (oak) {
+      blobs = [[0, 3.15, 0, 1.45, .95, 1.4], [1.05, 2.7, .25, .95, .7, .9], [-1.0, 2.75, -.3, .98, .72, .95], [.3, 2.65, -1.05, .9, .68, .85], [-.35, 2.7, 1.0, .9, .68, .85], [.7, 3.65, .7, .7, .55, .7], [-.7, 3.7, -.5, .72, .55, .7]];
     } else if (birch) {
       blobs = [[0, 3.3, 0, .62, .95, .62], [.42, 2.7, .12, .5, .75, .5], [-.4, 2.9, -.14, .5, .78, .5], [.05, 2.45, .42, .46, .62, .46], [-.1, 3.8, -.05, .4, .55, .4]];
     } else {
