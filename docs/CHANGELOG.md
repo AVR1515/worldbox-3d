@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.18.1
+
+- **Rendimiento en mapas grandes:** el terreno lejano se dibuja a media resolución, con los bordes de cada bloque a resolución completa para que no haya grietas. En el mapa de 720 el terreno baja de 1,04 M a 0,28 M de triángulos (el total de la escena de ~2,1 M a ~1,3 M). Solo se activa en mapas de 300 o más.
+- Menos palmeras en las playas.
+
 ## v1.18.0
 
 - **Tormentas:** al llover el cielo se vuelve gris, la niebla se acerca, la luz baja y caen relámpagos ocasionales. La lluvia ahora son trazos que siguen a la cámara (antes eran puntos sueltos por todo el mapa).

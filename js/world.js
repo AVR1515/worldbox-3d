@@ -1090,10 +1090,55 @@ export class World {
 
   // El terreno se dibuja en bloques que comparten los mismos buffers (posición, color, normal) pero
   // tienen su propio índice y volumen: la cámara y la luz solo dibujan los bloques que ven.
+  // Índice de baja resolución (una de cada dos filas/columnas) con los bordes del bloque a resolución
+  // completa, de modo que no queden grietas con los bloques vecinos (T-junctions).
+  _coarseTerrainIndex(cx, cz, x1, z1) {
+    const V = this.verts, out = [];
+    const id = (x, z) => z * V + x;
+    for (let z = cz; z < z1; z += 2) {
+      for (let x = cx; x < x1; x += 2) {
+        const bottom = z === cz, top = z + 2 === z1, left = x === cx, right = x + 2 === x1;
+        if (!bottom && !top && !left && !right) {
+          const a = id(x, z), b = id(x + 2, z), c = id(x, z + 2), d = id(x + 2, z + 2);
+          out.push(a, c, b, b, c, d);
+          continue;
+        }
+        const ring = [];
+        ring.push(id(x, z)); if (bottom) ring.push(id(x + 1, z));
+        ring.push(id(x + 2, z)); if (right) ring.push(id(x + 2, z + 1));
+        ring.push(id(x + 2, z + 2)); if (top) ring.push(id(x + 1, z + 2));
+        ring.push(id(x, z + 2)); if (left) ring.push(id(x, z + 1));
+        const apexId = id(x + (left ? 2 : 0), z + (bottom ? 2 : 0));
+        const a = ring.indexOf(apexId), n = ring.length;
+        for (let i = 1; i < n - 1; i++) {
+          const p0 = ring[a], p1 = ring[(a + i) % n], p2 = ring[(a + i + 1) % n];
+          out.push(p0, p2, p1); // mismo sentido de giro que el índice completo
+        }
+      }
+    }
+    return new Uint32Array(out);
+  }
+
+  // Elige por bloque la resolución según la distancia a la cámara (con histéresis para evitar parpadeo).
+  updateTerrainLod(camera) {
+    if (!camera || !this._terrainChunks?.length) return;
+    const cp = camera.position;
+    for (const chunk of this._terrainChunks) {
+      const lod = chunk.userData.lod;
+      if (!lod?.coarse) continue;
+      const d = Math.hypot(cp.x - lod.cx, cp.z - lod.cz) + Math.max(0, cp.y - 20) * 0.5;
+      const want = lod.using ? d > 95 : d > 125;
+      if (want === !!lod.using) continue;
+      lod.using = want ? 1 : 0;
+      chunk.geometry.setIndex(want ? lod.coarse : lod.full);
+    }
+  }
+
   _buildTerrainChunks(geo, material) {
     this._disposeTerrainChunks();
     const size = this.size, V = this.verts;
-    const chunkCells = Math.max(24, Math.ceil(size / 12));
+    const chunkCells = Math.max(24, Math.ceil(size / 12 / 4) * 4);
+    const lodEnabled = size >= 300;
     const top = CONFIG.MAX_H + 4;
     for (let cz = 0; cz < size; cz += chunkCells) {
       for (let cx = 0; cx < size; cx += chunkCells) {
@@ -1111,12 +1156,14 @@ export class World {
         chunkGeo.setAttribute('color', geo.attributes.color);
         chunkGeo.setAttribute('normal', geo.attributes.normal);
         chunkGeo.setIndex(new THREE.BufferAttribute(indices, 1));
+        const coarse = lodEnabled && (x1 - cx) % 2 === 0 && (z1 - cz) % 2 === 0 && x1 - cx >= 8 && z1 - cz >= 8 ? this._coarseTerrainIndex(cx, cz, x1, z1) : null;
         const [minX, minZ] = this.gridToWorld(cx, cz), [maxX, maxZ] = this.gridToWorld(x1, z1);
         chunkGeo.boundingBox = new THREE.Box3(new THREE.Vector3(minX, -2, minZ), new THREE.Vector3(maxX, top, maxZ));
         chunkGeo.boundingSphere = chunkGeo.boundingBox.getBoundingSphere(new THREE.Sphere());
         const chunk = new THREE.Mesh(chunkGeo, material);
         chunk.castShadow = true; chunk.receiveShadow = true;
         chunk.matrixAutoUpdate = false; chunk.name = 'Terrain chunk';
+        chunk.userData.lod = { full: chunkGeo.index, coarse: coarse && new THREE.BufferAttribute(coarse, 1), cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2, using: 0 };
         this._terrainChunks.push(chunk);
         this.group.add(chunk);
       }
@@ -1389,7 +1436,7 @@ export class World {
     const warm = this.temperature[i];
     const hAbove = this.height[i] - CONFIG.WATER_LEVEL;
     // Palmeras en playas cálidas, oasis y selvas húmedas.
-    if (warm > 19 && !this.swampy[i] && ((hAbove < 2.6 && roll < .8) || (biome === 'jungle' && roll < .12) || (biome === 'desert' && this.moisture[i] > .16 && roll < .55))) return 5;
+    if (warm > 19 && !this.swampy[i] && ((hAbove < 2.6 && roll < .38) || (biome === 'jungle' && roll < .12) || (biome === 'desert' && this.moisture[i] > .16 && roll < .55))) return 5;
     if (this.swampy[i] || biome === 'swamp' || biome === 'desert' || biome === 'savanna') return 2;
     if (biome === 'tundra' || biome === 'alpine') return 1;
     if (biome === 'forest' && this.temperature[i] < 17 && cellHash(vx, vz, 31) < .65) return 1;
@@ -1617,6 +1664,8 @@ export class World {
       if (this._grassRefreshDelay <= 0) this.scatterGrass();
     }
     this.groundDetails?.update(camera);
+    this._terrainLodDelay = (this._terrainLodDelay || 0) - elapsed;
+    if (camera && this._terrainLodDelay <= 0) { this._terrainLodDelay = 0.2; this.updateTerrainLod(camera); }
     if (camera && this.treeMeshes && Object.values(this.treeMeshes).every(set => set.asset && set.lods)) {
       if (!this.treeRenderer) {
         this.treeRenderer = new TreeRenderer(this);
