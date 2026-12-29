@@ -17,7 +17,28 @@ function hash(x, z, salt) {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+const FLOWER_BIOMES = new Set(['grassland', 'meadow', 'forest', 'autumn', 'jungle', 'savanna']);
+const BUSH_BIOMES = new Set(['grassland', 'meadow', 'forest', 'autumn', 'jungle', 'savanna', 'tundra', 'swamp', 'desert']);
+const FLOWER_COLORS = [0xf2e27a, 0xe9658f, 0xf5f1e8, 0xe88a3c, 0x6fa9e6, 0xf2c4d6];
+const BUSH_COLORS = { autumn: 0x9a6a30, desert: 0x8a8450, savanna: 0x8f9150, tundra: 0x77876a, swamp: 0x55683a, jungle: 0x2f6e30 };
 function geometry(kind) {
+  if (kind === 'bush') {
+    const parts = [[0, .2, 0, .42, .3, .4], [.3, .14, .1, .26, .2, .25], [-.26, .15, -.12, .28, .21, .26], [.04, .12, -.3, .22, .17, .22]].map(([x, y, z, rx, ry, rz]) => {
+      const g = new THREE.IcosahedronGeometry(1, 1); g.scale(rx, ry, rz); g.translate(x, y, z); return g;
+    });
+    const g = mergeGeometries(parts); parts.forEach(p => p.dispose()); return g;
+  }
+  if (kind === 'flower') {
+    const p = [];
+    for (let c = 0; c < 4; c++) {
+      const ox = Math.cos(c * 1.9) * .16, oz = Math.sin(c * 1.9) * .16, h = .1 + (c % 2) * .05;
+      for (let k = 0; k < 5; k++) {
+        const a = k * Math.PI * 2 / 5, b = a + .9;
+        p.push(ox, h, oz, ox + Math.cos(a) * .05, h + .012, oz + Math.sin(a) * .05, ox + Math.cos(b) * .05, h + .012, oz + Math.sin(b) * .05);
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g;
+  }
   if (kind === 'stone') { const g = new THREE.IcosahedronGeometry(1, 0); g.scale(.13, .065, .10); g.translate(0, .025, 0); return g; }
   const parts = [];
   if (kind === 'twig') {
@@ -62,8 +83,13 @@ export class GroundDetails {
       const wet = w.isWater(x, z);
       if (wet && w.biomeIdAt(x, z) !== 'ocean') continue;
       const chance = hash(x, z, seed);
-      if (chance > .30 * Math.min(1, w.graphics.vegetation)) continue;
-      const kind = chance < .19 || wet ? 'stone' : profile[1];
+      const veg = Math.min(1, w.graphics.vegetation), bid = w.biomeIdAt(x, z), r2 = hash(x, z, seed + 9);
+      // Flores en praderas húmedas y arbustos repartidos por casi todos los biomas.
+      let extra = null;
+      if (!wet && FLOWER_BIOMES.has(bid) && w.moisture[w.idx(x, z)] > .3 && r2 < .05 * veg) extra = 'flower';
+      else if (!wet && BUSH_BIOMES.has(bid) && r2 > .05 && r2 < (bid === 'desert' ? .062 : .082) * veg && w.height[w.idx(x, z)] < 19) extra = 'bush';
+      if (!extra && chance > .30 * veg) continue;
+      const kind = extra || (chance < .19 || wet ? 'stone' : profile[1]);
       const [wx, wz] = w.gridToWorld(x, z);
       const px = wx + (hash(x,z,seed+1)-.5)*.65, pz = wz + (hash(x,z,seed+2)-.5)*.65;
       const py = w.heightAtWorld(px, pz);
@@ -72,9 +98,11 @@ export class GroundDetails {
       q.setFromUnitVectors(up, normal); yaw.setFromAxisAngle(up, hash(x,z,seed+3)*Math.PI*2); q.multiply(yaw);
       const bank = !wet && [[2,0],[-2,0],[0,2],[0,-2]].some(([dx,dz]) => w.inBounds(x+dx,z+dz) && w.isWater(x+dx,z+dz));
       const rocky = ['alpine', 'volcanic'].includes(w.biomeIdAt(x,z));
-      const size = (.65 + hash(x,z,seed+4)*1.1) * (kind === 'stone' && (bank || rocky) ? 2.8 : 1);
+      const size = (kind === 'bush' ? .8 + hash(x,z,seed+4)*.9 : .65 + hash(x,z,seed+4)*1.1) * (kind === 'stone' && (bank || rocky) ? 2.8 : 1);
       matrix.compose(new THREE.Vector3(px, kind === 'stone' || kind === 'twig' ? lowestSupport(w, px, pz, (kind === 'stone' ? .13 : .24)*size) - .012 : py - .025, pz), q, new THREE.Vector3(size, size, size));
-      color.set(kind === 'stone' ? profile[0] : profile[2]).multiplyScalar(.8+hash(x,z,seed+5)*.35);
+      if (kind === 'flower') color.set(FLOWER_COLORS[Math.floor(hash(x,z,seed+6) * FLOWER_COLORS.length)]).multiplyScalar(.95 + hash(x,z,seed+5)*.15);
+      else if (kind === 'bush') color.set(BUSH_COLORS[bid] || 0x45733a).multiplyScalar(.75+hash(x,z,seed+5)*.4);
+      else color.set(kind === 'stone' ? profile[0] : profile[2]).multiplyScalar(.8+hash(x,z,seed+5)*.35);
       const key = `${kind}:${Math.floor(x/24)}:${Math.floor(z/24)}`;
       if (!buckets.has(key)) buckets.set(key, {kind, instances: []});
       buckets.get(key).instances.push({matrix: matrix.clone(), color: color.clone()});

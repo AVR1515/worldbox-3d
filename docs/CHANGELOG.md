@@ -8,6 +8,10 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.17.0
+
+- **Cobertura del suelo:** arbustos (praderas, bosques, selvas, tundra, pantanos, desierto) y flores de colores en praderas húmedas, repartidos de forma determinista y solo dibujados de cerca.
+
 ## v1.16.1
 
 - **Terreno:** relieve fino en la superficie (irregularidades del suelo y grietas en la roca) que solo se calcula de cerca y se desvanece con la distancia.
