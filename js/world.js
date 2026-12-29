@@ -1013,17 +1013,18 @@ export class World {
       this.rainMesh.geometry.dispose();
       this.rainMesh.material.dispose();
     }
-    const count = Math.min(900, Math.max(300, Math.round(this.size * 3.2)));
-    const positions = new Float32Array(count * 3);
+    // Lluvia en trazos que sigue a la cámara: un volumen de ±RAIN_R alrededor del punto de mira.
+    const count = 1700, R = 46;
+    const positions = new Float32Array(count * 6);
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (cellHash(i, 17, 3) - 0.5) * this.size;
-      positions[i * 3 + 1] = 8 + cellHash(i, 29, 7) * 28;
-      positions[i * 3 + 2] = (cellHash(i, 43, 11) - 0.5) * this.size;
+      const x = (cellHash(i, 17, 3) - 0.5) * 2 * R, y = cellHash(i, 29, 7) * 40, z = (cellHash(i, 43, 11) - 0.5) * 2 * R;
+      positions.set([x, y + 0.75, z, x, y, z], i * 6);
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const material = new THREE.PointsMaterial({ color: 0xa9d8f2, size: 0.1, transparent: true, opacity: 0.72, depthWrite: false });
-    this.rainMesh = new THREE.Points(geometry, material);
+    const material = new THREE.LineBasicMaterial({ color: 0xc4dcee, transparent: true, opacity: 0.5, depthWrite: false, fog: false });
+    this.rainMesh = new THREE.LineSegments(geometry, material);
+    this.rainFocus = this.rainFocus || { x: 0, z: 0 };
     this.rainMesh.visible = false;
     this.rainMesh.frustumCulled = false;
     this.group.add(this.rainMesh);
@@ -2154,11 +2155,13 @@ export class World {
     if (!this.rainMesh.visible) return;
     const attribute = this.rainMesh.geometry.attributes.position;
     const positions = attribute.array;
-    for (let i = 1; i < positions.length; i += 3) {
-      positions[i] -= dt * 19;
-      if (positions[i] < 0) positions[i] += 34;
+    const fall = dt * 30;
+    for (let i = 0; i < positions.length; i += 6) {
+      positions[i + 1] -= fall; positions[i + 4] -= fall;
+      if (positions[i + 4] < 0) { positions[i + 1] += 40; positions[i + 4] += 40; }
     }
     attribute.needsUpdate = true;
+    if (this.rainFocus) this.rainMesh.position.set(this.rainFocus.x, 0, this.rainFocus.z);
   }
 
   _updateClimate(dt) {

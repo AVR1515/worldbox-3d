@@ -2509,6 +2509,8 @@ function animate() {
   // de la orilla "peleen" (parches que parpadean). El plano cercano crece con la altura de la cámara.
   const wantNear = Math.min(6, Math.max(0.3, camera.position.y * 0.04));
   if (Math.abs(wantNear - camera.near) > 0.05) { camera.near = wantNear; camera.updateProjectionMatrix(); }
+  dayNight.setStorm(world.rainRemaining > 0);
+  if (world.rainFocus) { world.rainFocus.x = rig.target.x; world.rainFocus.z = rig.target.z; }
   dayNight.update();
   framePerformance.visualMs = performance.now() - phaseStart;
   phaseStart = performance.now();

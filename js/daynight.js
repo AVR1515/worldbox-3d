@@ -40,13 +40,19 @@ function sampleDay(t) {
   return { sky: _sky, sunColor: _sunC, hemiColor: _hemiC, intensity, hemiI };
 }
 
+const _stormGrey = new THREE.Color();
+
 export class DayNightCycle {
   constructor({ fog, sun, hemi, rig, renderSystem, dayCounterEl }) {
     this.fog = fog; this.sun = sun; this.hemi = hemi; this.rig = rig;
     this.renderSystem = renderSystem; this.dayCounterEl = dayCounterEl;
     this.gameTime = DAY_LENGTH * 0.32;
     this.lockDay = false;
+    this.storm = 0; this._stormTarget = 0; this._flash = 0; this._last = 0;
   }
+
+  // Tormenta: 0 = despejado, 1 = lluvia fuerte (cielo gris, niebla cercana, relámpagos).
+  setStorm(on) { this._stormTarget = on ? 1 : 0; }
 
   reset() { this.gameTime = DAY_LENGTH * 0.32; }
   advance(dt) { this.gameTime += dt; }
@@ -57,12 +63,24 @@ export class DayNightCycle {
     const realT = (this.gameTime % DAY_LENGTH) / DAY_LENGTH;
     const t = this.lockDay ? LOCK_T : realT;
     const s = sampleDay(t);
+    const now = performance.now(), dt = this._last ? Math.min(0.1, (now - this._last) / 1000) : 0.016; this._last = now;
+    this.storm += (this._stormTarget - this.storm) * (1 - Math.exp(-dt * 0.9));
+    const st = this.storm < 0.01 ? 0 : this.storm;
+    if (st) {
+      _stormGrey.set(0x76808a).multiplyScalar(0.3 + 0.7 * THREE.MathUtils.smoothstep(s.intensity, 0.1, 1));
+      s.sky.lerp(_stormGrey, st * 0.78);
+      s.sunColor.lerp(_stormGrey, st * 0.5);
+      s.intensity *= 1 - st * 0.5; s.hemiI *= 1 - st * 0.15;
+      // Relámpagos ocasionales en lluvia intensa.
+      if (st > 0.85 && this._flash <= 0 && Math.random() < dt * 0.12) this._flash = 1;
+    }
+    this._flash = Math.max(0, this._flash - dt * 3.2);
     this.fog.color.copy(s.sky);
     // Ease into a clearer daytime view while retaining haze at the horizon.
     const daylight = THREE.MathUtils.smoothstep(s.intensity, 0.2, 1.2);
     const visibility = this.renderSystem.graphics?.viewDistance || 1;
-    this.fog.near = (70 + daylight * 65) * visibility;
-    this.fog.far = (340 + daylight * 160) * visibility;
+    this.fog.near = (70 + daylight * 65) * visibility * (1 - st * 0.6);
+    this.fog.far = (340 + daylight * 160) * visibility * (1 - st * 0.45);
     if (this.rig.aerial) {
       // Height is not atmospheric distance: keep the visible map ahead of the fog,
       // including at the largest zoom-out and on portrait screens.
@@ -73,7 +91,7 @@ export class DayNightCycle {
     this.sun.intensity = this.rig.aerial ? 0.8 : s.intensity * 0.95;
     this.hemi.color.copy(s.sky);
     this.hemi.groundColor.copy(s.hemiColor);
-    this.hemi.intensity = this.rig.aerial ? 0.38 : s.hemiI * 0.5;
+    this.hemi.intensity = (this.rig.aerial ? 0.38 : s.hemiI * 0.5) + this._flash * this._flash * 2.2;
     if (this.rig.aerial) {
       this.sun.color.set(0xfff4e5);
       this.hemi.color.set(0xf2f5ff);
