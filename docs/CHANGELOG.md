@@ -8,6 +8,10 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.17.1
+
+- **Variedad de seres:** cada animal y cada raza elige su aspecto (pelajes de ciervos, lobos, jabalíes y osos; tonos de piel, pelo, ropa y barba de humanos, orcos, elfos y enanos).
+
 ## v1.17.0
 
 - **Cobertura del suelo:** arbustos (praderas, bosques, selvas, tundra, pantanos, desierto) y flores de colores en praderas húmedas, repartidos de forma determinista y solo dibujados de cerca.
