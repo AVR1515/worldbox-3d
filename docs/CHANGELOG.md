@@ -8,6 +8,10 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.22.0
+
+- **Rocas en el río:** rocas colocadas de forma determinista dentro del cauce (solo donde hay fondo y agua alrededor), con una mancha de espuma aguas abajo que rompe la corriente.
+
 ## v1.21.0
 
 - **Agua de río rehecha:** la malla ya no se recorta contra el terreno celda a celda. Se extiende 2 celdas más allá del cauce y el shader calcula la profundidad real de cada píxel (agua − terreno suavizado): orilla continua, transparencia gradual sobre el fondo, color por profundidad y franja de espuma en la orilla.

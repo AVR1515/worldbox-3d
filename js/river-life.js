@@ -1,8 +1,22 @@
 import * as THREE from 'three';
+const CONFIG_WL = 5, _rockColor = new THREE.Color();
 
 // Objetos que flotan y son arrastrados por la corriente (hojas y troncos). Solo cosmético: no usa el RNG
 // de la simulación. Se reaparecen cerca de la cámara para que siempre haya algo que ver donde se mira.
-const LEAVES = 70, LOGS = 16, VIEW_RADIUS = 90;
+const LEAVES = 70, LOGS = 16, VIEW_RADIUS = 90, MAX_ROCKS = 160;
+const rockHash = (x, z) => { const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return h - Math.floor(h); };
+
+let _foamTex = null;
+function foamTexture() {
+  if (_foamTex || typeof document === 'undefined') return _foamTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); if (!g) return null;
+  const grad = g.createRadialGradient(32, 32, 6, 32, 32, 31);
+  grad.addColorStop(0, 'rgba(255,255,255,.55)'); grad.addColorStop(.4, 'rgba(255,255,255,.8)'); grad.addColorStop(.75, 'rgba(255,255,255,.35)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${.1 + (i % 4) * .08})`; g.beginPath(); g.arc(8 + (i * 37) % 48, 8 + (i * 53) % 48, 1 + i % 3, 0, 6.3); g.fill(); }
+  _foamTex = new THREE.CanvasTexture(c); return _foamTex;
+}
 
 export class RiverLife {
   constructor(world) {
@@ -18,6 +32,12 @@ export class RiverLife {
     for (const m of [this.leaves, this.logs]) { m.frustumCulled = false; m.castShadow = false; m.count = 0; this.group.add(m); }
     const palette = [0x8a9a3a, 0xb8872e, 0x6f8c3a, 0xa8552a, 0x9aa04a].map(c => new THREE.Color(c));
     for (let i = 0; i < LEAVES; i++) this.leaves.setColorAt(i, palette[i % palette.length]);
+    // Rocas en el cauce: la corriente rompe en ellas con una mancha de espuma aguas abajo.
+    this.rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x8b8a84 }), MAX_ROCKS);
+    this.foam = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: foamTexture(), transparent: true, depthWrite: false, opacity: .85, fog: true }), MAX_ROCKS);
+    for (const m of [this.rocks, this.foam]) { m.frustumCulled = false; m.count = 0; this.group.add(m); }
+    this.rocks.castShadow = true; this.foam.renderOrder = 2;
     this.items = [];
     for (let i = 0; i < LEAVES + LOGS; i++) this.items.push({ x: 0, z: 0, yaw: 0, spin: 0, phase: Math.random() * 6.28, log: i >= LEAVES, alive: false, scale: 0.8 + Math.random() * 0.8 });
     this.cells = [];
@@ -33,6 +53,34 @@ export class RiverLife {
       if (w.riverMask[i] && Math.hypot(w.riverFlow?.[i * 2] || 0, w.riverFlow?.[i * 2 + 1] || 0) > 0.3) cells.push(i);
     }
     this.cells = cells;
+    // Colocación determinista de rocas (misma semilla → mismas rocas) en tramos con corriente y algo de fondo.
+    const m4 = this._m, q = this._q, pos = this._p, sc = this._s, up = this._up;
+    let n = 0;
+    for (const i of cells) {
+      if (n >= MAX_ROCKS) break;
+      const x = i % w.verts, z = Math.floor(i / w.verts);
+      if (rockHash(x, z) > 0.09) continue;
+      const surface = w.riverHeight[i];
+      if (surface < CONFIG_WL + 0.6 || surface - w.height[i] < 0.4) continue;
+      // Solo bien dentro del cauce (vecinos a 2 celdas también son agua): la espuma no debe salirse a la orilla.
+      let inside = true;
+      for (let dz = -2; dz <= 2 && inside; dz++) for (let dx = -2; dx <= 2; dx++) if (!w.riverMask[i + dz * w.verts + dx]) { inside = false; break; }
+      if (!inside) continue;
+      const fx = w.riverFlow[i * 2], fz = w.riverFlow[i * 2 + 1], sp = Math.hypot(fx, fz) || 1;
+      const r = 0.2 + rockHash(z, x) * 0.26, wx = x - w.half + (rockHash(x + 1, z) - .5) * .6, wz = z - w.half + (rockHash(x, z + 1) - .5) * .6;
+      q.setFromAxisAngle(up, rockHash(x, z + 7) * 6.28);
+      pos.set(wx, surface - r * 0.1, wz); sc.set(r * 1.2, r * 0.9, r);
+      m4.compose(pos, q, sc); this.rocks.setMatrixAt(n, m4);
+      this.rocks.setColorAt(n, _rockColor.setHSL(.09, .06, .36 + rockHash(x + 3, z) * .2));
+      // Espuma alargada aguas abajo de la roca.
+      q.setFromAxisAngle(up, Math.atan2(fx / sp, fz / sp) + Math.PI / 2 * 0);
+      pos.set(wx + fx / sp * r * 1.9, surface + 0.02, wz + fz / sp * r * 1.9); sc.set(r * 4.6, 1, r * 3.0);
+      q.setFromAxisAngle(up, Math.atan2(fx, fz) - Math.PI / 2); m4.compose(pos, q, sc); this.foam.setMatrixAt(n, m4);
+      n++;
+    }
+    this.rocks.count = this.foam.count = n;
+    this.rocks.instanceMatrix.needsUpdate = this.foam.instanceMatrix.needsUpdate = true;
+    if (this.rocks.instanceColor) this.rocks.instanceColor.needsUpdate = true;
     for (const it of this.items) it.alive = false;
   }
 
@@ -54,7 +102,8 @@ export class RiverLife {
 
   update(dt, camera) {
     const w = this.world;
-    if (!w.riverMesh?.visible || !this.cells.length) { this.leaves.count = this.logs.count = 0; return; }
+    if (!w.riverMesh?.visible || !this.cells.length) { this.leaves.count = this.logs.count = 0; this.rocks.visible = this.foam.visible = false; return; }
+    this.rocks.visible = this.foam.visible = true;
     this._t += dt;
     let nl = 0, ng = 0;
     for (const it of this.items) {
@@ -81,6 +130,8 @@ export class RiverLife {
   dispose() {
     this.leaves.geometry.dispose(); this.logs.geometry.dispose(); this.leafMat.dispose(); this.logMat.dispose();
     this.leaves.dispose(); this.logs.dispose();
+    this.rocks.geometry.dispose(); this.rocks.material.dispose(); this.rocks.dispose();
+    this.foam.geometry.dispose(); this.foam.material.dispose(); this.foam.dispose();
     this.world.group.remove(this.group);
   }
 }
