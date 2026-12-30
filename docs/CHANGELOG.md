@@ -8,6 +8,10 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.35.0
+
+- **Cabañas sueltas en las afueras:** cada aldea con 3+ casas suma hasta 9 cabañas dispersas con pajar y huerto, con los colores de su raza. Son decoración determinista (sin parcelas, sin colisión, no se guardan) y solo se colocan en sitio llano, seco, sin árbol y lejos de otros asentamientos.
+
 ## v1.34.1
 
 - **Muralla élfica visible:** la muralla estaba completa (mismas piezas que las demás razas) pero era tan baja y de un verde tan parecido al pasto que parecía incompleta. Ahora es más alta y de piedra crema.

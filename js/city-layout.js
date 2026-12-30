@@ -250,6 +250,52 @@ export function cityDetails(world, settlements) {
       }
     }
   }
+  // Cabañas sueltas en las afueras (solo visual, determinista, sin ocupar parcelas ni guardarse): pequeñas casas con
+  // pajar y un trozo de huerto alrededor de cada aldea, para que el asentamiento no acabe en un borde recto.
+  if (world.worldToGrid && world.isWater) for (const s of settlements) {
+    const homes = s.houses.filter(h => h.gridPlot);
+    if (homes.length < 3) continue;
+    const style = HOUSE_STYLES[s.race] || HOUSE_STYLES.human;
+    const reach = Math.max(...homes.map(h => Math.hypot(h.x - s.x, h.z - s.z))) + CITY_BLOCK;
+    const count = Math.min(9, Math.floor(homes.length / 2));
+    for (let k = 0; k < count; k++) {
+      const key = Math.round(s.x * 7 + s.z * 13);
+      // Hasta 6 intentos por cabaña (otro ángulo/distancia) hasta dar con un sitio llano, seco y sin árbol.
+      let x = 0, z = 0, ok = false;
+      for (let t = 0; t < 6 && !ok; t++) {
+        const ang = k * 2.399 + _jh(key, k * 7 + t, 11) * (.9 + t * .5), dist = reach + 2.5 + _jh(key, k * 7 + t, 12) * (5 + t);
+        x = s.x + Math.cos(ang) * dist; z = s.z + Math.sin(ang) * dist;
+        const [gx, gz] = world.worldToGrid(x, z);
+        ok = world.inBounds(gx, gz) && !world.isWater(gx, gz) && !world.hasTree?.(gx, gz) && world.isFlatEnough(gx, gz, 1.0)
+          && !settlements.some(o => o !== s && Math.hypot(o.x - x, o.z - z) < 14);
+      }
+      if (!ok) continue;
+      const rot = _jh(key, k, 13) * Math.PI * 2, cr = Math.cos(rot), sr = Math.sin(rot);
+      const local = (lx, lz, w, h, d, color, lift = 0) => {
+        const wx = x + lx * cr + lz * sr, wz = z - lx * sr + lz * cr;
+        const g = new THREE.BoxGeometry(w * 1.2, h * 1.2, d * 1.2).toNonIndexed();
+        g.rotateY(rot);
+        g.translate(wx, world.heightAtWorld(wx, wz) + h / 2 + lift, wz);
+        const c = new THREE.Color(color), colors = [];
+        for (let i = 0; i < g.attributes.position.count; i++) colors.push(c.r, c.g, c.b);
+        g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        parts.push(g);
+      };
+      const wall = style.plaster[k % 3], roofC = style.roof[(k * 5 + 1) % style.roof.length];
+      local(0, 0, .95, .62, .78, wall); local(0, 0, 1.02, .07, .84, style.timber, .0);
+      // tejado a dos aguas con tres escalones (barato y sin geometría especial)
+      local(0, 0, 1.12, .12, .96, roofC, .62); local(0, 0, .86, .12, .7, roofC, .72); local(0, 0, .5, .12, .5, roofC, .82);
+      local(0, .42, .22, .4, .05, 0x5a4330);
+      // pajar y huerto
+      const hay = new THREE.CylinderGeometry(.3, .36, .55, 8).toNonIndexed();
+      const hx = x + Math.cos(rot + 1.2) * 1.5, hz = z + Math.sin(rot + 1.2) * 1.5;
+      hay.translate(hx, world.heightAtWorld(hx, hz) + .27, hz);
+      const hc = new THREE.Color(0xc9a95a), hcol = [];
+      for (let i = 0; i < hay.attributes.position.count; i++) hcol.push(hc.r, hc.g, hc.b);
+      hay.setAttribute('color', new THREE.Float32BufferAttribute(hcol, 3)); parts.push(hay);
+      local(-.2, -1.6, 1.7, .03, 1.1, k % 2 ? 0x6f8c45 : 0x8a6b3a, .02);
+    }
+  }
   const result = parts.length ? mergeGeometries(parts) : new THREE.BufferGeometry();
   for (const part of parts) part.dispose();
   return result;
