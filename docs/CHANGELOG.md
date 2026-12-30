@@ -8,6 +8,14 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.36.0 — Ciudades adaptadas al terreno (primera fase del rediseño)
+
+- **Ya no se aplana todo el círculo:** el relieve del sitio se conserva. Solo se limita la pendiente entre celdas (`World.limitSlope`) y se nivela la plaza central; cada casa y cada campo nivelan su propia terraza al construirse, así unas casas quedan más arriba que otras y los desniveles se suavizan entre terrazas.
+- **Casas con cimiento:** el modelo base baja bajo el suelo y la casa se apoya en el punto más alto de su huella; en una ladera ya no queda ninguna esquina en el aire.
+- **Murallas sobre el relieve:** cada pieza se apoya en la altura más alta de su tramo y lleva un cimiento de piedra hasta la más baja (antes flotaba sobre risco). Las torres llevan un zócalo.
+- **Caminos que llegan a la puerta:** al crecer la ciudad o levantarse la muralla, el extremo de cada carretera se vuelve a anclar a la puerta actual (antes quedaba la traza original y el camino acababa contra el muro).
+- Fundar una aldea ya rechaza crestas y barrancos (v1.33).
+
 ## v1.35.0
 
 - **Cabañas sueltas en las afueras:** cada aldea con 3+ casas suma hasta 9 cabañas dispersas con pajar y huerto, con los colores de su raza. Son decoración determinista (sin parcelas, sin colisión, no se guardan) y solo se colocan en sitio llano, seco, sin árbol y lejos de otros asentamientos.

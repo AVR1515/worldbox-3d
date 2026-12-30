@@ -2226,6 +2226,57 @@ export class World {
   // flattening happened to submerge it, which doesn't help on a hilltop settlement where nothing
   // is anywhere near the water line. A flattened plaza with trees still poking through it is
   // exactly the "houses colliding with plants" problem this was written to fix.
+  // Limita la pendiente entre celdas vecinas dentro de un radio (corta lomas y rellena hondonadas, sin aplanar todo):
+  // la ciudad conserva el relieve del sitio pero ninguna calle ni muralla se encuentra con un escalón vertical.
+  // El efecto se desvanece hacia el borde del radio para no dejar un reborde.
+  limitSlope(vx, vz, radius, maxSlope = 0.42, iterations = 18) {
+    const cells = [];
+    this.forEachInRadius(vx, vz, radius, (x, z, t) => {
+      const i = this.idx(x, z);
+      if (this.height[i] <= CONFIG.WATER_LEVEL + 0.05 || this.riverMask[i]) return;
+      cells.push({ x, z, i, k: t < 0.75 ? 1 : Math.max(0, (1 - t) / 0.25) });
+    });
+    if (!cells.length) return;
+    const floor = CONFIG.WATER_LEVEL + 0.25;
+    const original = new Map(cells.map(c => [c.i, this.height[c.i]]));
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let it = 0; it < iterations; it++) {
+      let moved = 0;
+      for (const c of cells) {
+        for (const [dx, dz] of dirs) {
+          const nx = c.x + dx, nz = c.z + dz;
+          if (!this.inBounds(nx, nz)) continue;
+          const j = this.idx(nx, nz);
+          if (this.height[j] <= CONFIG.WATER_LEVEL || this.riverMask[j]) continue;
+          const d = this.height[c.i] - this.height[j];
+          const excess = Math.abs(d) - maxSlope;
+          if (excess <= 0) continue;
+          const step = excess * 0.5 * c.k * 0.8, dir = Math.sign(d);
+          this.height[c.i] = Math.max(floor, Math.min(CONFIG.MAX_H, this.height[c.i] - dir * step));
+          if (original.has(j)) this.height[j] = Math.max(floor, Math.min(CONFIG.MAX_H, this.height[j] + dir * step));
+          moved += step;
+        }
+      }
+      if (moved < 0.01) break;
+    }
+    let changed = false;
+    for (const c of cells) {
+      if (Math.abs(this.height[c.i] - original.get(c.i)) < 0.003) continue;
+      changed = true;
+      this.temperature[c.i] = this.baselineTemperature(c.x, c.z);
+      this._classifyBiome(c.x, c.z);
+      this.writeVertex(c.x, c.z);
+      if (this.treeState[c.i] !== 0) this.updateTreeAt(c.x, c.z);
+    }
+    if (!changed) return;
+    this.scheduleGrassRefresh();
+    this.scheduleRiverRefresh();
+    this.navigationRevision++;
+    this.scheduleClimateRefresh();
+    this.refreshTerrainRegion();
+    this._emitTerrainChanged(vx, vz, radius);
+  }
+
   markSettlementGround(vx, vz, radius) {
     this.forEachInRadius(vx, vz, radius, (x, z) => {
       const i = this.idx(x, z);

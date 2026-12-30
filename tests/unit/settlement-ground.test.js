@@ -76,7 +76,13 @@ describe('fundar o hacer crecer una aldea nivela y limpia su terreno', () => {
     expect(cellCount).toBeGreaterThan(0);
     expect(markedGround).toBe(cellCount); // every cell in the founding radius is dirt plaza
     expect(remainingTrees).toBe(0); // the planted tree (and anything else) is gone
-    expect(maxH - minH).toBeLessThan(0.5); // meaningfully flatter than the +3 mound just carved in
+    // El relieve ya no se aplana por completo (las ciudades se adaptan al terreno): lo que importa es que el
+    // montículo de +3 desaparezca y ninguna celda vecina tenga un escalón brusco (pendiente máx. ≈ 0,45).
+    let maxStep = 0;
+    world.forEachInRadius(land.x, land.z, 4, (x, z) => {
+      for (const [dx, dz] of [[1, 0], [0, 1]]) maxStep = Math.max(maxStep, Math.abs(world.height[world.idx(x, z)] - world.height[world.idx(x + dx, z + dz)]));
+    });
+    expect(maxStep).toBeLessThan(0.55);
   });
 
   it('la casa recién fundada se planta sobre suelo ya marcado como plaza', () => {

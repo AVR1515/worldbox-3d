@@ -1,6 +1,6 @@
 import { buildTerrainRoad, mergeRoads, createRoadMaterial } from './terrain-roads.js';
 import { planRiverBridges, buildBridgeGeometry } from './river-bridges.js';
-import { cityPlots, cityStreets, cityDetails, cityBoundary, cityWallPieces, createTownhouse, CITY_BLOCK } from './city-layout.js';
+import { cityPlots, cityStreets, cityDetails, cityBoundary, cityWallPieces, wallSpanHeights, createTownhouse, CITY_BLOCK } from './city-layout.js';
 import { reuseRoadNetwork, roadEdgeKey, softenRoad, existingRoadPath } from './road-network.js';
 import { cityRoadBounds, cityRoadAccess, outsideCities, exteriorRoad } from './city-roads.js';
 import * as THREE from 'three';
@@ -285,6 +285,7 @@ const TOWER_PLACEHOLDER_GEO = new THREE.CylinderGeometry(0.28, 0.36, TOWER_REFER
 const TOWER_PLACEHOLDER_MAT = new THREE.MeshStandardMaterial({ color: WALL_TINT, roughness: 0.9 });
 const TOWER_SENTRY_GEO = new THREE.BoxGeometry(0.15, 0.32, 0.15);
 const TOWER_SENTRY_MAT = new THREE.MeshStandardMaterial({ color: 0x3a2c1e, roughness: 0.9 });
+const TOWER_FOOT_GEO = new THREE.BoxGeometry(1.7, 3.2, 1.7).translate(0, -1.55, 0);
 const WALL_PLACEHOLDER_GEO = new THREE.BoxGeometry(1.5, 0.95, 0.32).translate(0, 0.475, 0);
 const WALL_PLACEHOLDER_MAT = new THREE.MeshStandardMaterial({ color: WALL_TINT, roughness: 0.95 });
 // An old-fashioned market/trade cart: wooden bed on two spoked wheels, front draw shafts,
@@ -1097,7 +1098,9 @@ export class SettlementManager {
 
   _syncHouseInstance(s, house, force = false) {
     if (house.slot == null) return false;
-    const y = this.world.heightAtWorld(house.x, house.z);
+    // La casa se apoya en el punto más alto de su huella (el cimiento de piedra rellena el hueco por el lado bajo).
+    let y = this.world.heightAtWorld(house.x, house.z);
+    for (const [dx, dz] of [[.6, .55], [-.6, .55], [.6, -.55], [-.6, -.55]]) y = Math.max(y, this.world.heightAtWorld(house.x + dx, house.z + dz));
     const transformChanged = force || !Number.isFinite(house.groundY) || Math.abs(house.groundY - y) > 0.001;
     if (transformChanged) {
       const tierBoost = house.tier ? 1.22 : 1;
@@ -1158,12 +1161,13 @@ export class SettlementManager {
     for (const plot of cityPlots(s, radius)) {
       const { x, z } = plot;
       const [vx, vz] = world.worldToGrid(x, z);
-      if (world.isWater(vx, vz) || !world.isFlatEnough(vx, vz, 1.4)) continue;
+      if (world.isWater(vx, vz) || !this._plotReliefOk(x, z, 2.4)) continue;
       let tooClose = false;
       for (const h of s.houses) { if (dist2(x, z, h.x, h.z) < 1.5 * 1.5) { tooClose = true; break; } }
       if (tooClose || s.farms.some(f => dist2(x, z, f.x, f.z) < 2.8 * 2.8)) continue;
       const slot = this.allocHouseSlot();
       if (slot == null) return false;
+      this._levelPad(x, z, 3.2);
       const scaleMul = 0.82 + Math.random() * 0.08;
       // Every race builds from the new timber-and-plaster townhouses now — elf settlements used to
       // keep rolling the old mushroom-cottage GLBs here, which is exactly the "old city generation"
@@ -1177,6 +1181,7 @@ export class SettlementManager {
       this.slotOwner.set(slot, { settlement: s, house });
       this._syncHouseInstance(s, house, true);
       this._markNavigationObstaclesDirty();
+      this._refitCityRoads(s);
       return true;
     }
     // Old saves can have farms occupying every remaining starter plot. Open the
@@ -1186,6 +1191,29 @@ export class SettlementManager {
       return this.addHouse(s, true);
     }
     return false;
+  }
+
+  // Desnivel máximo (alto − bajo) en un anillo de 1,6 u alrededor del punto: cuánto hay que nivelar para una casa.
+  _plotReliefOk(x, z, maxRelief) {
+    let lo = Infinity, hi = -Infinity;
+    for (let a = -1; a < 8; a++) {
+      const px = a < 0 ? x : x + Math.cos(a * Math.PI / 4) * 1.6, pz = a < 0 ? z : z + Math.sin(a * Math.PI / 4) * 1.6;
+      const [gx, gz] = this.world.worldToGrid(px, pz);
+      if (!this.world.inBounds(gx, gz) || this.world.isWater(gx, gz)) return false;
+      const h = this.world.heightAtWorld(px, pz);
+      if (h < lo) lo = h; if (h > hi) hi = h;
+    }
+    return hi - lo <= maxRelief;
+  }
+
+  // Terraza propia de cada edificio: nivela un círculo pequeño a la altura local y se funde con la ladera.
+  _levelPad(x, z, radius) {
+    const [gx, gz] = this.world.worldToGrid(x, z);
+    if (!this.world.inBounds(gx, gz)) return;
+    this.world.flattenArea(gx, gz, radius, this.world.heightAtWorld(x, z));
+    // Dos terrazas vecinas a distinta altura no pueden quedar unidas por un escalón vertical.
+    this.world.limitSlope(gx, gz, radius + 2.5, 0.45, 10);
+    this._pathsDirty = true;
   }
 
   upgradeHouse(s, house) {
@@ -1244,13 +1272,14 @@ export class SettlementManager {
       // The four founding plots are reserved for homes, including vacant ones.
       if (Math.abs(x - s.x) < CITY_BLOCK && Math.abs(z - s.z) < CITY_BLOCK) continue;
       const [vx, vz] = world.worldToGrid(x, z);
-      if (world.isWater(vx, vz) || !world.isFlatEnough(vx, vz, 1.2)) continue;
+      if (world.isWater(vx, vz) || !this._plotReliefOk(x, z, 1.8)) continue;
       let tooClose = false;
       for (const h of s.houses) { if (dist2(x, z, h.x, h.z) < 1.3 * 1.3) { tooClose = true; break; } }
       for (const f of s.farms) { if (dist2(x, z, f.x, f.z) < 1.6 * 1.6) { tooClose = true; break; } }
       if (tooClose) continue;
       const slot = this.allocFarmSlot();
       if (slot == null) return false;
+      this._levelPad(x, z, 2.8);
       const farm = { x, z, slot, gridPlot: true };
       s.farms.push(farm);
       this._syncFarmInstance(farm, true);
@@ -1406,7 +1435,8 @@ export class SettlementManager {
       if (this.world.inBounds(vx, vz) && !this.world.isWater(vx, vz)) { tx = cx; tz = cz; found = true; break; }
     }
     if (!found) return;
-    const y = this.world.heightAtWorld(tx, tz);
+    let y = this.world.heightAtWorld(tx, tz);
+    for (const [dx, dz] of [[.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]]) y = Math.max(y, this.world.heightAtWorld(tx + dx, tz + dz));
     const existing = this.towers.get(s.id);
     if (existing) {
       existing.position.set(tx, y, tz);
@@ -1424,6 +1454,10 @@ export class SettlementManager {
     tower.receiveShadow = true;
     const sentry = new THREE.Mesh(TOWER_SENTRY_GEO, TOWER_SENTRY_MAT);
     sentry.position.y = TOWER_REFERENCE_HEIGHT * 0.75; sentry.castShadow = false;
+    // Zócalo de piedra bajo la torre: sube desde el punto más bajo cercano para que no quede suspendida en una ladera.
+    const foot = new THREE.Mesh(TOWER_FOOT_GEO, tinted(towerPiece.material || TOWER_PLACEHOLDER_MAT));
+    foot.castShadow = true; foot.receiveShadow = true;
+    tower.add(foot);
     group.add(tower, sentry);
     group.position.set(tx, y, tz);
     this.group.add(group);
@@ -1494,7 +1528,7 @@ export class SettlementManager {
         if (dist2(x, z, other.x, other.z) < 8 * 8) { blockedByNeighbor = true; break; }
       }
       if (blockedByNeighbor) continue;
-      const y = this.world.heightAtWorld(x, z);
+      const y = wallSpanHeights(this.world, piece).top - .05;
       const slot = isGate ? this.allocWallGateSlot() : this.allocWallSegmentSlot();
       if (slot == null) continue; // exhausted the (generous) global instance pool — skip, don't throw
       const quaternion = new THREE.Quaternion().setFromAxisAngle(_upAxisTmp, rotationY);
@@ -1508,6 +1542,8 @@ export class SettlementManager {
       children.push({ position: new THREE.Vector3(x, y, z), rotation: { y: rotationY }, quaternion, scale: _unitScaleTmp.clone(), slot, isGate, userData: { isGate, width } });
     }
     this.walls.set(s.id, { children, signature, race: s.race });
+    this._pathsDirty = true; // los cimientos de la muralla se dibujan con los detalles de ciudad
+    this._refitCityRoads(s);
     this._syncWallModelTransforms();
     if (this.towers.has(s.id)) this.addTower(s);
     this._markNavigationObstaclesDirty();
@@ -1819,6 +1855,38 @@ export class SettlementManager {
     this._layoutRoute(route);
     this.roadNetwork.set(key, route);
     return true;
+  }
+
+  // La carretera se traza una sola vez, cuando la ciudad era pequeña: al crecer (y al levantarse la muralla) la puerta
+  // se mueve y el camino acababa contra el muro, lejos de la entrada. Aquí se vuelve a anclar al extremo de cada camino
+  // de la ciudad en su puerta actual, quitando los nodos que ahora quedan dentro del recinto.
+  _refitCityRoads(city) {
+    if (!this.roadNetwork?.size) return;
+    const bounds = this.settlements.map(cityRoadBounds);
+    const mine = cityRoadBounds(city);
+    const margin = 3.2;
+    const inside = n => n[0] > mine.minX - margin && n[0] < mine.maxX + margin && n[1] > mine.minZ - margin && n[1] < mine.maxZ + margin;
+    for (const route of this.roadNetwork.values()) {
+      const isA = route.cityA === city.id;
+      if (!isA && route.cityB !== city.id) continue;
+      const other = this.settlements.find(c => c.id === (isA ? route.cityB : route.cityA));
+      if (!other || !route.nodes?.length) continue;
+      const entry = cityRoadAccess(city, other, this.world, this._cityRoadDirections.get(city.id));
+      let nodes = isA ? route.nodes.slice() : route.nodes.slice().reverse();
+      if (Math.hypot(nodes[0][0] - entry.entrance[0], nodes[0][1] - entry.entrance[1]) < 0.25) continue;
+      while (nodes.length > 2 && inside(nodes[0])) nodes.shift();
+      const link = exteriorRoad(entry.junction, nodes[0], bounds.filter((_, i) => this.settlements[i] !== city), p => !this._nodesCrossOcean(p));
+      if (!link) continue;
+      let fitted = [entry.entrance, ...link, ...nodes.slice(1)];
+      fitted = fitted.filter((n, i) => i === 0 || Math.hypot(n[0] - fitted[i - 1][0], n[1] - fitted[i - 1][1]) > 0.05);
+      route.nodes = isA ? fitted : fitted.reverse();
+      this._disposeRoute(route);
+      route.group = new THREE.Group();
+      this.group.add(route.group);
+      route.meshes = undefined;
+      route.revealed = true; route.revealElapsed = route.revealDuration;
+      this._layoutRoute(route, true);
+    }
   }
 
   // The shortest path between two cities through the backbone (or null if they're not part of the
@@ -2263,8 +2331,12 @@ export class SettlementManager {
     // La muralla (nivel 3) llega más lejos que el círculo de casas, sobre todo en las esquinas del recinto:
     // sin este margen se apoyaba sobre la ladera sin aplanar y el terreno quedaba cortado bajo ella.
     const radius = level >= 3 ? Math.ceil(RADIUS_BY_LEVEL[level] * 1.25 + 1.5) : RADIUS_BY_LEVEL[level] + 2;
+    // Antes se aplanaba todo el círculo a una sola altura (ciudad plana, con acantilados alrededor). Ahora el
+    // relieve se conserva: solo se limita la pendiente y se nivela la plaza central; cada casa nivela su propia
+    // terraza al construirse (ver _levelHousePad), así que unas quedan más arriba que otras.
     const targetHeight = this.world.heightAtWorld(s.x, s.z);
-    this.world.flattenArea(vx, vz, radius, targetHeight);
+    this.world.flattenArea(vx, vz, 3, targetHeight);
+    this.world.limitSlope(vx, vz, radius + 3, 0.4);
     this.world.markSettlementGround(vx, vz, radius);
   }
 

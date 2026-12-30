@@ -31,7 +31,8 @@ export function createTownhouse(variant, style = 'human') {
   const width = variant % 2 ? st.w[1] : st.w[0], depth = st.d;
   const timber = st.timber, plaster = st.plaster[variant % 3];
   const roof = st.roof[variant];
-  box(0, .09, 0, width + .08, .18, depth + .08, st.base);
+  // Cimiento de piedra que baja bajo el suelo: en una ladera rellena el hueco y la casa nunca queda en el aire.
+  box(0, -.36, 0, width + .1, 1.08, depth + .1, st.base);
   box(0, height / 2 + .12, 0, width, height, depth, plaster);
   for (const x of [-width / 2, 0, width / 2]) {
     for (const z of [-depth / 2 - .015, depth / 2 + .015]) box(x, height / 2 + .12, z, .065, height, .055, timber);
@@ -147,6 +148,21 @@ export function cityBoundary(s) {
   return { polygon: wobbled, segments, gates };
 }
 
+// Alturas del terreno bajo una pieza de muralla (a lo largo de su longitud): la pieza se apoya en la más alta y un cimiento
+// de piedra rellena hasta la más baja, así la muralla nunca queda en el aire sobre un risco.
+export function wallSpanHeights(world, piece) {
+  const dx = -Math.cos(piece.rotationY), dz = Math.sin(piece.rotationY), half = piece.width / 2;
+  let top = -Infinity, bottom = Infinity;
+  for (const t of [-half, -half / 2, 0, half / 2, half]) {
+    for (const side of [-.2, .2]) {
+      const h = world.heightAtWorld(piece.x + dx * t - dz * side, piece.z + dz * t + dx * side);
+      if (h > top) top = h; if (h < bottom) bottom = h;
+    }
+  }
+  return { top, bottom };
+}
+export const WALL_FOOT_COLOR = { human: 0x6e695f, elf: 0xb5aa90, dwarf: 0x4d5056, orc: 0x6b4a32 };
+
 export function cityWallPieces(s) {
   const { segments, gates } = cityBoundary(s), pieces = [];
   segments.forEach(({ a, b }, edge) => {
@@ -248,6 +264,24 @@ export function cityDetails(world, settlements) {
       } else {
         for (let k = 0; k < 3; k++) box(h.x - .7 + k * .65, h.z + side * 1.03, .3, .17, .3, i % 2 ? 0xc59b4c : 0x557940, .06);
       }
+    }
+  }
+  // Cimientos de muralla: bloque de piedra bajo cada pieza, de la altura más baja del tramo hasta su base.
+  if (world.isWater) for (const s of settlements) {
+    if (s.level < 3 || !s.houses.some(h => h.gridPlot)) continue;
+    const color = WALL_FOOT_COLOR[s.race] ?? WALL_FOOT_COLOR.human;
+    for (const piece of cityWallPieces(s)) {
+      const [gx, gz] = world.worldToGrid(piece.x, piece.z);
+      if (!world.inBounds(gx, gz) || world.isWater(gx, gz)) continue;
+      const { top, bottom } = wallSpanHeights(world, piece);
+      const base = top - .05, depth = base - bottom + .45;
+      const g = new THREE.BoxGeometry(piece.width + .02, depth, .62).toNonIndexed();
+      g.rotateY(piece.rotationY);
+      g.translate(piece.x, base - depth / 2 + .02, piece.z);
+      const c = new THREE.Color(color), colors = [];
+      for (let i = 0; i < g.attributes.position.count; i++) colors.push(c.r, c.g, c.b);
+      g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      parts.push(g);
     }
   }
   // Cabañas sueltas en las afueras (solo visual, determinista, sin ocupar parcelas ni guardarse): pequeñas casas con
