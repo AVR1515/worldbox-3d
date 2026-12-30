@@ -12,6 +12,82 @@ const _hashV = (x, y, z, seed) => _hash(x * 12.9898 + y * 78.233 + z * 37.719 + 
 const _c1 = new THREE.Color(), _c2 = new THREE.Color();
 const _mix = (a, b, t) => _c1.set(a).lerp(_c2.set(b), Math.min(1, Math.max(0, t)));
 
+// ---------------------------------------------------------------------------------------------
+// Atlas de follaje: cuadrante inferior izquierdo = blanco opaco (tronco y masas de hojas, que sacan su
+// color del vértice); cuadrante superior derecho = racimo de hojas con alfa. Las «tarjetas» de hojas
+// que rodean cada copa usan ese racimo para romper la silueta de bloques y dar aspecto de follaje real.
+// ---------------------------------------------------------------------------------------------
+let _atlas = null;
+export function getFoliageAtlas() {
+  if (_atlas || typeof document === 'undefined') return _atlas;
+  const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 256;
+  const ctx = canvas.getContext('2d'); if (!ctx) return null;
+  ctx.clearRect?.(0, 0, 256, 256);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 128, 128, 128); // cuadrante inferior izquierdo (canvas y abajo)
+  // Racimo de hojas en el cuadrante superior derecho (x 128-256, y 0-128).
+  const cx = 192, cy = 64;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 64; i++) {
+    const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 50;
+    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * .92, rot = a + (rnd() - .5) * 1.6, len = 13 + rnd() * 10, wid = 4.5 + rnd() * 3;
+    const g = Math.floor(165 + rnd() * 90);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.fillStyle = `rgb(${g},${g},${g})`;
+    ctx.beginPath(); ctx.moveTo(-len, 0); ctx.quadraticCurveTo(0, -wid, len, 0); ctx.quadraticCurveTo(0, wid, -len, 0); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,70,70,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-len * .8, 0); ctx.lineTo(len * .9, 0); ctx.stroke();
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.needsUpdate = true; _atlas = tex; return tex;
+}
+
+const _UV_SOLID = [.25, .25];
+function setSolidUV(g) {
+  const n = g.attributes.position.count, uv = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { uv[i * 2] = _UV_SOLID[0]; uv[i * 2 + 1] = _UV_SOLID[1]; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+
+// Tarjetas de hojas sobre la superficie de una masa: cada una mira hacia fuera, con normales esféricas
+// (iluminación suave y redonda) y color claro arriba/oscuro abajo como la propia masa.
+function leafCards(cx, cy, cz, rx, ry, rz, count, seed, dark, light, size) {
+  const pos = [], nor = [], col = [], uv = [], idx = [];
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let k = 0; k < count; k++) {
+    const uy = 1 - (k + .5) / count * 1.7;            // sesgo hacia arriba (hay poca copa por debajo)
+    const rr = Math.sqrt(Math.max(0, 1 - uy * uy)), th = k * golden + _hash(seed + k) * 1.2;
+    const ux = Math.cos(th) * rr, uz = Math.sin(th) * rr;
+    const jitter = .94 + _hash(seed * 3 + k * 1.7) * .16;
+    const px = cx + ux * rx * jitter, py = cy + uy * ry * jitter * (uy < 0 ? .72 : 1), pz = cz + uz * rz * jitter;
+    const n = new THREE.Vector3(ux / rx, uy / ry, uz / rz).normalize();
+    const t1 = new THREE.Vector3().crossVectors(Math.abs(n.y) > .9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), n).normalize();
+    const t2 = new THREE.Vector3().crossVectors(n, t1);
+    const roll = _hash(seed * 7 + k * 2.3) * Math.PI * 2, cr = Math.cos(roll), sr = Math.sin(roll);
+    const a = t1.clone().multiplyScalar(cr).addScaledVector(t2, sr), b = t2.clone().multiplyScalar(cr).addScaledVector(t1, -sr);
+    const sz = size * (.8 + _hash(seed * 11 + k) * .55);
+    const lit = .5 + uy * .45 + (_hash(seed * 5 + k * 4.1) - .5) * .35;
+    const c = _mix(dark, light, lit);
+    const base = pos.length / 3;
+    const droop = new THREE.Vector3(0, -.18 * sz, 0);
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const v = new THREE.Vector3(px, py, pz).addScaledVector(a, sx * sz).addScaledVector(b, sy * sz).addScaledVector(n, (sy > 0 ? .06 : -.02) * sz).add(sy < 0 ? droop : new THREE.Vector3());
+      pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); col.push(c.r, c.g, c.b);
+      uv.push(.5 + (sx + 1) * .25 * .98 + .005, .5 + (sy + 1) * .25 * .98 + .005);
+    }
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  const flat = g.toNonIndexed(); g.dispose();
+  return flat;
+}
+
 function finishPart(g, colorFn) {
   if (g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; }
   g.deleteAttribute('uv');
@@ -96,7 +172,7 @@ function coniferTier(baseY, height, R, sides, rows, seed, tip, base, twist) {
 }
 
 export function createTreeGeometry(kind, level = 0) {
-  const parts = [];
+  const parts = [], cards = [];
   const pine = kind === 'pine', dry = kind === 'dry', birch = kind === 'birch', autumn = kind === 'autumn';
   const palm = kind === 'palm', cypress = kind === 'cypress', oak = kind === 'oak';
   const radial = level === 0 ? 6 : level === 1 ? 5 : 4;
@@ -161,9 +237,13 @@ export function createTreeGeometry(kind, level = 0) {
       const [x, y, z, rx, ry, rz] = order[i];
       if (level === 0 && i > 0 && i < 4 && !dry) parts.push(limb([0, 1.75 + i * .18, 0], [x * .62, y - ry * .55, z * .62], .06, .028, 4, barkColor));
       parts.push(leafBlob(x, y, z, rx, ry, rz, level === 0 ? 1 : 0, 31 + i * 17, palette[0], palette[1], i === 0 ? .06 : (i % 3) * .03));
+      // Hojas en tarjetas alrededor de la copa (no en secas ni cipreses): solo en los niveles cercanos.
+      if (!dry && !cypress && level < 2) cards.push(leafCards(x, y, z, rx * .98, ry * .98, rz * .98, level === 0 ? (i === 0 ? 20 : 12) : (i === 0 ? 9 : 4), 91 + i * 13, palette[0], palette[1], Math.max(rx, rz) * (level === 0 ? .62 : .8)));
     }
   }
-  const result = mergeGeometries(parts); parts.forEach(g => g.dispose());
+  parts.forEach(setSolidUV);
+  const all = [...parts, ...cards];
+  const result = mergeGeometries(all); all.forEach(g => g.dispose());
   result.computeBoundingBox(); result.computeBoundingSphere(); return result;
 }
 

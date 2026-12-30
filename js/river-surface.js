@@ -1,6 +1,36 @@
 const NEIGHBORS = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
 
-export function riverVertex(world, x, z) {
+// Profundidad suavizada alrededor de los ríos: el contorno de profundidad 0 (la orilla) pasa de un
+// zigzag de celdas a una curva continua. Se recalcula cada vez que se reconstruye la malla del río.
+export function computeShoreDepth(world) {
+  const V = world.verts, N = world.n, size = world.size;
+  world.shoreDepth = null;
+  // Campo de «agua» borroso a partir de la máscara del río: su contorno 0.5 es una curva suave
+  // (independiente del ruido del terreno) y se usa como línea de orilla de la malla.
+  let src = new Float32Array(N), dst = new Float32Array(N);
+  for (let i = 0; i < N; i++) src[i] = world.riverMask[i] ? 1 : 0;
+  for (let pass = 0; pass < 5; pass++) {
+    for (let z = 1; z < size; z++) for (let x = 1; x < size; x++) {
+      const i = z * V + x;
+      dst[i] = (src[i] * 4 + src[i - 1] * 2 + src[i + 1] * 2 + src[i - V] * 2 + src[i + V] * 2 + src[i - V - 1] + src[i - V + 1] + src[i + V - 1] + src[i + V + 1]) / 16;
+    }
+    [src, dst] = [dst, src];
+  }
+  const out = new Float32Array(N);
+  for (let z = 0; z <= size; z++) for (let x = 0; x <= size; x++) {
+    const i = z * V + x, raw = rawRiverVertex(world, x, z)[3];
+    out[i] = (src[i] - 0.42) * 1.2 + (raw > 0 ? Math.min(raw, 0.3) * 0.5 : 0);
+  }
+  world.shoreDepth = out;
+}
+
+export function riverVertex(world, x, z, smooth = false) {
+  const v = rawRiverVertex(world, x, z);
+  if (smooth && world.shoreDepth) v[3] = world.shoreDepth[world.idx(x, z)];
+  return v;
+}
+
+function rawRiverVertex(world, x, z) {
   const i = world.idx(x,z), ground = world.height[i];
   let y = world.riverHeight[i];
   if (!world.riverMask[i]) {

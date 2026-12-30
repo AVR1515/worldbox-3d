@@ -2,7 +2,7 @@ import { groundGrassMaterial, lowestSupport } from './ground-support.js';
 import { SimplexNoise } from './noise.js';
 import { GroundDetails } from './ground-details.js';
 import { RiverLife } from './river-life.js';
-import { createTreeGeometry, createGrassGeometry } from './botanical-geometry.js';
+import { getFoliageAtlas, createTreeGeometry, createGrassGeometry } from './botanical-geometry.js';
 import * as THREE from 'three';
 import { ConvexGeometry } from '../node_modules/three/examples/jsm/geometries/ConvexGeometry.js';
 import { resolveGraphics } from './graphics-config.js';
@@ -12,7 +12,7 @@ import { TreeRenderer } from './tree-renderer.js';
 import { generateBaseTerrain, regionalClimate, regionalClimateSample } from './world-generation.js';
 import { traceRiver, RIVER_DEPTH, MAX_RIVER_CUT } from './river-routing.js';
 import { computeRivers } from './hydrology.js';
-import { riverVertex, riverSurfaceAt } from './river-surface.js';
+import { riverVertex, riverSurfaceAt, computeShoreDepth } from './river-surface.js';
 import { bridgeHeightAt } from './river-bridges.js';
 import { SimplifyModifier } from '../node_modules/three/examples/jsm/modifiers/SimplifyModifier.js';
 // Relative path, not the bare "three-mesh-bvh" specifier: this project's import map (index.html)
@@ -732,7 +732,7 @@ export class World {
     }
     // Suavizar y extender un par de celdas hacia las orillas.
     const tmp = new Float32Array(flow.length);
-    for (let pass = 0; pass < 2; pass++) {
+    for (let pass = 0; pass < 6; pass++) {
       tmp.set(flow);
       for (let z = 1; z < this.size; z++) for (let x = 1; x < this.size; x++) {
         const i = z * V + x;
@@ -773,6 +773,7 @@ export class World {
     const vertices = new Map();
     const shared = new Map();
     this.computeRiverFlow();
+    computeShoreDepth(this);
     const flowAt = (x, z) => {
       const i = this.idx(x, z);
       return [this.riverFlow[i * 2], this.riverFlow[i * 2 + 1]];
@@ -780,7 +781,7 @@ export class World {
     const vertex = (x, z) => {
       const i = this.idx(x, z);
       if (vertices.has(i)) return vertices.get(i);
-      const v = riverVertex(this, x, z);
+      const v = riverVertex(this, x, z, true);
       const f = flowAt(x, z);
       v[4] = f[0]; v[5] = f[1]; v[6] = i;
       vertices.set(i, v);
@@ -802,7 +803,8 @@ export class World {
         const key = v[3] === 0 && typeof v[6] === 'string' ? v[6] : v[6];
         if (shared.has(key)) { ids.push(shared.get(key)); continue; }
         shared.set(key, positions.length / 3); ids.push(positions.length / 3);
-        positions.push(v[0], v[1], v[2]);
+        // La orilla suavizada puede caer ligeramente bajo el terreno: nunca por debajo del suelo.
+        positions.push(v[0], Math.max(v[1], this.heightAtWorld(v[0], v[2])), v[2]);
         // Same hue range as the ocean material (ocean-material.js: deep 0x247b9d, shallow
         // 0.09/0.39/0.36) so a river reads as a continuation of the sea instead of a paler,
         // unrelated blue where it reaches the coastline.
@@ -1512,9 +1514,10 @@ export class World {
       const set = this.treeMeshes[kind];
       trunk.geometry.dispose(); trunk.material.dispose();
       trunk.geometry = createTreeGeometry(kind);
-      trunk.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 });
+      const atlas = getFoliageAtlas();
+      trunk.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, map: atlas || null, alphaTest: atlas ? .4 : 0, side: THREE.DoubleSide });
       addVegetationWind(trunk.material, this._waterTimeUniform, this._windStrengthUniform, 4.2);
-      trunk.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+      trunk.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: atlas || null, alphaTest: atlas ? .4 : 0 });
       addVegetationWind(trunk.customDepthMaterial, this._waterTimeUniform, this._windStrengthUniform, 4.2);
       foliageA.visible = foliageB.visible = false;
       set.asset = true;

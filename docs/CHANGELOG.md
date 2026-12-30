@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.20.0
+
+- **Árboles con hojas detalladas:** las copas de frondosas (redondo, abedul, roble, otoño, palmera…) llevan tarjetas de hojas con alfa sobre las masas de volumen, con un atlas de follaje generado en canvas (sin descargas). Rompen la silueta de bloques; sombras con recorte por alfa. Solo en los niveles de detalle cercanos.
+- **Orillas suaves:** la línea de orilla del río sale de un campo de agua suavizado de la máscara (curva continua, no zigzag de celdas); el agua nunca queda bajo el suelo. Campo de corriente más suave (sin rayas bruscas).
+
 ## v1.19.0
 
 - **Ríos con corriente real:** campo de flujo derivado de la pendiente del agua; la superficie usa normales animadas que avanzan con la corriente (dos capas con fases opuestas), reflejo del cielo por fresnel, brillo especular del sol y espuma en orillas y tramos rápidos. Se acabaron los anillos de la versión anterior.
