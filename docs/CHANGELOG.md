@@ -8,6 +8,10 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.34.1
+
+- **Muralla élfica visible:** la muralla estaba completa (mismas piezas que las demás razas) pero era tan baja y de un verde tan parecido al pasto que parecía incompleta. Ahora es más alta y de piedra crema.
+
 ## v1.34.0
 
 - **Murallas y torres por raza** (mismo modelo, distinto tinte, altura y grosor, sin coste extra de dibujado): elfos (bajas, piedra clara verdosa, torre esbelta), enanos (altas y gruesas, piedra oscura azulada, torre ancha), orcos (empalizada pardo-rojiza, torre alta). Humanos sin cambios.

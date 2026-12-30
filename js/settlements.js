@@ -143,7 +143,7 @@ const WALL_TINT = 0x8f887a; // same stone tone the old procedural wall/tower alr
 // Aspecto de la muralla por raza (mismo modelo, distinto tinte, altura y grosor; el tinte multiplica WALL_TINT).
 const WALL_RACE_LOOK = {
   human: { tint: [1, 1, 1], y: 1, z: 1 },
-  elf: { tint: [1.32, 1.38, 1.12], y: .82, z: .8, tower: [.82, 1.12, .82] },
+  elf: { tint: [1.5, 1.42, 1.18], y: 1.02, z: .9, tower: [.82, 1.12, .82] },
   dwarf: { tint: [.72, .76, .88], y: 1.3, z: 1.35, tower: [1.18, .92, 1.18] },
   orc: { tint: [1.2, .8, .52], y: 1.18, z: .75, tower: [.95, 1.22, .95] },
 };
