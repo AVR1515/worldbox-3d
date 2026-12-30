@@ -299,6 +299,17 @@ export class CreatureManager {
     c.navFailCount = 0;
   }
 
+  // ¿Los próximos nodos de la ruta (hasta 12) siguen siendo transitables desde la posición actual?
+  _pathAheadPassable(c, from, mode, blocked) {
+    const path = c.navPath, end = Math.min(path.length, c.navPathIndex + 12);
+    let prev = from;
+    for (let i = c.navPathIndex; i < end; i++) {
+      if (!this.navigation.isLinePassable(prev, path[i], mode, blocked)) return false;
+      prev = path[i];
+    }
+    return true;
+  }
+
   _resolveMovementTarget(c, target) {
     if (!target) return null;
     const mode = c.flying ? 'air' : (c.type === 'fish' ? 'water' : 'land');
@@ -323,7 +334,13 @@ export class CreatureManager {
     }
     const destinationChanged = !c.navDestination ||
       Math.hypot(c.navDestination.x - target.x, c.navDestination.z - target.z) > 2.2;
-    const revisionChanged = c.navRevision !== (this.world.navigationRevision || 0);
+    let revisionChanged = c.navRevision !== (this.world.navigationRevision || 0);
+    // El mundo cambió (una casa, un puente, terreno lejano…): antes todos los NPCs con ruta la recalculaban.
+    // Si el tramo que falta por recorrer sigue siendo transitable, se conserva la ruta y solo se actualiza la revisión.
+    if (revisionChanged && !destinationChanged && c.navPath?.length && c.navPathIndex < c.navPath.length && this._pathAheadPassable(c, from, mode, blocked)) {
+      c.navRevision = this.world.navigationRevision || 0;
+      revisionChanged = false;
+    }
     if (destinationChanged) c.navFailCount = 0;
     if ((destinationChanged || revisionChanged || !c.navPath?.length) && c.repathTimer <= 0 && !c.navPathPending) {
       // Queued instead of resolved inline: a moment where many creatures all need a real A*

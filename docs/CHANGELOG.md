@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.40.2 — Recálculo de rutas
+
+- Cuando cambiaba la revisión de navegación del mundo (una casa nueva, un puente, terreno), todos los NPCs con ruta la recalculaban. Ahora, si los próximos 12 nodos siguen siendo transitables, la ruta se conserva y solo se actualiza la revisión.
+- `traversalCost` (se llama por cada nodo vecino de A*) ya no crea arrays por celda ni consulta puentes si el mundo no tiene ninguno.
+- Medición (partidas de ~300–550 criaturas, mundos distintos cada vez): ~1200 búsquedas A* cada 90 s simulados, casi todas cortas; el coste de `traversalCost` bajó de ~5–6 % a ~3–4 % del perfil. El número de búsquedas no cambió en estas partidas: la mayoría las provocan destinos nuevos y rutas fallidas, no cambios del mundo.
+
 ## v1.40.1 — Consulta de obstáculos de los NPCs
 
 - `isNavigationBlockedGrid` (la usan la búsqueda de rutas y el movimiento) hacía una consulta espacial por celda cada vez. Ahora consulta un mapa de celdas bloqueadas (1 byte por vértice) que se reconstruye solo cuando cambian casas, murallas, torres o edificios. En el perfil de una partida con ~550 criaturas, `queryRadius` y `isNavigationBlockedGrid` pasaron de ~15 % del tiempo propio a no aparecer entre los primeros.

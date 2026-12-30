@@ -104,16 +104,16 @@ export class NavigationGrid {
     if (world.lava?.[index]) return mode === 'air' ? 8 : Infinity;
     const water = world.isWater(vx, vz);
     const frozen = world.ice?.[index] === 1;
-    const [wx, wz] = world.gridToWorld(vx, vz);
-    const bridgeY = world.bridgeHeightAtWorld?.(wx, wz);
+    const hasBridges = world._bridgeCells?.size > 0;
+    const bridgeY = hasBridges ? world.bridgeHeightAtWorld(vx - world.half, vz - world.half) : null;
     if (mode === 'water' && (!water || frozen)) return Infinity;
     if (mode === 'land' && water && !frozen && bridgeY == null) return Infinity;
     if (mode !== 'air' && isBlocked?.(vx, vz)) return Infinity;
 
     let cost = 1;
     if (mode === 'land') {
-      const [fx, fz] = world.gridToWorld(fromX, fromZ);
-      const fromHeight = world.bridgeHeightAtWorld?.(fx, fz) ?? world.height[world.idx(fromX, fromZ)];
+      const fromBridge = hasBridges ? world.bridgeHeightAtWorld(fromX - world.half, fromZ - world.half) : null;
+      const fromHeight = fromBridge ?? world.height[world.idx(fromX, fromZ)];
       const slope = Math.abs((bridgeY ?? world.height[index]) - fromHeight);
       if (slope > 2.8) return Infinity;
       cost += slope * 1.7;
