@@ -8,6 +8,15 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.21.0
+
+- **Agua de río rehecha:** la malla ya no se recorta contra el terreno celda a celda. Se extiende 2 celdas más allá del cauce y el shader calcula la profundidad real de cada píxel (agua − terreno suavizado): orilla continua, transparencia gradual sobre el fondo, color por profundidad y franja de espuma en la orilla.
+- **Corriente sin rayas:** campo de flujo mucho más suave y advección más corta (sin cizalla entre celdas).
+- **Costa suave:** la franja de playa se suaviza al generar el terreno (curva continua, no escalera).
+- **Atmósfera:** gradación final (sombras frías / luces cálidas, contraste suave, viñeta ligera).
+- **Troncos:** troncos con segmentos curvos y afinado, raíces abiertas en la base y ramas bifurcadas con ramitas.
+- Tests de malla de río adaptados al nuevo diseño (el agua fuera del cauce no flota más de 10 cm sobre el suelo).
+
 ## v1.20.0
 
 - **Árboles con hojas detalladas:** las copas de frondosas (redondo, abedul, roble, otoño, palmera…) llevan tarjetas de hojas con alfa sobre las masas de volumen, con un atlas de follaje generado en canvas (sin descargas). Rompen la silueta de bloques; sombras con recorte por alfa. Solo en los niveles de detalle cercanos.

@@ -252,5 +252,23 @@ export function generateBaseTerrain({
   // Erosión hidráulica: valles en V, laderas suavizadas y crestas naturales. El archipiélago conserva
   // su reparto de tierra (fijado por tests y por el diseño de sus canales).
   if (!islands && mountainLevel > 0) erodeTerrain(height, size, { seed, waterLevel, maxHeight, strength: mountainLevel === 2 ? 1.25 : 1 });
+  smoothShoreline(height, size, waterLevel);
   return { height, moisture, jitter, rngState: rngState >>> 0 };
+}
+
+// Suaviza el terreno en la franja de la costa (cerca del nivel del mar) para que la línea de playa sea una
+// curva continua y no una escalera de celdas. Solo mueve alturas dentro de ±1.5 del nivel del agua.
+function smoothShoreline(height, size, waterLevel) {
+  const V = size + 1, tmp = new Float32Array(height.length);
+  for (let pass = 0; pass < 3; pass++) {
+    tmp.set(height);
+    for (let z = 1; z < size; z++) for (let x = 1; x < size; x++) {
+      const i = z * V + x, h = height[i], d = Math.abs(h - waterLevel);
+      if (d > 1.5) continue;
+      const avg = (h * 4 + height[i - 1] * 2 + height[i + 1] * 2 + height[i - V] * 2 + height[i + V] * 2
+        + height[i - V - 1] + height[i - V + 1] + height[i + V - 1] + height[i + V + 1]) / 16;
+      tmp[i] = h + (avg - h) * (1 - d / 1.5) * 0.9;
+    }
+    height.set(tmp);
+  }
 }

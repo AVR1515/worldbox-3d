@@ -298,7 +298,14 @@ export class RenderSystem {
     const output = new OutputPass();
     output.material.fragmentShader = output.material.fragmentShader.replace('gl_FragColor = texture2D( tDiffuse, vUv );', `gl_FragColor = texture2D( tDiffuse, vUv );
       float luminance = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-      gl_FragColor.rgb = mix(vec3(luminance), gl_FragColor.rgb, 0.86);`);
+      gl_FragColor.rgb = mix(vec3(luminance), gl_FragColor.rgb, 0.9);
+      // Gradación: sombras algo frías y luces cálidas (separación tonal), contraste suave y viñeta ligera.
+      float gradeL = clamp(luminance, 0.0, 1.0);
+      gl_FragColor.rgb *= mix(vec3(0.94, 0.99, 1.05), vec3(1.05, 1.01, 0.93), smoothstep(0.08, 0.6, gradeL));
+      gl_FragColor.rgb = (gl_FragColor.rgb - 0.18) * 1.08 + 0.18;
+      vec2 vg = vUv - 0.5;
+      gl_FragColor.rgb *= 1.0 - dot(vg, vg) * 0.55;
+      gl_FragColor.rgb = max(gl_FragColor.rgb, 0.0);`);
     this.composer.addPass(output);
     // SMAA replaces the antialiasing the canvas context would normally provide: once the scene
     // renders into the composer's offscreen buffers, the renderer's own `antialias: true` no

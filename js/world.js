@@ -732,7 +732,7 @@ export class World {
     }
     // Suavizar y extender un par de celdas hacia las orillas.
     const tmp = new Float32Array(flow.length);
-    for (let pass = 0; pass < 6; pass++) {
+    for (let pass = 0; pass < 14; pass++) {
       tmp.set(flow);
       for (let z = 1; z < this.size; z++) for (let x = 1; x < this.size; x++) {
         const i = z * V + x;
@@ -766,69 +766,51 @@ export class World {
       this.group.remove(this.riverMesh);
       this.riverMesh.geometry.dispose();
     }
-    const positions = [];
-    const colors = [];
-    const flows = [];
-    const indices = [];
-    const vertices = new Map();
-    const shared = new Map();
+    const positions = [], colors = [], flows = [], indices = [];
     this.computeRiverFlow();
-    computeShoreDepth(this);
-    const flowAt = (x, z) => {
-      const i = this.idx(x, z);
-      return [this.riverFlow[i * 2], this.riverFlow[i * 2 + 1]];
-    };
-    const vertex = (x, z) => {
-      const i = this.idx(x, z);
-      if (vertices.has(i)) return vertices.get(i);
-      const v = riverVertex(this, x, z, true);
-      const f = flowAt(x, z);
-      v[4] = f[0]; v[5] = f[1]; v[6] = i;
-      vertices.set(i, v);
-      return v;
-    };
-    const triangle = (points) => {
-      const clipped = [];
-      for (let k = 0; k < 3; k++) {
-        const a = points[k], b = points[(k + 1) % 3];
-        if (a[3] >= 0) clipped.push(a);
-        if ((a[3] >= 0) !== (b[3] >= 0)) {
-          const t = a[3] / (a[3] - b[3]);
-          clipped.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t), 0, lerp(a[4], b[4], t), lerp(a[5], b[5], t), a[6] < b[6] ? `${a[6]}_${b[6]}` : `${b[6]}_${a[6]}`]);
+    const V = this.verts, size = this.size;
+    // Malla de agua dilatada 2 celdas más allá de la máscara: la orilla ya no la recorta la malla sino el
+    // shader, píxel a píxel, con la profundidad real (agua − terreno interpolado). Así el borde es una curva
+    // suave y el agua se vuelve transparente de forma gradual sobre el fondo, como en los juegos actuales.
+    const ring = new Int8Array(this.n).fill(-1), surfaceY = new Float32Array(this.n);
+    const queue = [];
+    for (let i = 0; i < this.n; i++) if (this.riverMask[i]) { ring[i] = 0; surfaceY[i] = this.riverHeight[i]; queue.push(i); }
+    for (let r = 1; r <= 2; r++) {
+      const next = [];
+      for (const i of queue) {
+        const x = i % V, z = (i - x) / V;
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, zz = z + dz; if (xx < 0 || zz < 0 || xx > size || zz > size) continue;
+          const j = zz * V + xx; if (ring[j] >= 0) continue;
+          let sum = 0, w = 0;
+          for (let ez = -1; ez <= 1; ez++) for (let ex = -1; ex <= 1; ex++) {
+            const x2 = xx + ex, z2 = zz + ez; if (x2 < 0 || z2 < 0 || x2 > size || z2 > size) continue;
+            const k = z2 * V + x2; if (ring[k] >= 0 && ring[k] < r) { if (!ex && !ez) continue; const wt = 1 / Math.hypot(ex, ez); sum += surfaceY[k] * wt; w += wt; }
+          }
+          if (!w) continue;
+          ring[j] = r; surfaceY[j] = sum / w; next.push(j);
         }
       }
-      if (clipped.length < 3) return;
-      const ids = [];
-      for (const v of clipped) {
-        const key = v[3] === 0 && typeof v[6] === 'string' ? v[6] : v[6];
-        if (shared.has(key)) { ids.push(shared.get(key)); continue; }
-        shared.set(key, positions.length / 3); ids.push(positions.length / 3);
-        // La orilla suavizada puede caer ligeramente bajo el terreno: nunca por debajo del suelo.
-        positions.push(v[0], Math.max(v[1], this.heightAtWorld(v[0], v[2])), v[2]);
-        // Same hue range as the ocean material (ocean-material.js: deep 0x247b9d, shallow
-        // 0.09/0.39/0.36) so a river reads as a continuation of the sea instead of a paler,
-        // unrelated blue where it reaches the coastline.
-        // Poco profundo: agua clara verdosa sobre cantos y arena; hondo: verde azulado oscuro.
-        const depthT = Math.min(1, v[3] / 0.85), deep = depthT * depthT * (3 - 2 * depthT);
-        let cr = lerp(0.30, 0.06, deep), cg = lerp(0.47, 0.27, deep), cb = lerp(0.42, 0.34, deep), ca = lerp(0.42, 0.94, Math.sqrt(depthT));
-        // Desembocadura: cerca del nivel del mar el agua toma el color y la opacidad del océano, sin costura.
-        const mouth = 1 - Math.min(1, Math.max(0, (v[1] - CONFIG.WATER_LEVEL) / 0.7));
-        cr = lerp(cr, 0.09, mouth); cg = lerp(cg, 0.39, mouth); cb = lerp(cb, 0.38, mouth); ca = lerp(ca, 0.9, mouth * mouth);
-        colors.push(cr, cg, cb, ca);
-        flows.push(v[4], v[5]);
-      }
-      for (let k = 1; k < clipped.length - 1; k++) indices.push(ids[0], ids[k], ids[k + 1]);
+      queue.length = 0; queue.push(...next);
+    }
+    const vid = new Int32Array(this.n).fill(-1);
+    const useVertex = i => {
+      if (vid[i] >= 0) return vid[i];
+      const x = i % V, z = (i - x) / V, ground = this.height[i];
+      // Fuera del cauce el agua nunca flota más de unos centímetros sobre un suelo más bajo.
+      const y = ring[i] === 0 ? surfaceY[i] : Math.min(surfaceY[i], ground + 0.1);
+      const mouth = 1 - Math.min(1, Math.max(0, (y - CONFIG.WATER_LEVEL) / 0.7));
+      positions.push(x - this.half, y, z - this.half);
+      colors.push(0, 0, 0, mouth);
+      flows.push(this.riverFlow[i * 2], this.riverFlow[i * 2 + 1]);
+      return vid[i] = positions.length / 3 - 1;
     };
-    for (let z = 0; z < this.size; z++) {
-      for (let x = 0; x < this.size; x++) {
-        const a = this.idx(x, z), b = this.idx(x + 1, z), c = this.idx(x, z + 1), d = this.idx(x + 1, z + 1);
-        if (this.riverMask[a] || this.riverMask[c] || this.riverMask[b]) {
-          triangle([vertex(x, z), vertex(x, z + 1), vertex(x + 1, z)]);
-        }
-        if (this.riverMask[b] || this.riverMask[c] || this.riverMask[d]) {
-          triangle([vertex(x + 1, z), vertex(x, z + 1), vertex(x + 1, z + 1)]);
-        }
-      }
+    for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
+      const a = z * V + x, b = a + 1, c = a + V, d = c + 1;
+      if (ring[a] < 0 && ring[b] < 0 && ring[c] < 0 && ring[d] < 0) continue;
+      if (ring[a] < 0 || ring[b] < 0 || ring[c] < 0 || ring[d] < 0) continue; // solo celdas con nivel de agua definido en las 4 esquinas
+      const ia = useVertex(a), ib = useVertex(b), ic = useVertex(c), id = useVertex(d);
+      indices.push(ia, ic, ib, ib, ic, id);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3));
@@ -850,49 +832,95 @@ export class World {
     // time forced a fresh WebGLProgram compile per rebuild — cheap for the old unlit
     // MeshBasicMaterial, but a multi-frame main-thread stall for a lit shader, especially once
     // compiled several times in a row while sculpting terrain.
+    // Textura con las alturas del terreno: el shader del agua calcula la profundidad real de cada píxel.
+    // Terreno suavizado solo en torno al agua: el contorno de profundidad 0 sale como una curva limpia.
+    if (!this._riverGround || this._riverGround.image.data.length !== this.n) {
+      this._riverGround?.dispose();
+      this._riverGround = new THREE.DataTexture(new Float32Array(this.n), this.verts, this.verts, THREE.RedFormat, THREE.FloatType);
+      this._riverGround.minFilter = this._riverGround.magFilter = THREE.NearestFilter;
+    }
+    {
+      const g = this._riverGround.image.data; g.set(this.height);
+      const cells = [];
+      for (let i = 0; i < this.n; i++) if (ring[i] >= 0) cells.push(i);
+      const tmpG = new Float32Array(cells.length);
+      for (let pass = 0; pass < 3; pass++) {
+        for (let k = 0; k < cells.length; k++) {
+          const i = cells[k], x = i % V; if (x < 1 || x >= size || i < V || i >= this.n - V) { tmpG[k] = g[i]; continue; }
+          tmpG[k] = (g[i] * 4 + g[i - 1] * 2 + g[i + 1] * 2 + g[i - V] * 2 + g[i + V] * 2 + g[i - V - 1] + g[i - V + 1] + g[i + V - 1] + g[i + V + 1]) / 16;
+        }
+        for (let k = 0; k < cells.length; k++) g[cells[k]] = tmpG[k];
+      }
+    }
+    this._riverGround.needsUpdate = true;
+    if (!this._riverUniforms) this._riverUniforms = { uRvGround: { value: null }, uRvGrid: { value: 1 }, uRvHalf: { value: 1 } };
+    this._riverUniforms.uRvGround.value = this._riverGround;
+    this._riverUniforms.uRvGrid.value = this.verts; this._riverUniforms.uRvHalf.value = this.half;
     if (!this._riverMaterial) {
       const mat = new THREE.MeshPhongMaterial({
         vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-        specular: 0x8fa3b2, shininess: 120,
-        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+        specular: 0xb6c6d0, shininess: 150,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
       });
-      const uTime = this._waterTimeUniform;
+      const uTime = this._waterTimeUniform, ru = this._riverUniforms;
       mat.onBeforeCompile = shader => {
         shader.uniforms.uTime = uTime;
+        Object.assign(shader.uniforms, ru);
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nvarying vec3 vRiverPosition; varying vec2 vFlow; attribute vec2 aFlow;')
           .replace('#include <begin_vertex>', `#include <begin_vertex>
           vRiverPosition = position; vFlow = aFlow;`);
         shader.fragmentShader = shader.fragmentShader
           .replace('#include <common>', `#include <common>
-            uniform float uTime; varying vec3 vRiverPosition; varying vec2 vFlow;
+            uniform float uTime; uniform sampler2D uRvGround; uniform float uRvGrid; uniform float uRvHalf;
+            varying vec3 vRiverPosition; varying vec2 vFlow;
+            float rvGround(vec2 p) {
+              vec2 cell = clamp(p + uRvHalf, vec2(0.0), vec2(uRvGrid - 1.0001));
+              vec2 base = floor(cell), f = fract(cell);
+              float a = texture2D(uRvGround, (base + vec2(.5,.5)) / uRvGrid).r;
+              float b = texture2D(uRvGround, (base + vec2(1.5,.5)) / uRvGrid).r;
+              float c = texture2D(uRvGround, (base + vec2(.5,1.5)) / uRvGrid).r;
+              float d = texture2D(uRvGround, (base + vec2(1.5,1.5)) / uRvGrid).r;
+              return f.x + f.y <= 1.0 ? a + (b - a) * f.x + (c - a) * f.y : b * (1.0 - f.y) + c * (1.0 - f.x) + d * (f.x + f.y - 1.0);
+            }
             float rvHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
             float rvNoise(vec2 p) {
               vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
               return mix(mix(rvHash(i), rvHash(i + vec2(1.0, 0.0)), f.x), mix(rvHash(i + vec2(0.0, 1.0)), rvHash(i + vec2(1.0, 1.0)), f.x), f.y);
             }
-            // Altura de ola: estirada a lo largo de la corriente cuando el agua corre rápido.
+            // Altura de ola en coordenadas (a lo largo, a través) de la corriente: ondas alargadas río abajo.
             float rvWave(vec2 p, vec2 dir, float stretch) {
               vec2 q = vec2(dot(p, dir) * stretch, dot(p, vec2(-dir.y, dir.x)));
-              return rvNoise(q * 1.4) * 0.6 + rvNoise(q * 3.1 + 7.0) * 0.32 + rvNoise(q * 6.2 + 3.0) * 0.08;
+              return rvNoise(q * 1.3) * 0.55 + rvNoise(q * 2.9 + 7.0) * 0.3 + rvNoise(q * 6.1 + 3.0) * 0.15;
             }`)
           .replace('#include <color_fragment>', `#include <color_fragment>
+            float rvDepth = vRiverPosition.y - rvGround(vRiverPosition.xz);
+            if (rvDepth < 0.012) discard;
+            float mouthK = diffuseColor.a;
+            float depthT = clamp(rvDepth / 1.1, 0.0, 1.0);
+            float deepK = depthT * depthT * (3.0 - 2.0 * depthT);
+            vec3 shallowC = vec3(0.34, 0.50, 0.42), deepC = vec3(0.04, 0.22, 0.30);
+            vec3 waterC = mix(shallowC, deepC, deepK);
+            waterC = mix(waterC, vec3(0.09, 0.39, 0.38), mouthK);
+            float waterA = mix(0.16, 0.95, sqrt(deepK)) * smoothstep(0.012, 0.16, rvDepth);
+            waterA = mix(waterA, max(waterA, 0.9 * smoothstep(0.012, 0.16, rvDepth)), mouthK);
+            diffuseColor = vec4(waterC, waterA);
             float spd = length(vFlow);
             vec2 rvDir = spd > 0.02 ? vFlow / spd : vec2(0.7, 0.7);
-            float rvStretch = mix(1.0, 0.55, smoothstep(0.3, 1.4, spd));
-            // Dos capas desplazadas por la corriente con fases opuestas: el agua avanza sin estirarse ni saltar.
-            float ph0 = fract(uTime * 0.32), ph1 = fract(uTime * 0.32 + 0.5);
+            float rvStretch = mix(1.0, 0.5, smoothstep(0.3, 1.4, spd));
+            float ph0 = fract(uTime * 0.3), ph1 = fract(uTime * 0.3 + 0.5);
             float rvBlend = abs(ph0 * 2.0 - 1.0);
             vec2 drift = vec2(0.05, 0.035) * uTime;
-            vec2 rp0 = vRiverPosition.xz - vFlow * ph0 * 1.7 + drift, rp1 = vRiverPosition.xz - vFlow * ph1 * 1.7 + drift;
-            float shoreT = 1.0 - smoothstep(0.45, 0.85, diffuseColor.a);
+            vec2 rp0 = vRiverPosition.xz - vFlow * ph0 * 1.0 + drift, rp1 = vRiverPosition.xz - vFlow * ph1 * 1.0 + drift;
             float wv = mix(rvWave(rp0, rvDir, rvStretch), rvWave(rp1, rvDir, rvStretch), rvBlend);
-            diffuseColor.rgb *= 0.78 + wv * 0.22;
-            // Espuma: en las orillas y en los tramos rápidos, rota por ruido (sin bordes duros).
-            float foamN = mix(rvNoise(rp0 * 3.1), rvNoise(rp1 * 3.1), rvBlend);
-            float foam = smoothstep(0.64, 0.86, foamN) * (shoreT * 0.7 + smoothstep(1.1, 2.0, spd) * 0.55);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.95, 0.94), clamp(foam, 0.0, 0.7));
-            diffuseColor.a = max(diffuseColor.a, foam * 0.9);`)
+            diffuseColor.rgb *= 0.82 + wv * 0.24;
+            // Espuma: franja en la orilla (por profundidad real) y en los tramos rápidos, rota por ruido.
+            float foamN = mix(rvNoise(rp0 * 2.6), rvNoise(rp1 * 2.6), rvBlend);
+            float shoreFoam = (1.0 - smoothstep(0.03, 0.3, rvDepth)) * smoothstep(0.35, 0.7, foamN + 0.15);
+            float rapidFoam = smoothstep(0.62, 0.85, foamN) * smoothstep(1.2, 2.0, spd) * 0.6;
+            float foam = clamp(shoreFoam + rapidFoam, 0.0, 0.85) * (1.0 - mouthK * 0.5);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.96, 0.95), foam);
+            diffuseColor.a = max(diffuseColor.a, foam * 0.92 * smoothstep(0.012, 0.08, rvDepth));`)
           .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
             {
               float e = 0.08;
@@ -906,7 +934,7 @@ export class World {
           .replace('#include <opaque_fragment>', `
             float fres = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
             outgoingLight = mix(outgoingLight, fogColor * 1.0, clamp(fres * 0.45, 0.0, 0.5));
-            diffuseColor.a = mix(diffuseColor.a, 1.0, fres * 0.35);
+            diffuseColor.a = mix(diffuseColor.a, 1.0, fres * 0.3 * smoothstep(0.02, 0.2, rvDepth));
             #include <opaque_fragment>`);
       };
       this._riverMaterial = mat;

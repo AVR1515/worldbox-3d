@@ -217,8 +217,23 @@ export function createTreeGeometry(kind, level = 0) {
   } else {
     const palette = autumn ? [0x8b3417, 0xe2993a] : cypress ? [0x14391f, 0x5f8a45] : oak ? [0x25521f, 0xa0c25a] : birch ? [0x3f6c2e, 0xb9d06a] : dry ? [0x5f7034, 0xb4b266] : [0x1c4524, 0x8cb356];
     const trunkTop = dry ? 2.7 : cypress ? 2.2 : 2.9;
-    parts.push(limb([0, 0, 0], [.06, trunkTop, 0], birch ? .1 : cypress ? .12 : oak ? .3 : .21, birch ? .05 : cypress ? .06 : oak ? .13 : .09, radial, barkColor));
-    if (level === 0) parts.push(limb([0, -.05, 0], [0, .3, 0], birch ? .24 : .34, birch ? .15 : .21, 7, (x, y) => _mix(0x3d2c20, 0x4f3a2b, y + .1)));
+    const rBase = birch ? .1 : cypress ? .12 : oak ? .3 : .21, rTop = birch ? .05 : cypress ? .06 : oak ? .13 : .09;
+    // Tronco en segmentos con ligera curva y afinado (no un cilindro recto), más raíces abiertas en la base.
+    const segs = level === 0 ? 4 : level === 1 ? 2 : 1;
+    let prevT = [0, 0, 0];
+    for (let k = 1; k <= segs; k++) {
+      const t = k / segs, sway = Math.sin(t * 2.6 + 1.1) * .07 * (birch ? 1.6 : 1);
+      const cur = [.06 * t + sway, trunkTop * t, Math.cos(t * 2.1) * .05];
+      parts.push(limb(prevT, cur, rBase + (rTop - rBase) * ((k - 1) / segs), rBase + (rTop - rBase) * t, radial, barkColor));
+      prevT = cur;
+    }
+    if (level === 0) {
+      parts.push(limb([0, -.05, 0], [0, .3, 0], birch ? .24 : .34, birch ? .15 : .21, 7, (x, y) => _mix(0x3d2c20, 0x4f3a2b, y + .1)));
+      if (!birch && !cypress) for (let r = 0; r < 4; r++) {
+        const a = r * 1.7 + .4, len = oak ? .55 : .42;
+        parts.push(limb([Math.cos(a) * .1, .32, Math.sin(a) * .1], [Math.cos(a) * len, -.03, Math.sin(a) * len], oak ? .12 : .09, .03, 4, (x, y) => _mix(0x33261b, 0x4a3828, y + .3)));
+      }
+    }
     let blobs;
     if (dry) {
       blobs = [[0, 3.05, 0, 1.45, .34, 1.4], [.7, 2.8, .3, 1.0, .28, .95], [-.7, 2.85, -.25, 1.0, .28, 1.0], [.1, 2.7, -.8, .9, .26, .85]];
@@ -235,7 +250,11 @@ export function createTreeGeometry(kind, level = 0) {
     const order = level === 0 ? blobs : [blobs[0], ...blobs.slice(1)]; // el primero siempre es la masa principal
     for (let i = 0; i < count; i++) {
       const [x, y, z, rx, ry, rz] = order[i];
-      if (level === 0 && i > 0 && i < 4 && !dry) parts.push(limb([0, 1.75 + i * .18, 0], [x * .62, y - ry * .55, z * .62], .06, .028, 4, barkColor));
+      if (level === 0 && i > 0 && i < 4 && !dry) {
+        const from = [0, 1.75 + i * .18, 0], to = [x * .62, y - ry * .55, z * .62], mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + .12, (from[2] + to[2]) / 2];
+        parts.push(limb(from, mid, oak ? .09 : .065, .045, 4, barkColor), limb(mid, to, .045, .022, 4, barkColor));
+        parts.push(limb(mid, [mid[0] + z * .28, mid[1] + .5, mid[2] - x * .28], .028, .014, 3, barkColor));
+      }
       parts.push(leafBlob(x, y, z, rx, ry, rz, level === 0 ? 1 : 0, 31 + i * 17, palette[0], palette[1], i === 0 ? .06 : (i % 3) * .03));
       // Hojas en tarjetas alrededor de la copa (no en secas ni cipreses): solo en los niveles cercanos.
       if (!dry && !cypress && level < 2) cards.push(leafCards(x, y, z, rx * .98, ry * .98, rz * .98, level === 0 ? (i === 0 ? 20 : 12) : (i === 0 ? 9 : 4), 91 + i * 13, palette[0], palette[1], Math.max(rx, rz) * (level === 0 ? .62 : .8)));
