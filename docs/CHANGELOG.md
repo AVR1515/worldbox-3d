@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.38.0 — Plano orgánico y edificios singulares (tercera fase del rediseño)
+
+- **Plano orgánico:** una deformación suave de baja frecuencia (`organicWarp`) curva las manzanas; casas y calles usan la misma, así siguen alineadas. La plaza central no se mueve y el efecto crece con la distancia.
+- **Edificios singulares por raza** (`js/city-landmarks.js`), en tres parcelas reservadas junto a la plaza: templo (nivel 1), molino (nivel 2) y salón mayor (nivel 3). Humanos: capilla con campanario, molino de viento, salón con estandartes. Elfos: santuario-árbol, pabellón de hierbas, pabellón del concejo. Enanos: santuario-forja, castillete de mina, gran salón de piedra. Orcos: tótems, tambor de guerra, casa larga con cuernos.
+- Los edificios son deterministas (no añaden campos al guardado): una partida antigua con casas en esas parcelas simplemente no los dibuja. Cada uno nivela su terraza al subir de nivel.
+- Aún sin colisión de navegación (las criaturas pueden atravesarlos).
+
 ## v1.37.0 — Casas con más detalle (segunda fase del rediseño)
 
 - Tejado a dos aguas con tejas en bandas de dos tonos, aleros con fascia y cumbrera (antes un prisma liso).

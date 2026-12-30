@@ -1,7 +1,8 @@
 import { buildTerrainRoad, mergeRoads, createRoadMaterial } from './terrain-roads.js';
 import { planRiverBridges, buildBridgeGeometry } from './river-bridges.js';
-import { cityPlots, cityStreets, cityDetails, cityBoundary, cityWallPieces, wallSpanHeights, createTownhouse, CITY_BLOCK } from './city-layout.js';
+import { cityPlots, plotAt, cityStreets, cityDetails, cityBoundary, cityWallPieces, wallSpanHeights, createTownhouse, CITY_BLOCK } from './city-layout.js';
 import { reuseRoadNetwork, roadEdgeKey, softenRoad, existingRoadPath } from './road-network.js';
+import { isLandmarkPlot, LANDMARKS } from './city-landmarks.js';
 import { cityRoadBounds, cityRoadAccess, outsideCities, exteriorRoad } from './city-roads.js';
 import * as THREE from 'three';
 import { CIVILIZED_TYPES } from './creatures.js';
@@ -1160,6 +1161,7 @@ export class SettlementManager {
     const radius = RADIUS_BY_LEVEL[Math.min(3, s.level + (expand ? 1 : 0))];
     for (const plot of cityPlots(s, radius)) {
       const { x, z } = plot;
+      if (isLandmarkPlot(plot.col, plot.row)) continue; // parcela reservada a un edificio singular
       const [vx, vz] = world.worldToGrid(x, z);
       if (world.isWater(vx, vz) || !this._plotReliefOk(x, z, 2.4)) continue;
       let tooClose = false;
@@ -1271,6 +1273,7 @@ export class SettlementManager {
       const { x, z } = plot;
       // The four founding plots are reserved for homes, including vacant ones.
       if (Math.abs(x - s.x) < CITY_BLOCK && Math.abs(z - s.z) < CITY_BLOCK) continue;
+      if (isLandmarkPlot(plot.col, plot.row)) continue;
       const [vx, vz] = world.worldToGrid(x, z);
       if (world.isWater(vx, vz) || !this._plotReliefOk(x, z, 1.8)) continue;
       let tooClose = false;
@@ -2345,6 +2348,7 @@ export class SettlementManager {
     // (antes las defensas se levantaban sobre el relieve viejo y quedaban hundidas o flotando).
     if (s.level > previousLevel) {
       this._prepareSettlementGround(s, s.level);
+      for (const spec of LANDMARKS) if (s.level >= spec.minLevel) { const q = plotAt(s, spec.col, spec.row); this._levelPad(q.x, q.z, 3.6); }
       for (const h of s.houses) this._syncHouseInstance(s, h, true);
       for (const f of s.farms) this._syncFarmInstance(f, true);
       this._maybeAddDock(s);

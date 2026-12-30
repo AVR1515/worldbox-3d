@@ -1,8 +1,20 @@
 import * as THREE from 'three';
+import { LANDMARKS, landmarkGeometry } from './city-landmarks.js';
 import { mergeGeometries } from '../node_modules/three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const CITY_BLOCK = 3.6;
 const _jh = (a, b, k) => { const v = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+// Ruido de valor suave (retícula entera + interpolación): deformación de baja frecuencia del plano de la ciudad.
+function _vnoise(x, z, k) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+  const a = _jh(ix, iz, k), b = _jh(ix + 1, iz, k), c = _jh(ix, iz + 1, k), d = _jh(ix + 1, iz + 1, k);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+// Deformación orgánica del plano: las manzanas se curvan suavemente (calles y casas usan la MISMA, así siguen alineadas).
+export function organicWarp(x, z) {
+  return [(_vnoise(x * .105, z * .105, 21) - .5) * 1.7, (_vnoise(x * .105 + 7.3, z * .105 - 3.1, 22) - .5) * 1.7];
+}
 
 // Estilos por raza: proporciones, paleta y tejado propios. «human» es el original (no cambiar: las partidas guardadas lo usan).
 export const HOUSE_STYLES = {
@@ -105,6 +117,13 @@ export function createTownhouse(variant, style = 'human') {
   return geometry;
 }
 
+// Posición (con la deformación orgánica) de una parcela concreta de la retícula.
+export function plotAt(s, col, row) {
+  const dx = (col + .5) * CITY_BLOCK, dz = (row + .5) * CITY_BLOCK;
+  const [wx, wz] = organicWarp(s.x + dx, s.z + dz), inner = Math.max(0, Math.min(1, Math.hypot(dx, dz) / 6));
+  return { x: s.x + dx + wx * inner, z: s.z + dz + wz * inner };
+}
+
 // Stable plots: growth fills the centre first without moving existing residents.
 export function cityPlots(s, radius) {
   const plots = [];
@@ -115,7 +134,8 @@ export function cityPlots(s, radius) {
     if (Math.hypot(Math.abs(dx) + CITY_BLOCK / 2, Math.abs(dz) + CITY_BLOCK / 2) > boundary) continue;
     // La puerta mira a la avenida central más cercana: en los flancos este/oeste, hacia el eje N-S; en el resto, hacia el E-O.
     const rotationY = Math.abs(dx) > Math.abs(dz) * 1.6 ? (dx > 0 ? -Math.PI / 2 : Math.PI / 2) : (dz > 0 ? Math.PI : 0);
-    plots.push({ x: s.x + dx, z: s.z + dz, col, row, rotationY });
+    const [wx, wz] = organicWarp(s.x + dx, s.z + dz), inner = Math.max(0, Math.min(1, Math.hypot(dx, dz) / 6));
+    plots.push({ x: s.x + dx + wx * inner, z: s.z + dz + wz * inner, col, row, rotationY });
   }
   return plots.sort((a, b) => Math.hypot(a.col + .5, a.row + .5) - Math.hypot(b.col + .5, b.row + .5) || a.row - b.row || a.col - b.col);
 }
@@ -224,7 +244,9 @@ export function cityWallPieces(s) {
 // nodo da el mismo desplazamiento en todas las calles que lo comparten, así los cruces siguen unidos.
 export function streetNode(s, col, row) {
   if (!col && !row) return [s.x, s.z]; // el centro cívico no se mueve
-  return [s.x + col * CITY_BLOCK + (_jh(col, row, 1) - .5) * .9, s.z + row * CITY_BLOCK + (_jh(col, row, 2) - .5) * .9];
+  const bx = s.x + col * CITY_BLOCK, bz = s.z + row * CITY_BLOCK;
+  const [wx, wz] = organicWarp(bx, bz), inner = Math.max(0, Math.min(1, Math.hypot(col, row) * CITY_BLOCK / 6));
+  return [bx + wx * inner + (_jh(col, row, 1) - .5) * .9, bz + wz * inner + (_jh(col, row, 2) - .5) * .9];
 }
 // Tramo curvo entre dos nodos: un punto intermedio desplazado de lado y otro más suave, para que no sea una recta.
 function streetPath(a, b, ka, kb) {
@@ -322,6 +344,24 @@ export function cityDetails(world, settlements) {
       parts.push(g);
     }
   }
+  // Edificios singulares (capilla/santuario, molino, salón) en parcelas reservadas junto a la plaza.
+  if (world.isWater) for (const s of settlements) {
+    if (!s.houses.some(h => h.gridPlot)) continue;
+    for (const spec of LANDMARKS) {
+      if (s.level < spec.minLevel) continue;
+      const { x, z } = plotAt(s, spec.col, spec.row);
+      if ([...s.houses, ...(s.farms || [])].some(h => Math.hypot(h.x - x, h.z - z) < 2.3)) continue;
+      const [gx, gz] = world.worldToGrid(x, z);
+      if (!world.inBounds(gx, gz) || world.isWater(gx, gz)) continue;
+      const geo = landmarkGeometry(spec.kind, s.race).clone();
+      const k = spec.kind === 'hall' ? .66 : .76;
+      geo.scale(k, k, k);
+      geo.rotateY(Math.atan2(s.x - x, s.z - z));
+      let y = -Infinity; for (const [dx, dz] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) y = Math.max(y, world.heightAtWorld(x + dx, z + dz));
+      geo.translate(x, y, z);
+      parts.push(geo);
+    }
+  }
   // Cabañas sueltas en las afueras (solo visual, determinista, sin ocupar parcelas ni guardarse): pequeñas casas con
   // pajar y un trozo de huerto alrededor de cada aldea, para que el asentamiento no acabe en un borde recto.
   if (world.worldToGrid && world.isWater) for (const s of settlements) {
@@ -368,6 +408,7 @@ export function cityDetails(world, settlements) {
       local(-.2, -1.6, 1.7, .03, 1.1, k % 2 ? 0x6f8c45 : 0x8a6b3a, .02);
     }
   }
+  for (const part of parts) part.deleteAttribute('uv'); // los edificios singulares no llevan UV: todas las piezas deben compartir atributos
   const result = parts.length ? mergeGeometries(parts) : new THREE.BufferGeometry();
   for (const part of parts) part.dispose();
   return result;

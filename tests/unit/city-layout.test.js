@@ -28,7 +28,7 @@ describe('planned city blocks', () => {
       const plots = cityPlots({ x: 11, z: -7 }, radius);
       expect(plots.length).toBeGreaterThanOrEqual(minimum);
       for (let i = 0; i < plots.length; i++) for (const p of plots.slice(i + 1)) {
-        expect(Math.hypot(p.x - plots[i].x, p.z - plots[i].z)).toBeGreaterThanOrEqual(CITY_BLOCK - 1e-8);
+        expect(Math.hypot(p.x - plots[i].x, p.z - plots[i].z)).toBeGreaterThanOrEqual(CITY_BLOCK * .78); // el plano orgánico deforma un poco la separación
       }
     }
   });
