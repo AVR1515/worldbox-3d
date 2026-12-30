@@ -51,14 +51,14 @@ it('culls distant blades while preserving the grass layout for a return to groun
   const total = world.grassCount, layout = world._grassMatrices.slice();
   const camera = new THREE.PerspectiveCamera(); camera.position.set(0, 100, 0);
   world.updateVisuals(0.3, camera);
-  expect(world.grassMesh.count).toBe(0);
+  expect(world.grassMesh.count + world.grassFarMesh.count).toBe(0);
   camera.position.set(0, 30, 0); camera.lookAt(0, 7, 0); camera.updateMatrixWorld();
   world.updateVisuals(0.3, camera);
-  expect(world.grassMesh.count).toBe(total);
+  expect(world.grassMesh.count + world.grassFarMesh.count).toBe(total);
   // Looking away from the field: the blades behind the camera are not drawn.
   camera.position.set(0, 10, 30); camera.lookAt(0, 10, 60); camera.updateMatrixWorld();
   world.updateVisuals(0.3, camera);
-  expect(world.grassMesh.count).toBeLessThan(total);
+  expect(world.grassMesh.count + world.grassFarMesh.count).toBeLessThan(total);
   expect(world._grassMatrices).toEqual(layout);
   world.dispose();
 });

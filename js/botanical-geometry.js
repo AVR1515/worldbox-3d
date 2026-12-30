@@ -281,15 +281,15 @@ function limbPine(parts, level, barkColor) {
   if (level === 0) parts.push(limb([0, -.05, 0], [0, .3, 0], .3, .18, 7, (x, y) => _mix(0x3a2b20, 0x4a3828, y + .1)));
 }
 
-export function createGrassGeometry() {
+export function createGrassGeometry(far = false) {
   // Mata de briznas finas, curvadas y con degradado raíz oscura → punta clara (sombreado de oclusión falso).
   const p = [], colors = [];
   const root = new THREE.Color(0x2a4318), tip = new THREE.Color(0x9fc05a), mid = new THREE.Color(), c = new THREE.Color();
-  const BLADES = 46;
+  const BLADES = far ? 13 : 46;
   for (let i = 0; i < BLADES; i++) {
     const a = i * 2.39996, r = .03 + Math.sqrt((i + .5) / BLADES) * .5;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const h = .12 + ((i * 7) % 6) * .04 + (r < .25 ? .06 : 0), w = .017 + (i % 3) * .005;
+    const h = .12 + ((i * 7) % 6) * .04 + (r < .25 ? .06 : 0), w = (.017 + (i % 3) * .005) * (far ? 2.6 : 1);
     const lean = .05 + ((i * 13) % 4) * .03, la = a + (((i * 5) % 7) - 3) * .35;
     // Triángulo base-izq, base-der, punta doblada hacia fuera.
     const px = -Math.sin(la) * w, pz = Math.cos(la) * w;
@@ -299,6 +299,7 @@ export function createGrassGeometry() {
     mid.copy(tip).lerp(c.set(0xc9c25a), hue * .4).multiplyScalar(.85 + ((i * 11) % 6) * .05);
     colors.push(root.r, root.g, root.b, root.r, root.g, root.b, mid.r, mid.g, mid.b);
   }
+  if (!far) {
   // Fine stem connects the flower head to the ground.
   p.push(.175, 0, .1, .185, 0, .1, .18, .095, .1);
   { const stem = new THREE.Color(0x5c8a3a); for (let i = 0; i < 3; i++) colors.push(stem.r, stem.g, stem.b); }
@@ -307,6 +308,7 @@ export function createGrassGeometry() {
     const a = i * Math.PI * 2 / 5, b = a + .8;
     p.push(.18, .09, .1, .18 + Math.cos(a) * .035, .10, .1 + Math.sin(a) * .035, .18 + Math.cos(b) * .035, .10, .1 + Math.sin(b) * .035);
     const c = new THREE.Color(0xeee1ac); for (let j = 0; j < 3; j++) colors.push(c.r, c.g, c.b);
+  }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));

@@ -1713,6 +1713,12 @@ export class World {
     this.grassMesh = mesh;
     this.grassCount = 0;
     this.group.add(mesh);
+    // Matas lejanas: pocas briznas anchas (mismo material); cerca se usa la mata detallada.
+    if (this.grassFarMesh) { this.group.remove(this.grassFarMesh); this.grassFarMesh.geometry.dispose(); }
+    const far = new THREE.InstancedMesh(createGrassGeometry(true), mat, Math.ceil(this.grassCapacity * .7));
+    far.frustumCulled = false; far.castShadow = false; far.receiveShadow = true; far.count = 0;
+    this.grassFarMesh = far;
+    this.group.add(far);
     addVegetationWind(mat, this._waterTimeUniform, this._windStrengthUniform, .5);
     this._grassGroundTexture = groundGrassMaterial(mat, this);
   }
@@ -1880,6 +1886,9 @@ export class World {
         const nearAll = 5; // always keep the tufts right under/around the camera (no popping when turning)
         const margin = 3;  // tuft + wind sway
         const source = this._grassMatrices, target = this.grassMesh.instanceMatrix.array;
+        const farMesh = this.grassFarMesh, farTarget = farMesh?.instanceMatrix.array, farCap = farMesh ? farMesh.instanceMatrix.count : 0;
+        const nearR2 = radius * radius * .2;
+        let farVisible = 0;
         const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
         let visible = 0;
         for (let i = 0; i < this.grassCount; i++) {
@@ -1897,12 +1906,22 @@ export class World {
             }
             if (outside) continue;
           }
+          if (farTarget && d2 > nearR2) {
+            if (farVisible < farCap) farTarget.set(source.subarray(offset, offset + 16), farVisible++ * 16);
+            continue;
+          }
           target.set(source.subarray(offset, offset + 16), visible++ * 16);
         }
         this.grassMesh.count = visible;
         this.grassMesh.instanceMatrix.clearUpdateRanges?.();
         this.grassMesh.instanceMatrix.addUpdateRange?.(0, Math.max(1, visible) * 16);
         this.grassMesh.instanceMatrix.needsUpdate = true;
+        if (farMesh) {
+          farMesh.count = farVisible;
+          farMesh.instanceMatrix.clearUpdateRanges?.();
+          farMesh.instanceMatrix.addUpdateRange?.(0, Math.max(1, farVisible) * 16);
+          farMesh.instanceMatrix.needsUpdate = true;
+        }
       }
     }
     if (this._riverVisualDirty) {
@@ -2812,6 +2831,7 @@ export class World {
     this._disposeMesh(this.waterMesh);
     this._disposeMesh(this.riverMesh);
     this._disposeMesh(this.grassMesh);
+    if (this.grassFarMesh) { this.group.remove(this.grassFarMesh); this.grassFarMesh.geometry.dispose(); this.grassFarMesh = null; }
     this._disposeMesh(this.iceMesh);
     this._disposeMesh(this.lavaMesh);
     if (this.mineralMeshes?.length) { for (const m of this.mineralMeshes) this.group?.remove(m); this._disposeMesh(this.mineralMeshes[0]); }

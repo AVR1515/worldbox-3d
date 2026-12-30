@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.39.1 — Rendimiento del pasto
+
+- Doble nivel de detalle: las matas a más del ~45 % del alcance usan una versión simple (13 briznas anchas, 13 triángulos) y solo las cercanas la completa (52). En una escena de bosque medida (1114 matas visibles) pasa de ~58 000 a ~36 000 triángulos (-38 %); el ahorro crece con campo abierto.
+- Recorte de la lista de matas por frame: 0,05 ms medidos; solo se sube a la GPU el rango visible de cada malla.
+
 ## v1.39.0 — Roca nítida y pasto en macizos
 
 - **Roca:** el patrón de la roca se proyectaba con un salto entre ejes que lo estiraba y lo volvía borroso en los riscos. Ahora usa proyección triplanar (dos planos verticales mezclados solo en las esquinas) con bloques irregulares, juntas, fisuras y grano de alta frecuencia, y un relieve (normal) coherente con ese patrón. Se ve a más distancia.
