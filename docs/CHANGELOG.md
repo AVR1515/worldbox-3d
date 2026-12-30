@@ -8,6 +8,15 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.28.0
+
+- **Variación de color a escala de región:** zonas de pasto lima y de verde profundo (≈25 celdas) además de las manchas pequeñas; el verde ya no es uniforme en áreas enormes.
+- **Nieve con relieve:** ventisqueros anchos, sombras azuladas en las hondonadas, destellos de cristales de cerca y más relieve en la normal.
+- **Roca:** menos contraste en veta y grano (menos manchas oscuras).
+- **Mar:** menos bandas a distancia (oleaje regular atenuado, más ondulación irregular).
+- **Orillas de lago/mar:** la espuma ya no sale punteada (ruido en lugar de dos senos de alta frecuencia); espuma de río menos continua (sin «contorno»).
+- Menos piedras sueltas (6 % en vez de 9 %).
+
 ## v1.27.0
 
 - **Sin pixelación en laderas y roca:** el patrón de cuadros era acné del mapa de sombras en las pendientes; se sube el sesgo (`bias` −0.0003, `normalBias` 0.07). Las sombras de contacto de piedras pequeñas son algo más suaves.

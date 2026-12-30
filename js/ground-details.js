@@ -89,7 +89,7 @@ export class GroundDetails {
       if (!wet && FLOWER_BIOMES.has(bid) && w.moisture[w.idx(x, z)] > .3 && r2 < .05 * veg) extra = 'flower';
       else if (!wet && BUSH_BIOMES.has(bid) && r2 > .05 && r2 < (bid === 'desert' ? .062 : .082) * veg && w.height[w.idx(x, z)] < 19) extra = 'bush';
       if (!extra && chance > .30 * veg) continue;
-      const kind = extra || (chance < .09 || wet ? 'stone' : profile[1]);
+      const kind = extra || (chance < .06 || wet ? 'stone' : profile[1]);
       const [wx, wz] = w.gridToWorld(x, z);
       const px = wx + (hash(x,z,seed+1)-.5)*.65, pz = wz + (hash(x,z,seed+2)-.5)*.65;
       const py = w.heightAtWorld(px, pz);

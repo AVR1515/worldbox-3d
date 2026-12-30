@@ -196,6 +196,16 @@ function applyTerrainDetailShader(material) {
         diffuseColor.rgb = mix(diffuseColor.rgb, soilC, soilSlope * smoothstep(5.6, 6.4, vDetailWorldPos.y) * 0.55);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.44, 0.40), pebbles * 0.35);
       }
+      // Nieve: ventisqueros anchos, sombras azuladas en las hondonadas y destellos finos de cristales.
+      float snowK = smoothstep(0.58, 0.8, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)));
+      if (snowK > 0.0) {
+        float drift = terrainNoise(vDetailWorldPos.xz * 0.32) * 0.6 + terrainNoise(vDetailWorldPos.xz * 1.1) * 0.4;
+        float nearS = 1.0 - smoothstep(30.0, 120.0, length(vViewPosition));
+        float sparkle = step(0.965, terrainNoise(vDetailWorldPos.xz * 55.0)) * nearS;
+        vec3 snowShade = mix(vec3(0.78, 0.86, 0.97), vec3(1.0, 1.0, 1.0), smoothstep(0.25, 0.75, drift));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * snowShade, snowK * 0.8);
+        diffuseColor.rgb += sparkle * 0.18 * snowK;
+      }
       // Slope-based exposed bedrock. Vertical projections preserve detail on cliff walls.
       vec3 rockNormal = abs(normalize(vDetailNormal));
       float cliff = smoothstep(0.16, 0.46, 1.0 - rockNormal.y);
@@ -213,8 +223,8 @@ function applyTerrainDetailShader(material) {
       float rockMacro = terrainNoise(rockUV * 0.32 + 11.0);
       vec3 rockColor = mix(vec3(0.47, 0.465, 0.44), vec3(0.58, 0.47, 0.34), clamp(smoothstep(0.35, 0.7, rockMacro) * 0.7 + warmth * 0.5, 0.0, 1.0));
       float rockFine = terrainNoise(rockUV * 9.0) * 0.55 + terrainNoise(rockUV * 22.0) * 0.45;
-      rockColor *= 0.82 + rockGrain * 0.16 + rockFine * 0.22 + strata * 0.045;
-      rockColor *= 1.0 - seam * 0.22;
+      rockColor *= 0.88 + rockGrain * 0.1 + rockFine * 0.18 + strata * 0.03;
+      rockColor *= 1.0 - seam * 0.12;
       // Musgo y liquen en los rellanos poco inclinados de la roca.
       rockColor = mix(rockColor, vec3(0.30, 0.42, 0.20), smoothstep(0.55, 0.85, rockNormal.y) * smoothstep(0.45, 0.75, terrainNoise(rockUV * 3.0)) * 0.45);
       cliff *= 0.86 + strataWarp * 0.14;
@@ -229,7 +239,7 @@ function applyTerrainDetailShader(material) {
           float b0 = terrainNoise(bp * 3.1) * 0.6 + terrainNoise(bp * 9.0) * 0.4;
           float bx = terrainNoise((bp + vec2(0.1, 0.0)) * 3.1) * 0.6 + terrainNoise((bp + vec2(0.1, 0.0)) * 9.0) * 0.4;
           float bz = terrainNoise((bp + vec2(0.0, 0.1)) * 3.1) * 0.6 + terrainNoise((bp + vec2(0.0, 0.1)) * 9.0) * 0.4;
-          vec3 bumpW = vec3(-(bx - b0), 0.0, -(bz - b0)) * 10.0 * (0.14 + terrainCliff * 0.5);
+          vec3 bumpW = vec3(-(bx - b0), 0.0, -(bz - b0)) * 10.0 * (0.14 + terrainCliff * 0.5 + snowK * 0.3);
           normal = normalize(normal + (viewMatrix * vec4(bumpW, 0.0)).xyz * bumpFade);
         }
       }`);
@@ -923,7 +933,7 @@ export class World {
             diffuseColor.rgb *= 0.82 + wv * 0.24;
             // Espuma: franja en la orilla (por profundidad real) y en los tramos rápidos, rota por ruido.
             float foamN = mix(rvNoise(rp0 * 2.6), rvNoise(rp1 * 2.6), rvBlend);
-            float shoreFoam = (1.0 - smoothstep(0.02, 0.14, rvDepth)) * smoothstep(0.4, 0.7, foamN + 0.12);
+            float shoreFoam = (1.0 - smoothstep(0.02, 0.14, rvDepth)) * smoothstep(0.5, 0.75, foamN + 0.1);
             float rapidFoam = smoothstep(0.62, 0.85, foamN) * smoothstep(1.2, 2.0, spd) * 0.6 + smoothstep(1.9, 2.4, spd) * 0.5 * smoothstep(0.5, 0.8, foamN);
             float foam = clamp(shoreFoam + rapidFoam, 0.0, 0.85) * (1.0 - mouthK * 0.5);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.96, 0.95), clamp(foam + smoothstep(1.8, 2.4, spd) * 0.22, 0.0, 0.75));
@@ -1196,6 +1206,13 @@ export class World {
     if (h > CONFIG.WATER_LEVEL + 1 && biomeId !== 'ocean' && !this.lava[i]) {
       c.lerp(_patchWarm.set(0x9fb04a), Math.max(0, patch - .5) * .42);
       c.lerp(_patchDark.set(0x3d6b31), Math.max(0, .42 - patch) * .5);
+    }
+    // Variación a escala de región (≈25 celdas): zonas de pasto lima y de verde profundo, como en un mapa pintado a mano.
+    if (h > CONFIG.WATER_LEVEL + 1.5 && biomeId !== 'ocean' && biomeId !== 'desert' && biomeId !== 'tundra' && !this.lava[i] && snow < .2) {
+      const macro = patchNoise(px / 23 + 50, pz / 23 - 20), macro2 = patchNoise(px / 11 - 9, pz / 11 + 31);
+      c.lerp(_patchWarm.set(0x98b845), Math.max(0, macro - .52) * .85);
+      c.lerp(_patchDark.set(0x2f6a3a), Math.max(0, .4 - macro) * .75);
+      c.multiplyScalar(.93 + macro2 * .14);
     }
     // Cauce y orillas: lecho de grava y limo bajo el agua, suelo húmedo y oscuro en las márgenes.
     if (this.riverMask[i]) {

@@ -87,7 +87,7 @@ export function createOceanMaterial(world) {
         float shallow = 1.0 - smoothstep(0.0, 3.8, depth);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.39, 0.36), shallow * 0.55);
         #if OCEAN_QUALITY >= 2
-        float breakup = sin(vWaterXZ.x * 9.0 + sin(vWaterXZ.y * 5.0)) * sin(vWaterXZ.y * 11.0 - uTime);
+        float breakup = (seaNoise(vWaterXZ * 2.6 + vec2(uTime * 0.25, -uTime * 0.18)) - 0.5) * 2.0;
         float wash = sin(depth * 10.0 - uTime * 2.2 + sin(vWaterXZ.x * 0.9 + vWaterXZ.y * 0.7));
         float foam = (1.0 - smoothstep(0.05, 0.85, depth)) * smoothstep(-0.1, 0.45, wash + breakup * 0.35);
         foam *= step(-0.15, depth) * step(1.5, uWaterQuality);
@@ -116,7 +116,8 @@ export function createOceanMaterial(world) {
         #if OCEAN_QUALITY >= 1
         {
           float camD = length(cameraPosition.xz - p);
-          float chopK = (1.0 - smoothstep(60.0, 260.0, camD)) * 0.9 + 0.1;
+          float chopK = (1.0 - smoothstep(60.0, 260.0, camD)) * 0.6 + 0.4;
+          gradient *= 1.0 - 0.55 * smoothstep(40.0, 220.0, camD);
           float c0 = seaChop(p), cx = seaChop(p + vec2(0.25, 0.0)) - c0, cz = seaChop(p + vec2(0.0, 0.25)) - c0;
           gradient += vec2(cx, cz) * 0.55 * chopK;
           // Manchas anchas más claras/oscuras (nubes, profundidad): rompen el patrón regular de las olas.
