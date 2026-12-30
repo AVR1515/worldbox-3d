@@ -13,6 +13,15 @@ float waterDepth(vec2 p) {
   float inside = 1.0 - smoothstep(uWorldSize * 0.5 - 4.0, uWorldSize * 0.5 - 0.5, max(abs(p.x), abs(p.y)));
   return mix(12.0, 5.0 - texture2D(uSeabed, uv).r * 17.0, inside);
 }
+float seaHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float seaNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(seaHash(i), seaHash(i + vec2(1.0, 0.0)), f.x), mix(seaHash(i + vec2(0.0, 1.0)), seaHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// Relieve de mar abierto: ruido que se desplaza en dos direcciones distintas, sin líneas paralelas.
+float seaChop(vec2 p) {
+  return seaNoise(p * 0.55 + vec2(uTime * 0.18, uTime * 0.07)) * 0.6 + seaNoise(p * 1.35 - vec2(uTime * 0.11, uTime * 0.2) + 5.0) * 0.4;
+}
 float oceanWave(vec2 p) {
   #if OCEAN_QUALITY == 0
     return 0.0;
@@ -93,6 +102,16 @@ export function createOceanMaterial(world) {
         #if OCEAN_QUALITY >= 2
         ripple = sin(p.x * 5.1 + p.y * 3.7 - uTime * 2.0) * 0.018
           * (1.0 - smoothstep(15.0, 55.0, length(cameraPosition.xz - p)));
+        #endif
+        #if OCEAN_QUALITY >= 1
+        {
+          float camD = length(cameraPosition.xz - p);
+          float chopK = (1.0 - smoothstep(60.0, 260.0, camD)) * 0.9 + 0.1;
+          float c0 = seaChop(p), cx = seaChop(p + vec2(0.25, 0.0)) - c0, cz = seaChop(p + vec2(0.0, 0.25)) - c0;
+          gradient += vec2(cx, cz) * 0.55 * chopK;
+          // Manchas anchas más claras/oscuras (nubes, profundidad): rompen el patrón regular de las olas.
+          diffuseColor.rgb *= 0.9 + 0.2 * seaNoise(p * 0.07 + 3.0) + (c0 - 0.5) * 0.08;
+        }
         #endif
         normal = normalize(mat3(viewMatrix) * vec3((-gradient.x + ripple) * attenuation, 1.0, (-gradient.y + ripple) * attenuation));
       `);

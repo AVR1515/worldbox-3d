@@ -258,6 +258,13 @@ export function createTreeGeometry(kind, level = 0) {
         parts.push(limb(from, mid, oak ? .09 : .065, .045, 4, barkColor), limb(mid, to, .045, .022, 4, barkColor));
         parts.push(limb(mid, [mid[0] + z * .28, mid[1] + .5, mid[2] - x * .28], .028, .014, 3, barkColor));
       }
+      if (dry && level < 2) {
+        // Acacia: ramas curvas desde lo alto del tronco hasta racimos planos de hojas (sin disco macizo).
+        const from = [.06, trunkTop * .82, 0], to = [x * .72, y - .18, z * .72], mid = [(from[0] + to[0]) / 2 + z * .12, (from[1] + to[1]) / 2 + .22, (from[2] + to[2]) / 2 - x * .12];
+        parts.push(limb(from, mid, .1, .06, 5, barkColor), limb(mid, to, .06, .03, 4, barkColor));
+        cards.push(leafCards(x, y, z, rx, Math.max(.16, ry * .55), rz, level === 0 ? (i === 0 ? 34 : 22) : (i === 0 ? 14 : 8), 400 + i * 17, 0x5e7230, 0xc4bf6c, Math.max(rx, rz) * .42));
+        continue;
+      }
       parts.push(leafBlob(x, y, z, rx * (level < 2 && !dry && !cypress ? .94 : 1), ry * (level < 2 && !dry && !cypress ? .94 : 1), rz * (level < 2 && !dry && !cypress ? .94 : 1), level === 0 ? 1 : 0, 31 + i * 17, palette[0], level < 2 && !dry && !cypress ? _mix(palette[0], palette[1], .42).getHex() : palette[1], i === 0 ? .06 : (i % 3) * .03));
       // Hojas en tarjetas alrededor de la copa (no en secas ni cipreses): solo en los niveles cercanos.
       if (!dry && !cypress && level < 2) cards.push(leafCards(x, y, z, rx * .98, ry * .98, rz * .98, level === 0 ? (i === 0 ? 38 : 24) : (i === 0 ? 14 : 7), 91 + i * 13, palette[0], palette[1], Math.max(rx, rz) * (level === 0 ? .62 : .8)));

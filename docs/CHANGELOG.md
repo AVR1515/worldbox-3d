@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.25.0
+
+- **Mar sin bandas:** relieve de oleaje con ruido que se desplaza en dos direcciones y manchas anchas claras/oscuras; se acabaron las líneas paralelas regulares.
+- **Laderas rocosas:** roca de dos tonos (gris frío / arenisca cálida) con veta fina, grietas y musgo en los rellanos, sin las motas oscuras de antes.
+- **Árboles secos (acacias/sabana):** ramas curvas desde el tronco y racimos planos de hojas en lugar de discos macizos.
+
 ## v1.24.0
 
 - **Paleta más viva (estilo juego de fantasía clásico):** verdes más saturados en praderas y bosques, manchas de color por hue (verde-amarillo / verde-azulado) en lugar de manchas crema, exposición algo mayor y viñeta más suave.

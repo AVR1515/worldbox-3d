@@ -209,9 +209,14 @@ function applyTerrainDetailShader(material) {
       float strata = sin(vDetailWorldPos.y * 8.0 + strataWarp * 3.5);
       float seam = (1.0 - smoothstep(0.035, 0.13, abs(strata))) * smoothstep(0.3, 0.65, terrainNoise(rockUV * 2.2));
       float warmth = smoothstep(0.85, 1.25, diffuseColor.r / max(diffuseColor.g, 0.001));
-      vec3 rockColor = mix(vec3(0.24, 0.255, 0.245), vec3(0.39, 0.30, 0.205), warmth);
-      rockColor *= 0.60 + rockGrain * 0.48 + terrainNoise(rockUV * 1.7) * 0.32 + strata * 0.055;
-      rockColor *= 1.0 - seam * 0.19;
+      // Roca de dos tonos (gris frío / arenisca cálida) con variación ancha, veta fina y grietas; sin motas oscuras.
+      float rockMacro = terrainNoise(rockUV * 0.32 + 11.0);
+      vec3 rockColor = mix(vec3(0.47, 0.465, 0.44), vec3(0.58, 0.47, 0.34), clamp(smoothstep(0.35, 0.7, rockMacro) * 0.7 + warmth * 0.5, 0.0, 1.0));
+      float rockFine = terrainNoise(rockUV * 9.0) * 0.55 + terrainNoise(rockUV * 22.0) * 0.45;
+      rockColor *= 0.82 + rockGrain * 0.16 + rockFine * 0.22 + strata * 0.045;
+      rockColor *= 1.0 - seam * 0.22;
+      // Musgo y liquen en los rellanos poco inclinados de la roca.
+      rockColor = mix(rockColor, vec3(0.30, 0.42, 0.20), smoothstep(0.55, 0.85, rockNormal.y) * smoothstep(0.45, 0.75, terrainNoise(rockUV * 3.0)) * 0.45);
       cliff *= 0.86 + strataWarp * 0.14;
       diffuseColor.rgb = mix(diffuseColor.rgb, rockColor, cliff);
       float terrainCliff = cliff;`)
