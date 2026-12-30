@@ -45,14 +45,19 @@ export function planRiverBridges(world, nodes, width = .9) {
 }
 
 export function bridgeHeightAt(bridges, x, z, margin=0) {
+  if (!bridges || !bridges.length) return null;
   let height=null;
-  for(const bridge of bridges||[]) for(let i=1;i<bridge.points.length;i++) {
-    const a=bridge.points[i-1],b=bridge.points[i],dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz;
-    const t=((x-a.x)*dx+(z-a.z)*dz)/(l2||1);
-    if(t<0 || t>1) continue;
-    if(Math.hypot(x-a.x-dx*t,z-a.z-dz*t)>bridge.width/2+margin) continue;
-    const y=a.y+(b.y-a.y)*t;
-    height=height==null?y:Math.max(height,y);
+  for(let n=0;n<bridges.length;n++) {
+    const bridge=bridges[n], pts=bridge.points, reach=bridge.width/2+margin, r2=reach*reach;
+    for(let i=1;i<pts.length;i++) {
+      const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz;
+      const t=((x-a.x)*dx+(z-a.z)*dz)/(l2||1);
+      if(t<0 || t>1) continue;
+      const ex=x-a.x-dx*t, ez=z-a.z-dz*t;
+      if(ex*ex+ez*ez>r2) continue;
+      const y=a.y+(b.y-a.y)*t;
+      height=height==null?y:Math.max(height,y);
+    }
   }
   return height;
 }

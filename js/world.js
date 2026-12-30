@@ -397,21 +397,34 @@ export class World {
   setBridges(bridges) {
     this._bridges = bridges;
     this._bridgeCells = new Map();
-    for (const bridge of bridges) for (const p of bridge.points) {
-      const radius = bridge.width / 2 + .3;
-      for (let z=Math.floor(p.z+this.half-radius);z<=Math.floor(p.z+this.half+radius);z++) for(let x=Math.floor(p.x+this.half-radius);x<=Math.floor(p.x+this.half+radius);x++) {
-        if (!this.inBounds(x,z)) continue;
-        const key=this.idx(x,z), list=this._bridgeCells.get(key)||[];
-        if(!list.includes(bridge))list.push(bridge);
-        this._bridgeCells.set(key,list);
+    this._bridgeGrid = null;
+    // Cada celda guarda solo los tramos cercanos (no el puente entero): la consulta por criatura es O(1).
+    for (const bridge of bridges) {
+      const radius = bridge.width / 2 + .3, pts = bridge.points;
+      const segs = [];
+      for (let i = 1; i < pts.length; i++) segs.push({ width: bridge.width, points: [pts[i - 1], pts[i]] });
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i], mine = [segs[i - 1], segs[i]].filter(Boolean);
+        for (let z=Math.floor(p.z+this.half-radius);z<=Math.floor(p.z+this.half+radius);z++) for(let x=Math.floor(p.x+this.half-radius);x<=Math.floor(p.x+this.half+radius);x++) {
+          if (!this.inBounds(x,z)) continue;
+          const key=this.idx(x,z), list=this._bridgeCells.get(key)||[];
+          for (const seg of mine) if(!list.includes(seg))list.push(seg);
+          this._bridgeCells.set(key,list);
+        }
       }
     }
     this.navigationRevision++;
   }
 
   bridgeHeightAtWorld(x, z) {
-    if (!this._bridgeCells?.size) return null;
-    return bridgeHeightAt(this._bridgeCells.get(this.idx(Math.floor(x+this.half),Math.floor(z+this.half))), x, z);
+    const cells = this._bridgeCells;
+    if (!cells || !cells.size) return null;
+    let grid = this._bridgeGrid;
+    if (!grid) { grid = this._bridgeGrid = new Array(this.n); for (const [k, v] of cells) grid[k] = v; }
+    const gx = Math.floor(x + this.half), gz = Math.floor(z + this.half);
+    if (gx < 0 || gz < 0 || gx >= this.verts || gz >= this.verts) return null;
+    const list = grid[gz * this.verts + gx];
+    return list ? bridgeHeightAt(list, x, z) : null;
   }
 
   // A cell counts as water either below global sea level or inside a carved river/lake
@@ -1776,6 +1789,9 @@ export class World {
     if (!this.groundDetails) this.groundDetails = new GroundDetails(this);
     this.groundDetails.rebuild();
   }
+
+  // Claro de pasto alrededor del ser controlado (radio 0 = sin claro).
+  setGrassClear(x, z, r) { const u = this._grassClearUniform; if (u) u.value.set(x, z, r); }
 
   scheduleGrassRefresh(delay = 0.22) {
     this._grassVisualDirty = true;

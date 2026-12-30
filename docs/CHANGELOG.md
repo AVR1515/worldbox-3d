@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.40.0 — Rendimiento de NPCs, modo NPC y color del pasto
+
+- **Rendimiento:** el perfil de la simulación mostraba la consulta de puentes (`bridgeHeightAtWorld`) como lo más caro (~35 % del tiempo propio entre ella y su función auxiliar), porque cada celda guardaba el puente entero y recorría todos sus puntos por cada criatura y cada nodo de ruta. Ahora cada celda guarda solo sus tramos cercanos, la búsqueda usa una rejilla y la comparación de distancia no usa `Math.hypot`. Tras el cambio esa función cae a ~2,5 % del perfil.
+- **Jugar como NPC:** el ser controlado se dibuja 1,5× más grande, la cámara lo encuadra más alto y algo más lejos (6,2 en Vista humana; la Posesión manual ya no se aleja más de 9), y el pasto se agacha en un círculo suave alrededor para no taparlo (en el shader, sin coste de CPU).
+- **Color del pasto:** raíz menos negra (#3b5c27), punta menos clara (#7ea64b) y menos variación amarillenta/brillo: ya no hay briznas casi negras ni casi fluorescentes junto al terreno.
+
 ## v1.39.1 — Rendimiento del pasto
 
 - Doble nivel de detalle: las matas a más del ~45 % del alcance usan una versión simple (13 briznas anchas, 13 triángulos) y solo las cercanas la completa (52). En una escena de bosque medida (1114 matas visibles) pasa de ~58 000 a ~36 000 triángulos (-38 %); el ahorro crece con campo abierto.

@@ -284,7 +284,7 @@ function limbPine(parts, level, barkColor) {
 export function createGrassGeometry(far = false) {
   // Mata de briznas finas, curvadas y con degradado raíz oscura → punta clara (sombreado de oclusión falso).
   const p = [], colors = [];
-  const root = new THREE.Color(0x2a4318), tip = new THREE.Color(0x9fc05a), mid = new THREE.Color(), c = new THREE.Color();
+  const root = new THREE.Color(0x3b5c27), tip = new THREE.Color(0x7ea64b), mid = new THREE.Color(), c = new THREE.Color();
   const BLADES = far ? 13 : 46;
   for (let i = 0; i < BLADES; i++) {
     const a = i * 2.39996, r = .03 + Math.sqrt((i + .5) / BLADES) * .5;
@@ -296,7 +296,7 @@ export function createGrassGeometry(far = false) {
     const tx = x + Math.cos(la) * lean, tz = z + Math.sin(la) * lean;
     p.push(x - px, 0, z - pz, x + px, 0, z + pz, tx, h, tz);
     const hue = ((i * 29) % 10) / 10;
-    mid.copy(tip).lerp(c.set(0xc9c25a), hue * .4).multiplyScalar(.85 + ((i * 11) % 6) * .05);
+    mid.copy(tip).lerp(c.set(0x9bb04c), hue * .3).multiplyScalar(.92 + ((i * 11) % 6) * .024);
     colors.push(root.r, root.g, root.b, root.r, root.g, root.b, mid.r, mid.g, mid.b);
   }
   if (!far) {

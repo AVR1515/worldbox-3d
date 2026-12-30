@@ -2057,7 +2057,8 @@ function possessCreature(c) {
   rig.setAerial(false); syncAerialButton();
   possessing = c;
   creatures.setPossessed(c, true);
-  rig.distance = Math.min(rig.distance, 22);
+  rig.distance = Math.min(rig.distance, 9);
+  rig.polar = Math.min(rig.polar, 1.2);
   togglePossessionUI(true, c);
   toast(`🎮 Controlas a ${c.name || TYPE_LABEL[c.type] || c.type}`, { history: false });
 }
@@ -2272,6 +2273,7 @@ function updateCameraLock(rawDt) {
   } else {
     favoriteMarker.visible = false;
   }
+  world?.setGrassClear?.(possessing ? possessing.x : 0, possessing ? possessing.z : 0, possessing ? 2.2 : 0);
   if (!lockTarget) return;
   if (possessing) {
     const k = rig.keys;
@@ -2292,7 +2294,7 @@ function updateCameraLock(rawDt) {
     creatures.setPossessedInput(ix, iz, run);
     updatePossessionHud();
   }
-  rig.target.set(lockTarget.x, lockTarget.y + 0.6, lockTarget.z);
+  rig.target.set(lockTarget.x, lockTarget.y + (possessing ? 0.6 + 0.55 * (lockTarget.visualScale || 1) : 0.6), lockTarget.z);
 }
 
 // ---------- Day / night cycle: see js/daynight.js ----------

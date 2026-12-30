@@ -94,6 +94,7 @@ const ARCHER_ATTACK_RANGE = 3.4;
 const DODGE_BASE = 0.08;
 const CHOP_DURATION = 4.5;
 const POSSESSED_SPEED_MUL = 1.2;
+const POSSESSED_SCALE_MUL = 1.5; // tamaño extra del ser que controlas
 const POSSESSED_RUN_MUL = 1.9; // on top of POSSESSED_SPEED_MUL, held Shift while walking a possessed creature
 const JUMP_SPEED = 3.6; // initial upward velocity, world units/second
 const JUMP_GRAVITY = 9.8; // world units/second^2, pulls jumpVelocity/jumpOffset back down
@@ -961,6 +962,9 @@ export class CreatureManager {
     const now = this._animationTime * 1000;
     const bob = moving ? Math.abs(Math.sin(now * 0.008 + c.phase)) * 0.05 : 0;
     m.root.position.set(c.x, c.y + bob + (c.jumpOffset || 0), c.z);
+    // El ser controlado se ve más grande para no perderse entre el pasto.
+    const wantScale = c.possessed ? c.visualScale * POSSESSED_SCALE_MUL : c.visualScale;
+    if (m._appliedScale !== wantScale) { m._appliedScale = wantScale; m.root.scale.setScalar(wantScale); }
     m.root.rotation.y = c.heading;
     if (!m.root.visible) return;
     const swing = moving ? Math.sin(now * 0.012 + c.phase) * 0.5 : 0;

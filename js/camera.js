@@ -209,7 +209,7 @@ export class CameraRig {
       this.polar = 1.3;
       this.minDist = 2.5;
       this.maxDist = Math.max(this.maxDist, 14);
-      this.distance = 4.5;
+      this.distance = 6.2;
     } else if (this._closeFollowState) {
       const saved = this._closeFollowState;
       this.polar = saved.polar; this.distance = saved.distance;
