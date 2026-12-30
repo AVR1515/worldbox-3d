@@ -914,7 +914,7 @@ export class World {
             diffuseColor = vec4(waterC, waterA);
             float spd = length(vFlow);
             vec2 rvDir = spd > 0.02 ? vFlow / spd : vec2(0.7, 0.7);
-            vec2 rvSm = rvDir * (0.18 + 0.32 * min(spd, 1.6));
+            vec2 rvSm = rvDir * (0.18 + 0.32 * min(spd, 1.6) + 1.3 * smoothstep(1.8, 2.4, spd));
             float ph0 = fract(uTime * 0.3), ph1 = fract(uTime * 0.3 + 0.5);
             float rvBlend = abs(ph0 * 2.0 - 1.0);
             vec2 drift = vec2(0.05, 0.035) * uTime;
@@ -926,7 +926,7 @@ export class World {
             float shoreFoam = (1.0 - smoothstep(0.02, 0.14, rvDepth)) * smoothstep(0.4, 0.7, foamN + 0.12);
             float rapidFoam = smoothstep(0.62, 0.85, foamN) * smoothstep(1.2, 2.0, spd) * 0.6 + smoothstep(1.9, 2.4, spd) * 0.5 * smoothstep(0.5, 0.8, foamN);
             float foam = clamp(shoreFoam + rapidFoam, 0.0, 0.85) * (1.0 - mouthK * 0.5);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.96, 0.95), foam);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.96, 0.95), clamp(foam + smoothstep(1.8, 2.4, spd) * 0.22, 0.0, 0.75));
             diffuseColor.a = max(diffuseColor.a, foam * 0.92 * smoothstep(0.012, 0.08, rvDepth));`)
           .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
             {
@@ -939,8 +939,12 @@ export class World {
               normal = normalize(normal + (viewMatrix * vec4(bump, 0.0)).xyz);
             }`)
           .replace('#include <opaque_fragment>', `
-            float fres = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
-            outgoingLight = mix(outgoingLight, fogColor * 1.0, clamp(fres * 0.45, 0.0, 0.5));
+            vec3 rvV = normalize(vViewPosition);
+            float fres = pow(1.0 - clamp(dot(rvV, normal), 0.0, 1.0), 3.0);
+            // Reflejo del cielo: dirección reflejada en el mundo → degradado horizonte/cénit con el color de la niebla.
+            vec3 rvR = inverseTransformDirection(reflect(-rvV, normal), viewMatrix);
+            vec3 rvSky = mix(fogColor, fogColor * vec3(0.62, 0.8, 1.1) + vec3(0.02, 0.05, 0.1), smoothstep(0.0, 0.7, rvR.y));
+            outgoingLight = mix(outgoingLight, rvSky, clamp(0.12 + fres * 0.62, 0.0, 0.75) * smoothstep(0.02, 0.25, rvDepth));
             diffuseColor.a = mix(diffuseColor.a, 1.0, fres * 0.3 * smoothstep(0.02, 0.2, rvDepth));
             #include <opaque_fragment>`);
       };

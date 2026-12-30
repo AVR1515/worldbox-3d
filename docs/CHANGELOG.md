@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.26.0
+
+- **Reflejos del agua:** ríos y mar reflejan el cielo según el ángulo de vista (fresnel con degradado horizonte/cénit); mirando de frente se ve el fondo, rasante se ve el cielo.
+- **Cascadas:** bruma y salpicaduras (partículas aditivas suaves) en la base de cada salto cercano a la cámara, mancha de espuma atenuada y chorro con vetas largas y más blanco en el agua que cae.
+
 ## v1.25.0
 
 - **Mar sin bandas:** relieve de oleaje con ruido que se desplaza en dos direcciones y manchas anchas claras/oscuras; se acabaron las líneas paralelas regulares.

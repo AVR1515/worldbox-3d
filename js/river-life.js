@@ -1,11 +1,21 @@
 import * as THREE from 'three';
-const CONFIG_WL = 5, _rockColor = new THREE.Color();
+const _foamDim = new THREE.Color(0.5, 0.52, 0.52), _foamFull = new THREE.Color(1, 1, 1), CONFIG_WL = 5, _rockColor = new THREE.Color();
 
 // Objetos que flotan y son arrastrados por la corriente (hojas y troncos). Solo cosmético: no usa el RNG
 // de la simulación. Se reaparecen cerca de la cámara para que siempre haya algo que ver donde se mira.
-const LEAVES = 70, LOGS = 16, VIEW_RADIUS = 90, MAX_ROCKS = 260;
+const LEAVES = 70, LOGS = 16, VIEW_RADIUS = 90, MAX_ROCKS = 260, SPRAY_MAX = 700, SPRAY_PER_FALL = 28;
 const rockHash = (x, z) => { const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return h - Math.floor(h); };
 
+let _mistTex = null;
+function mistTexture() {
+  if (_mistTex || typeof document === 'undefined') return _mistTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); if (!g) return null;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,.9)'); grad.addColorStop(.35, 'rgba(255,255,255,.35)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  _mistTex = new THREE.CanvasTexture(c); return _mistTex;
+}
 let _foamTex = null;
 function foamTexture() {
   if (_foamTex || typeof document === 'undefined') return _foamTex;
@@ -38,6 +48,13 @@ export class RiverLife {
       new THREE.MeshBasicMaterial({ map: foamTexture(), transparent: true, depthWrite: false, opacity: .85, fog: true }), MAX_ROCKS);
     for (const m of [this.rocks, this.foam]) { m.frustumCulled = false; m.count = 0; this.group.add(m); }
     this.rocks.castShadow = true; this.foam.renderOrder = 2;
+    // Bruma y salpicaduras en la base de las cascadas (partículas aditivas que suben y se desvanecen).
+    this.fallSites = [];
+    this.sprayGeo = new THREE.BufferGeometry();
+    this.sprayGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPRAY_MAX * 3), 3));
+    this.sprayGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SPRAY_MAX * 3), 3));
+    this.spray = new THREE.Points(this.sprayGeo, new THREE.PointsMaterial({ map: mistTexture(), size: 0.75, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    this.spray.frustumCulled = false; this.spray.renderOrder = 3; this.spray.visible = false; this.group.add(this.spray);
     this.items = [];
     for (let i = 0; i < LEAVES + LOGS; i++) this.items.push({ x: 0, z: 0, yaw: 0, spin: 0, phase: Math.random() * 6.28, log: i >= LEAVES, alive: false, scale: 0.8 + Math.random() * 0.8 });
     this.cells = [];
@@ -75,12 +92,12 @@ export class RiverLife {
       // Espuma alargada aguas abajo de la roca.
       q.setFromAxisAngle(up, Math.atan2(fx / sp, fz / sp) + Math.PI / 2 * 0);
       pos.set(wx + fx / sp * r * 1.9, surface + 0.02, wz + fz / sp * r * 1.9); sc.set(r * 4.6, 1, r * 3.0);
-      q.setFromAxisAngle(up, Math.atan2(fx, fz) - Math.PI / 2); m4.compose(pos, q, sc); this.foam.setMatrixAt(n, m4);
+      q.setFromAxisAngle(up, Math.atan2(fx, fz) - Math.PI / 2); m4.compose(pos, q, sc); this.foam.setMatrixAt(n, m4); this.foam.setColorAt(n, _foamFull);
       n++;
     }
     // Cascadas: donde la lámina cae con fuerza entre celdas vecinas, bruma/espuma ancha en la base del salto.
     this.rocks.count = n;
-    let falls = 0;
+    let falls = 0; this.fallSites.length = 0;
     for (const i of cells) {
       if (n >= MAX_ROCKS) break;
       const x = i % w.verts, z = Math.floor(i / w.verts), h0 = w.riverHeight[i];
@@ -92,12 +109,13 @@ export class RiverLife {
         if (d > g) { g = d; lx = dx; lz = dz; }
       }
       if (g < 0.34 || rockHash(x + 11, z + 5) > 0.6) continue;
-      const wx = x - w.half + lx * 0.5, wz = z - w.half + lz * 0.5, sz = 1.5 + Math.min(1.8, g * 2);
+      const wx = x - w.half + lx * 0.5, wz = z - w.half + lz * 0.5, sz = 1.2 + Math.min(1.3, g * 1.3);
       q.setFromAxisAngle(up, rockHash(x, z + 3) * 6.28); pos.set(wx, h0 - g * 0.6 + 0.04, wz); sc.set(sz, 1, sz);
-      m4.compose(pos, q, sc); this.foam.setMatrixAt(n, m4); n++; falls++;
+      m4.compose(pos, q, sc); this.foam.setMatrixAt(n, m4); this.foam.setColorAt(n, _foamDim); n++; falls++;
+      this.fallSites.push({ x: wx, y: h0 - g * 0.6 + 0.1, z: wz, k: rockHash(x, z + 9) * 6.28 });
     }
     this.fallCount = falls;
-    this.foam.count = n;
+    this.foam.count = n; if (this.foam.instanceColor) this.foam.instanceColor.needsUpdate = true;
     this.rocks.instanceMatrix.needsUpdate = this.foam.instanceMatrix.needsUpdate = true;
     if (this.rocks.instanceColor) this.rocks.instanceColor.needsUpdate = true;
     for (const it of this.items) it.alive = false;
@@ -121,8 +139,24 @@ export class RiverLife {
 
   update(dt, camera) {
     const w = this.world;
-    if (!w.riverMesh?.visible || !this.cells.length) { this.leaves.count = this.logs.count = 0; this.rocks.visible = this.foam.visible = false; return; }
+    if (!w.riverMesh?.visible || !this.cells.length) { this.leaves.count = this.logs.count = 0; this.rocks.visible = this.foam.visible = this.spray.visible = false; return; }
     this.rocks.visible = this.foam.visible = true;
+    // Salpicaduras: solo cerca de la cámara; posición y brillo salen del tiempo (sin estado por partícula).
+    {
+      const pos = this.sprayGeo.attributes.position, col = this.sprayGeo.attributes.color;
+      let n = 0;
+      for (const site of this.fallSites) {
+        if (n + SPRAY_PER_FALL > SPRAY_MAX) break;
+        if (camera && Math.hypot(site.x - camera.position.x, site.z - camera.position.z) > 110) continue;
+        for (let k = 0; k < SPRAY_PER_FALL; k++) {
+          const ph = (this._t * 0.55 + k / SPRAY_PER_FALL + site.k) % 1, a = k * 2.4 + site.k, r = 0.25 + ph * (0.7 + (k % 3) * 0.25);
+          pos.setXYZ(n, site.x + Math.cos(a) * r, site.y + ph * (0.9 + (k % 4) * 0.25), site.z + Math.sin(a) * r);
+          const f = Math.sin(ph * Math.PI) * 0.34; col.setXYZ(n, f, f, f * 1.02); n++;
+        }
+      }
+      this.sprayGeo.setDrawRange(0, n); pos.needsUpdate = true; col.needsUpdate = true;
+      this.spray.visible = n > 0;
+    }
     this._t += dt;
     let nl = 0, ng = 0;
     for (const it of this.items) {
@@ -151,6 +185,7 @@ export class RiverLife {
     this.leaves.dispose(); this.logs.dispose();
     this.rocks.geometry.dispose(); this.rocks.material.dispose(); this.rocks.dispose();
     this.foam.geometry.dispose(); this.foam.material.dispose(); this.foam.dispose();
+    this.sprayGeo.dispose(); this.spray.material.dispose();
     this.world.group.remove(this.group);
   }
 }

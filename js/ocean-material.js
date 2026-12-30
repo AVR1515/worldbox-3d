@@ -94,6 +94,16 @@ export function createOceanMaterial(world) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.92, 0.88), foam * 0.88);
         #endif
       `)
+      .replace('#include <opaque_fragment>', `
+        {
+          // Reflejo del cielo (fresnel): al mirar casi rasante el mar toma el color del horizonte, de frente el del cénit.
+          vec3 sv = normalize(vViewPosition);
+          float sf = pow(1.0 - clamp(dot(sv, normal), 0.0, 1.0), 4.0);
+          vec3 sr = inverseTransformDirection(reflect(-sv, normal), viewMatrix);
+          vec3 skyC = mix(fogColor, fogColor * vec3(0.62, 0.8, 1.1) + vec3(0.02, 0.05, 0.1), smoothstep(0.0, 0.7, sr.y));
+          outgoingLight = mix(outgoingLight, skyC, clamp(0.06 + sf * 0.55, 0.0, 0.6) * smoothstep(0.3, 1.5, depth));
+        }
+        #include <opaque_fragment>`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec2 p = vWaterXZ;
         float attenuation = smoothstep(0.0, 1.5, depth);
