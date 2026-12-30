@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.31.0
+
+- **Distribución de casas:** las puertas miran a la avenida central más cercana (también en los flancos este/oeste, antes todas miraban al eje E-O).
+- Centro denso y ordenado, bordes más sueltos: el giro y el desplazamiento de cada casa aumentan con la distancia al centro.
+
 ## v1.30.0
 
 - **Murallas orgánicas:** las esquinas del recinto se desplazan hacia fuera y a lo largo del muro (determinista, nunca hacia las casas); los tramos con puerta se mantienen rectos y alineados con las avenidas. Deja de verse una caja escalonada perfecta.

@@ -1072,12 +1072,16 @@ export class SettlementManager {
       const scaleMul = (Number.isFinite(house.scaleMul) ? house.scaleMul : 1) * tierBoost;
       // Variación visual determinista por casa (no cambia la huella lógica): cada una gira un poco, tiene
       // su propia escala y se desplaza dentro de su parcela, para que el pueblo no parezca una cuadrícula.
+      const loose0 = (h, st) => Math.min(1, Math.hypot(h.x - st.x, h.z - st.z) / 12);
       const jh = k => { const v = Math.sin(house.x * 12.9898 + house.z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
-      const rotationY = (Number.isFinite(house.rotationY) ? house.rotationY : 0) + (house.gridPlot ? (jh(1) - .5) * .42 : 0);
+      const rotationY = (Number.isFinite(house.rotationY) ? house.rotationY : 0) + (house.gridPlot ? (jh(1) - .5) * (.3 + loose0(house, s) * .5) : 0);
       const rot = new THREE.Quaternion().setFromAxisAngle(_upAxisTmp, rotationY);
       const sj = house.gridPlot ? .94 + jh(2) * .13 : 1;
       const scale = new THREE.Vector3(scaleMul * sj, scaleMul * (.96 + jh(3) * .1), scaleMul * sj);
-      const jx = house.gridPlot ? (jh(4) - .5) * .5 : 0, jz = house.gridPlot ? (jh(5) - .5) * .5 : 0;
+      // Más holgura hacia las afueras: el centro es denso y ordenado, los bordes son más sueltos.
+      const loose = Math.min(1, Math.hypot(house.x - s.x, house.z - s.z) / 12);
+      const amp = .4 + loose * .5;
+      const jx = house.gridPlot ? (jh(4) - .5) * amp : 0, jz = house.gridPlot ? (jh(5) - .5) * amp : 0;
       // The real house models (fitGeometryToHeight'd in the loader above) already sit with their
       // base at local y=0, so — unlike the old separate body+roof boxes — the whole house is one
       // matrix at ground height, no manual body/roof offset needed.

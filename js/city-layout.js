@@ -57,8 +57,9 @@ export function cityPlots(s, radius) {
     const dx = (col + 0.5) * CITY_BLOCK, dz = (row + 0.5) * CITY_BLOCK;
     const boundary = radius + (radius < 9 ? 2.2 : 1.2);
     if (Math.hypot(Math.abs(dx) + CITY_BLOCK / 2, Math.abs(dz) + CITY_BLOCK / 2) > boundary) continue;
-    plots.push({ x: s.x + dx, z: s.z + dz, col, row,
-      rotationY: dz > 0 ? Math.PI : 0 });
+    // La puerta mira a la avenida central más cercana: en los flancos este/oeste, hacia el eje N-S; en el resto, hacia el E-O.
+    const rotationY = Math.abs(dx) > Math.abs(dz) * 1.6 ? (dx > 0 ? -Math.PI / 2 : Math.PI / 2) : (dz > 0 ? Math.PI : 0);
+    plots.push({ x: s.x + dx, z: s.z + dz, col, row, rotationY });
   }
   return plots.sort((a, b) => Math.hypot(a.col + .5, a.row + .5) - Math.hypot(b.col + .5, b.row + .5) || a.row - b.row || a.col - b.col);
 }
