@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.37.0 — Casas con más detalle (segunda fase del rediseño)
+
+- Tejado a dos aguas con tejas en bandas de dos tonos, aleros con fascia y cumbrera (antes un prisma liso).
+- Porche con dos postes sobre la puerta y postigos junto a cada ventana.
+- Ala lateral más baja en algunas variantes: la casa tiene silueta en L en vez de ser una caja.
+- Aplica a las cuatro razas (cada una con su paleta y proporciones).
+
 ## v1.36.0 — Ciudades adaptadas al terreno (primera fase del rediseño)
 
 - **Ya no se aplana todo el círculo:** el relieve del sitio se conserva. Solo se limita la pendiente entre celdas (`World.limitSlope`) y se nivela la plaza central; cada casa y cada campo nivelan su propia terraza al construirse, así unas casas quedan más arriba que otras y los desniveles se suavizan entre terrazas.

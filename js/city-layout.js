@@ -50,12 +50,50 @@ export function createTownhouse(variant, style = 'human') {
   box(0, .38, depth / 2 + .055, .26, .52, .06, 0x745235);
   box(0, .07, depth / 2 + .17, .5, .12, .28, 0xaaa394);
   const w = width / 2 + .13, d = depth / 2 + .14, y = height + .12, top = y + st.pitch;
-  const vertices = [-w,y,-d, w,y,-d, 0,top,-d, -w,y,d, w,y,d, 0,top,d];
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  g.setIndex([0,2,1,3,4,5,0,3,5,0,5,2,2,5,4,2,4,1,0,1,4,0,4,3]);
-  g.computeVertexNormals();
-  const flatRoof = g.toNonIndexed(); flatRoof.computeVertexNormals(); colorize(flatRoof, roof); g.dispose();
+  // Tejado a dos aguas con tejas en bandas (dos tonos alternos), aleros y cumbrera, en lugar de un prisma liso.
+  {
+    const pos = [], col = [];
+    const roofC = new THREE.Color(roof), tmp = new THREE.Color();
+    const tri = (a, b, c, color) => { for (const v of [a, b, c]) { pos.push(...v); col.push(color.r, color.g, color.b); } };
+    const STRIPS = 5;
+    for (const sign of [-1, 1]) {
+      for (let j = 0; j < STRIPS; j++) {
+        const t0 = j / STRIPS, t1 = (j + 1) / STRIPS;
+        const x0 = sign * w * (1 - t0), y0 = y + (top - y) * t0, x1 = sign * w * (1 - t1), y1 = y + (top - y) * t1;
+        tmp.copy(roofC).multiplyScalar(j % 2 ? .9 : 1.05);
+        const A = [x0, y0, -d], B = [x0, y0, d], C = [x1, y1, d], D = [x1, y1, -d];
+        if (sign > 0) { tri(A, C, B, tmp); tri(A, D, C, tmp); } else { tri(A, B, C, tmp); tri(A, C, D, tmp); }
+      }
+    }
+    tmp.copy(roofC).multiplyScalar(.78);
+    tri([-w, y, -d], [0, top, -d], [w, y, -d], tmp); tri([-w, y, d], [w, y, d], [0, top, d], tmp);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    pieces.push(g);
+    box(0, top + .03, 0, .11, .07, d * 2 + .06, timber); // cumbrera
+    for (const sign of [-1, 1]) box(sign * w, y - .02, 0, .05, .08, d * 2 + .02, timber); // fascia del alero
+  }
+  // Porche sobre la puerta
+  box(0, .78, depth / 2 + .2, .66, .05, .38, roof);
+  for (const x of [-.27, .27]) box(x, .39, depth / 2 + .34, .05, .78, .05, timber);
+  // Postigos junto a cada ventana
+  const shutter = new THREE.Color(st.plaster[0]).multiplyScalar(.55).getHex();
+  for (const z of [-depth / 2 - .06, depth / 2 + .06]) for (const x of [-width * .29, width * .29]) for (const dx of [-.17, .17]) {
+    box(x + dx, .57, z, .06, .28, .03, shutter);
+    if (tall) box(x + dx, 1.12, z, .06, .24, .03, shutter);
+  }
+  // Ala lateral más baja (variantes 2 y 5): la casa deja de ser una caja y gana silueta en L
+  if (variant % 3 === 2) {
+    const wh = height * .62, ww = .8, wd = depth * .78, wx = width / 2 + ww / 2 - .06;
+    box(wx, -.2, .1, ww + .06, .9, wd + .06, st.base);
+    box(wx, wh / 2 + .12, .1, ww, wh, wd, plaster);
+    box(wx, wh + .15, .1, ww + .2, .07, wd + .2, timber);
+    box(wx, wh + .27, .1, ww + .1, .17, wd + .1, roof);
+    box(wx, wh + .4, .1, ww - .25, .1, wd - .1, roof);
+    box(wx + .01, .5, .1 + wd / 2 + .02, .2, .26, .03, st.window);
+  }
   const cw = .16 * st.chim, ch = st.pitch - .02;
   box(width * .27, top - .04 - (.58 - st.pitch) * .3, -.23, cw, ch, .19 * st.chim, 0x908b7d);
   box(width * .27, top - .04 - (.58 - st.pitch) * .3 + ch / 2 + .03, -.23, cw + .05, .065, .24 * st.chim, 0xb0a694);
