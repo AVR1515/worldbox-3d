@@ -173,18 +173,26 @@ function limbPine(parts, level, barkColor) {
 }
 
 export function createGrassGeometry() {
-  const p = [];
-  for (let i = 0; i < 32; i++) {
-    const a = i * 2.39996, r = .09 + Math.sqrt((i + .5) / 32) * .46;
+  // Mata de briznas finas, curvadas y con degradado raíz oscura → punta clara (sombreado de oclusión falso).
+  const p = [], colors = [];
+  const root = new THREE.Color(0x2a4318), tip = new THREE.Color(0x9fc05a), mid = new THREE.Color(), c = new THREE.Color();
+  const BLADES = 34;
+  for (let i = 0; i < BLADES; i++) {
+    const a = i * 2.39996, r = .03 + Math.sqrt((i + .5) / BLADES) * .5;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const h = .055 + (i % 4) * .018, w = .018;
-    p.push(x - w, 0, z, x + w, 0, z, x + Math.cos(a) * .055, h, z + Math.sin(a) * .055);
+    const h = .1 + ((i * 7) % 5) * .035 + (r < .25 ? .05 : 0), w = .011 + (i % 3) * .003;
+    const lean = .05 + ((i * 13) % 4) * .03, la = a + (((i * 5) % 7) - 3) * .35;
+    // Triángulo base-izq, base-der, punta doblada hacia fuera.
+    const px = -Math.sin(la) * w, pz = Math.cos(la) * w;
+    const tx = x + Math.cos(la) * lean, tz = z + Math.sin(la) * lean;
+    p.push(x - px, 0, z - pz, x + px, 0, z + pz, tx, h, tz);
+    const hue = ((i * 29) % 10) / 10;
+    mid.copy(tip).lerp(c.set(0xc9c25a), hue * .4).multiplyScalar(.85 + ((i * 11) % 6) * .05);
+    colors.push(root.r, root.g, root.b, root.r, root.g, root.b, mid.r, mid.g, mid.b);
   }
   // Fine stem connects the flower head to the ground.
   p.push(.175, 0, .1, .185, 0, .1, .18, .095, .1);
-  const colors = [];
-  const green = new THREE.Color(0x83ad53);
-  for (let i = 0; i < p.length / 3; i++) colors.push(green.r, green.g, green.b);
+  { const stem = new THREE.Color(0x5c8a3a); for (let i = 0; i < 3; i++) colors.push(stem.r, stem.g, stem.b); }
   // A few small wildflowers amongst the blades; no textures or extra draw calls.
   for (let i = 0; i < 5; i++) {
     const a = i * Math.PI * 2 / 5, b = a + .8;
@@ -192,5 +200,8 @@ export function createGrassGeometry() {
     const c = new THREE.Color(0xeee1ac); for (let j = 0; j < 3; j++) colors.push(c.r, c.g, c.b);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); g.computeVertexNormals(); return g;
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  // Normales hacia arriba: la mata se ilumina como el suelo (sin parpadeos de luz por cada brizna).
+  const up = new Float32Array(p.length); for (let i = 1; i < up.length; i += 3) up[i] = 1;
+  g.setAttribute('normal', new THREE.BufferAttribute(up, 3)); return g;
 }

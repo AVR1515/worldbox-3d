@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.19.0
+
+- **Ríos con corriente real:** campo de flujo derivado de la pendiente del agua; la superficie usa normales animadas que avanzan con la corriente (dos capas con fases opuestas), reflejo del cielo por fresnel, brillo especular del sol y espuma en orillas y tramos rápidos. Se acabaron los anillos de la versión anterior.
+- **Física del agua:** hojas y troncos flotan y son arrastrados por la corriente; quien nada en un río (p. ej. el ser que controlas) es arrastrado y avanza más lento.
+- **Hierba nueva:** briznas finas y curvadas con degradado de raíz oscura a punta clara, normales hacia arriba.
+- **Suelo:** grano fino y variación de tono por píxel de cerca, tierra desnuda en laderas medias y guijarros.
+
 ## v1.18.1
 
 - **Rendimiento en mapas grandes:** el terreno lejano se dibuja a media resolución, con los bordes de cada bloque a resolución completa para que no haya grietas. En el mapa de 720 el terreno baja de 1,04 M a 0,28 M de triángulos (el total de la escena de ~2,1 M a ~1,3 M). Solo se activa en mapas de 300 o más.

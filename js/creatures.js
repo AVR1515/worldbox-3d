@@ -1170,14 +1170,20 @@ export class CreatureManager {
     c.pvx = vx0 + (wantX - vx0) * blend;
     c.pvz = vz0 + (wantZ - vz0) * blend;
     const speed = Math.hypot(c.pvx, c.pvz);
-    if (speed < 0.02) { c.pvx = c.pvz = 0; return; }
+    // La corriente de un río arrastra a quien nada en él (y cuesta más avanzar contra ella).
+    const current = civilized ? this.world.riverFlowAt?.(c.x, c.z) : null;
+    if (speed < 0.02) {
+      c.pvx = c.pvz = 0;
+      if (current) { c.x += current[0] * 0.5 * dt; c.z += current[1] * 0.5 * dt; }
+      return;
+    }
     const canStand = (x, z) => {
       const isWater = this._isLiquidWaterWorld(x, z, c.type === 'fish');
       const [vx, vz] = this.world.worldToGrid(x, z);
       const blocked = this.settlementManager?.isNavigationBlockedGrid(vx, vz);
       return (!isWater || civilized) && !blocked && !this.world.lava?.[this.world.idx(vx, vz)];
     };
-    const nx = c.x + c.pvx * dt, nz = c.z + c.pvz * dt;
+    const nx = c.x + (c.pvx * (current ? 0.7 : 1) + (current ? current[0] * 0.5 : 0)) * dt, nz = c.z + (c.pvz * (current ? 0.7 : 1) + (current ? current[1] * 0.5 : 0)) * dt;
     // Si el paso diagonal está bloqueado, desliza por un solo eje en vez de quedarse clavado.
     let moved = false;
     if (canStand(nx, nz)) { c.x = nx; c.z = nz; moved = true; }

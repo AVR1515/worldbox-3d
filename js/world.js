@@ -1,6 +1,7 @@
 import { groundGrassMaterial, lowestSupport } from './ground-support.js';
 import { SimplexNoise } from './noise.js';
 import { GroundDetails } from './ground-details.js';
+import { RiverLife } from './river-life.js';
 import { createTreeGeometry, createGrassGeometry } from './botanical-geometry.js';
 import * as THREE from 'three';
 import { ConvexGeometry } from '../node_modules/three/examples/jsm/geometries/ConvexGeometry.js';
@@ -180,6 +181,21 @@ function applyTerrainDetailShader(material) {
       float detailN = terrainNoise(vDetailWorldPos.xz * 2.3) * 0.55 + terrainNoise(vDetailWorldPos.xz * 7.5) * 0.45;
       float meadow = terrainNoise(vDetailWorldPos.xz * 0.18);
       diffuseColor.rgb *= 0.82 + detailN * 0.2 + meadow * 0.18;
+      {
+        // Grano fino y variación de tono por píxel (solo de cerca): rompe la suavidad del color por vértice.
+        float nearK = 1.0 - smoothstep(25.0, 110.0, length(vViewPosition));
+        float grain = terrainNoise(vDetailWorldPos.xz * 24.0) * 0.6 + terrainNoise(vDetailWorldPos.xz * 61.0) * 0.4;
+        float patchH = terrainNoise(vDetailWorldPos.xz * 0.55);
+        diffuseColor.rgb *= 1.0 + (grain - 0.5) * 0.34 * nearK;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.14, 1.02, 0.78), smoothstep(0.55, 0.85, patchH) * 0.45);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82, 0.96, 0.88), smoothstep(0.62, 0.2, patchH) * 0.3);
+        // Suelo desnudo (tierra) en laderas medias, con motas de guijarros.
+        float soilSlope = smoothstep(0.07, 0.2, 1.0 - abs(normalize(vDetailNormal)).y) * (1.0 - smoothstep(0.2, 0.34, 1.0 - abs(normalize(vDetailNormal)).y));
+        float pebbles = step(0.9, terrainNoise(vDetailWorldPos.xz * 22.0)) * nearK;
+        vec3 soilC = vec3(0.36, 0.28, 0.19) * (0.8 + grain * 0.4);
+        diffuseColor.rgb = mix(diffuseColor.rgb, soilC, soilSlope * smoothstep(5.6, 6.4, vDetailWorldPos.y) * 0.55);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.46, 0.44, 0.40), pebbles * 0.35);
+      }
       // Slope-based exposed bedrock. Vertical projections preserve detail on cliff walls.
       vec3 rockNormal = abs(normalize(vDetailNormal));
       float cliff = smoothstep(0.16, 0.46, 1.0 - rockNormal.y);
@@ -690,6 +706,61 @@ export class World {
   // Extend a consistent surface to neighboring dry vertices, then clip each
   // triangle against the actual ground. Shores meet terrain without vertical
   // water walls, floating skirts, or cracks between independently built quads.
+  // Campo de corriente: hacia donde baja la lámina de agua entre celdas de río vecinas (unidades/s).
+  // Se deriva del propio mapa, así que sirve también en partidas guardadas. Las celdas de orilla
+  // heredan la corriente de su vecino de agua más cercano para que el flujo no se corte en el borde.
+  computeRiverFlow() {
+    const N = this.n, V = this.verts;
+    if (!this.riverFlow || this.riverFlow.length !== N * 2) this.riverFlow = new Float32Array(N * 2);
+    const flow = this.riverFlow; flow.fill(0);
+    for (let z = 1; z < this.size; z++) for (let x = 1; x < this.size; x++) {
+      const i = z * V + x;
+      if (!this.riverMask[i]) continue;
+      let fx = 0, fz = 0, n = 0;
+      const h0 = this.riverHeight[i];
+      for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
+        if ((!dx && !dz) || x + dx < 0 || z + dz < 0 || x + dx > this.size || z + dz > this.size) continue;
+        const j = i + dz * V + dx;
+        if (!this.riverMask[j]) continue;
+        const d2 = dx * dx + dz * dz, drop = h0 - this.riverHeight[j];
+        fx += drop * dx / d2; fz += drop * dz / d2; n++;
+      }
+      const m = Math.hypot(fx, fz);
+      if (m < 1e-5 || !n) { continue; }
+      const speed = Math.min(2.4, 0.35 + Math.sqrt(m) * 4.2);
+      flow[i * 2] = fx / m * speed; flow[i * 2 + 1] = fz / m * speed;
+    }
+    // Suavizar y extender un par de celdas hacia las orillas.
+    const tmp = new Float32Array(flow.length);
+    for (let pass = 0; pass < 2; pass++) {
+      tmp.set(flow);
+      for (let z = 1; z < this.size; z++) for (let x = 1; x < this.size; x++) {
+        const i = z * V + x;
+        let sx = 0, sz = 0, w = 0;
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+          const j = i + dz * V + dx, fxx = flow[j * 2], fzz = flow[j * 2 + 1];
+          if (!fxx && !fzz) continue;
+          sx += fxx; sz += fzz; w++;
+        }
+        if (w) { tmp[i * 2] = sx / w * (this.riverMask[i] ? 1 : 0.9); tmp[i * 2 + 1] = sz / w * (this.riverMask[i] ? 1 : 0.9); }
+      }
+      flow.set(tmp);
+    }
+  }
+
+  // Corriente en un punto del mundo (bilineal sobre el campo); null si no hay río.
+  riverFlowAt(wx, wz) {
+    if (!this.riverFlow) return null;
+    const gx = wx + this.half, gz = wz + this.half, x = Math.floor(gx), z = Math.floor(gz);
+    if (x < 0 || z < 0 || x >= this.size || z >= this.size) return null;
+    const V = this.verts, fx = gx - x, fz = gz - z, i = z * V + x;
+    if (!this.riverMask[i] && !this.riverMask[i + 1] && !this.riverMask[i + V] && !this.riverMask[i + V + 1]) return null;
+    const f = this.riverFlow;
+    const vx = (f[i * 2] * (1 - fx) + f[(i + 1) * 2] * fx) * (1 - fz) + (f[(i + V) * 2] * (1 - fx) + f[(i + V + 1) * 2] * fx) * fz;
+    const vz = (f[i * 2 + 1] * (1 - fx) + f[(i + 1) * 2 + 1] * fx) * (1 - fz) + (f[(i + V) * 2 + 1] * (1 - fx) + f[(i + V + 1) * 2 + 1] * fx) * fz;
+    return [vx, vz];
+  }
+
   buildRiverMesh() {
     if (this.riverMesh) {
       this.group.remove(this.riverMesh);
@@ -701,25 +772,10 @@ export class World {
     const indices = [];
     const vertices = new Map();
     const shared = new Map();
-    // Dirección y velocidad de la corriente: sentido en el que baja la superficie del agua entre
-    // las celdas de río vecinas. Se deriva del propio mapa (no se guarda), así que sirve en partidas viejas.
+    this.computeRiverFlow();
     const flowAt = (x, z) => {
       const i = this.idx(x, z);
-      if (!this.riverMask[i]) return [0, 0];
-      let fx = 0, fz = 0;
-      const h0 = this.riverHeight[i];
-      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
-        if ((!dx && !dz) || !this.inBounds(x + dx, z + dz)) continue;
-        const j = this.idx(x + dx, z + dz);
-        if (!this.riverMask[j]) continue;
-        const drop = h0 - this.riverHeight[j];
-        const l = Math.hypot(dx, dz);
-        fx += drop * dx / (l * l); fz += drop * dz / (l * l);
-      }
-      const m = Math.hypot(fx, fz);
-      if (m < 1e-4) return [0, 0];
-      const speed = Math.min(1, 0.25 + m * 3.2);
-      return [fx / m * speed, fz / m * speed];
+      return [this.riverFlow[i * 2], this.riverFlow[i * 2 + 1]];
     };
     const vertex = (x, z) => {
       const i = this.idx(x, z);
@@ -793,28 +849,63 @@ export class World {
     // MeshBasicMaterial, but a multi-frame main-thread stall for a lit shader, especially once
     // compiled several times in a row while sculpting terrain.
     if (!this._riverMaterial) {
-      const mat = new THREE.MeshLambertMaterial({
+      const mat = new THREE.MeshPhongMaterial({
         vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        specular: 0x8fa3b2, shininess: 120,
         polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
       });
       const uTime = this._waterTimeUniform;
       mat.onBeforeCompile = shader => {
         shader.uniforms.uTime = uTime;
         shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vRiverPosition; varying vec2 vFlow; attribute vec2 aFlow;')
+          .replace('#include <common>', '#include <common>\nvarying vec3 vRiverPosition; varying vec2 vFlow; attribute vec2 aFlow;')
           .replace('#include <begin_vertex>', `#include <begin_vertex>
           vRiverPosition = position; vFlow = aFlow;`);
-        // La superficie fluye: vetas y espuma que avanzan según la corriente local; los remansos casi no se mueven.
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vRiverPosition; varying vec2 vFlow;')
+          .replace('#include <common>', `#include <common>
+            uniform float uTime; varying vec3 vRiverPosition; varying vec2 vFlow;
+            float rvHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float rvNoise(vec2 p) {
+              vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+              return mix(mix(rvHash(i), rvHash(i + vec2(1.0, 0.0)), f.x), mix(rvHash(i + vec2(0.0, 1.0)), rvHash(i + vec2(1.0, 1.0)), f.x), f.y);
+            }
+            // Altura de ola: estirada a lo largo de la corriente cuando el agua corre rápido.
+            float rvWave(vec2 p, vec2 dir, float stretch) {
+              vec2 q = vec2(dot(p, dir) * stretch, dot(p, vec2(-dir.y, dir.x)));
+              return rvNoise(q * 1.4) * 0.6 + rvNoise(q * 3.1 + 7.0) * 0.32 + rvNoise(q * 6.2 + 3.0) * 0.08;
+            }`)
           .replace('#include <color_fragment>', `#include <color_fragment>
             float spd = length(vFlow);
-            float swirl = sin(vRiverPosition.x * 2.3 + vRiverPosition.z * 1.7 - uTime * (0.9 + spd * 1.6));
-            float swirl2 = sin(vRiverPosition.z * 3.1 - vRiverPosition.x * 1.1 + uTime * (0.6 + spd));
-            diffuseColor.rgb *= 0.97 + swirl * 0.025 + swirl2 * 0.015;
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.9, 0.88), smoothstep(0.78, 1.0, swirl * swirl2) * (0.05 + spd * 0.12));
-            float shore = 1.0 - smoothstep(0.5, 0.78, diffuseColor.a);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.93, 0.90), clamp(shore * (0.3 + 0.15 * swirl), 0.0, 0.55));`);
+            vec2 rvDir = spd > 0.02 ? vFlow / spd : vec2(0.7, 0.7);
+            float rvStretch = mix(1.0, 0.55, smoothstep(0.3, 1.4, spd));
+            // Dos capas desplazadas por la corriente con fases opuestas: el agua avanza sin estirarse ni saltar.
+            float ph0 = fract(uTime * 0.32), ph1 = fract(uTime * 0.32 + 0.5);
+            float rvBlend = abs(ph0 * 2.0 - 1.0);
+            vec2 drift = vec2(0.05, 0.035) * uTime;
+            vec2 rp0 = vRiverPosition.xz - vFlow * ph0 * 1.7 + drift, rp1 = vRiverPosition.xz - vFlow * ph1 * 1.7 + drift;
+            float shoreT = 1.0 - smoothstep(0.45, 0.85, diffuseColor.a);
+            float wv = mix(rvWave(rp0, rvDir, rvStretch), rvWave(rp1, rvDir, rvStretch), rvBlend);
+            diffuseColor.rgb *= 0.78 + wv * 0.22;
+            // Espuma: en las orillas y en los tramos rápidos, rota por ruido (sin bordes duros).
+            float foamN = mix(rvNoise(rp0 * 3.1), rvNoise(rp1 * 3.1), rvBlend);
+            float foam = smoothstep(0.64, 0.86, foamN) * (shoreT * 0.7 + smoothstep(1.1, 2.0, spd) * 0.55);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.95, 0.94), clamp(foam, 0.0, 0.7));
+            diffuseColor.a = max(diffuseColor.a, foam * 0.9);`)
+          .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+            {
+              float e = 0.08;
+              float h0a = rvWave(rp0, rvDir, rvStretch), h1a = rvWave(rp1, rvDir, rvStretch);
+              float gx0 = rvWave(rp0 + vec2(e, 0.0), rvDir, rvStretch) - h0a, gz0 = rvWave(rp0 + vec2(0.0, e), rvDir, rvStretch) - h0a;
+              float gx1 = rvWave(rp1 + vec2(e, 0.0), rvDir, rvStretch) - h1a, gz1 = rvWave(rp1 + vec2(0.0, e), rvDir, rvStretch) - h1a;
+              float amp = (0.5 + 0.7 * min(spd, 1.6)) / e * 0.2;
+              vec3 bump = vec3(-mix(gx0, gx1, rvBlend), 0.0, -mix(gz0, gz1, rvBlend)) * amp;
+              normal = normalize(normal + (viewMatrix * vec4(bump, 0.0)).xyz);
+            }`)
+          .replace('#include <opaque_fragment>', `
+            float fres = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
+            outgoingLight = mix(outgoingLight, fogColor * 1.0, clamp(fres * 0.45, 0.0, 0.5));
+            diffuseColor.a = mix(diffuseColor.a, 1.0, fres * 0.35);
+            #include <opaque_fragment>`);
       };
       this._riverMaterial = mat;
     }
@@ -825,6 +916,8 @@ export class World {
     this.riverMesh = mesh;
     this.group.add(mesh);
     this._riverVisualDirty = false;
+    if (!this.riverLife) this.riverLife = new RiverLife(this);
+    this.riverLife.rebuild();
   }
 
   // Ice sits at a
@@ -1664,6 +1757,7 @@ export class World {
       if (this._grassRefreshDelay <= 0) this.scatterGrass();
     }
     this.groundDetails?.update(camera);
+    this.riverLife?.update(elapsed, camera);
     this._terrainLodDelay = (this._terrainLodDelay || 0) - elapsed;
     if (camera && this._terrainLodDelay <= 0) { this._terrainLodDelay = 0.2; this.updateTerrainLod(camera); }
     if (camera && this.treeMeshes && Object.values(this.treeMeshes).every(set => set.asset && set.lods)) {
@@ -2558,6 +2652,8 @@ export class World {
     this._grassGroundTexture = null;
     this.groundDetails?.dispose();
     this.groundDetails = null;
+    this.riverLife?.dispose();
+    this.riverLife = null;
     this.treeRenderer?.dispose();
     this.treeRenderer = null;
     this._seabedTexture?.dispose();
