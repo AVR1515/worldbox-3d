@@ -1070,14 +1070,19 @@ export class SettlementManager {
     if (transformChanged) {
       const tierBoost = house.tier ? 1.22 : 1;
       const scaleMul = (Number.isFinite(house.scaleMul) ? house.scaleMul : 1) * tierBoost;
-      const rotationY = Number.isFinite(house.rotationY) ? house.rotationY : 0;
+      // Variación visual determinista por casa (no cambia la huella lógica): cada una gira un poco, tiene
+      // su propia escala y se desplaza dentro de su parcela, para que el pueblo no parezca una cuadrícula.
+      const jh = k => { const v = Math.sin(house.x * 12.9898 + house.z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+      const rotationY = (Number.isFinite(house.rotationY) ? house.rotationY : 0) + (house.gridPlot ? (jh(1) - .5) * .42 : 0);
       const rot = new THREE.Quaternion().setFromAxisAngle(_upAxisTmp, rotationY);
-      const scale = new THREE.Vector3(scaleMul, scaleMul, scaleMul);
+      const sj = house.gridPlot ? .94 + jh(2) * .13 : 1;
+      const scale = new THREE.Vector3(scaleMul * sj, scaleMul * (.96 + jh(3) * .1), scaleMul * sj);
+      const jx = house.gridPlot ? (jh(4) - .5) * .5 : 0, jz = house.gridPlot ? (jh(5) - .5) * .5 : 0;
       // The real house models (fitGeometryToHeight'd in the loader above) already sit with their
       // base at local y=0, so — unlike the old separate body+roof boxes — the whole house is one
       // matrix at ground height, no manual body/roof offset needed.
       const houseMesh = this._houseMesh(house);
-      const houseM = new THREE.Matrix4().compose(new THREE.Vector3(house.x, y, house.z), rot, scale);
+      const houseM = new THREE.Matrix4().compose(new THREE.Vector3(house.x + jx, y, house.z + jz), rot, scale);
       houseMesh.setMatrixAt(house.slot, houseM);
       houseMesh.instanceMatrix.needsUpdate = true;
       // allocHouseSlot() grows every variant's InstancedMesh .count together (slots are a single

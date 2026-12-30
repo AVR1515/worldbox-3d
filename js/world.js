@@ -248,7 +248,7 @@ function applyTerrainDetailShader(material) {
 
 const _grassDir = new THREE.Vector3(), _grassViewProj = new THREE.Matrix4(), _grassInv = new THREE.Matrix4(), _grassFrustum = new THREE.Frustum();
 
-const _bankBed = new THREE.Color(), _bankMud = new THREE.Color(), _bankSand = new THREE.Color();
+const _turfC = new THREE.Color(), _bankBed = new THREE.Color(), _bankMud = new THREE.Color(), _bankSand = new THREE.Color();
 
 export class World {
   constructor(scene, opts = {}) {
@@ -1178,7 +1178,6 @@ export class World {
     const h = this.height[i];
     if (this.burnt[i]) return out.set(0x2c2724).multiplyScalar(this.jitter[i]);
     // Short village turf separates garden plots from the packed-earth street network.
-    if (this.settlementGround[i]) return out.set(0x81905c).multiplyScalar(0.94 + this.jitter[i] * 0.08);
     const hEff = h;
     sampleRamp(WET_RAMP, hEff, _wetC);
     sampleRamp(DRY_RAMP, hEff, _dryC);
@@ -1231,6 +1230,8 @@ export class World {
       }
     }
     c.multiplyScalar(this.jitter[i]);
+    // Césped de aldea: mezcla suave con el pasto natural (antes un color plano distinto que dibujaba rectángulos).
+    if (this.settlementGround[i]) c.lerp(_turfC.set(0x7aa84c), .45).multiplyScalar(.97 + this.jitter[i] * .06);
     return c;
   }
 

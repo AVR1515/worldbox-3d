@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.29.0
+
+- **Aldeas más naturales (primera pasada):** las calles ya no son una cuadrícula perfecta: las esquinas de manzana se desplazan de forma determinista y los tramos secundarios serpentean (las dos avenidas centrales y el centro cívico siguen rectos).
+- Cada casa gira un poco, tiene su propia escala y se desplaza dentro de su parcela (solo visual; la huella lógica no cambia).
+- El césped de la aldea se mezcla con el pasto natural en lugar de ser un color plano con borde recto.
+
 ## v1.28.0
 
 - **Variación de color a escala de región:** zonas de pasto lima y de verde profundo (≈25 celdas) además de las manchas pequeñas; el verde ya no es uniforme en áreas enormes.

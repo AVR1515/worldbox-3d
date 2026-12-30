@@ -30,13 +30,15 @@ describe('planned city blocks', () => {
       }
     }
   });
-  it('deduplicates block boundaries and connects separated plots with orthogonal streets', () => {
+  it('deduplicates block boundaries and connects separated plots with slightly irregular streets', () => {
     const s = { x: 0, z: 0, houses: cityPlots({ x: 0, z: 0 }, 13).filter((_, i) => i % 3 === 0).map(p => ({ ...p, gridPlot: true })) };
     const roads = cityStreets(s);
     expect(roads.length).toBeGreaterThan(0);
     const graph = new Map();
-    for (const [a, b] of roads) {
-      expect(a[0] === b[0] || a[1] === b[1]).toBe(true);
+    for (const road of roads) {
+      const a = road[0], b = road[road.length - 1];
+      // Cada tramo une dos esquinas de manzana vecinas (≈ una manzana, con el desplazamiento de las esquinas).
+      expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(CITY_BLOCK * 3.2);
       for (const [from, to] of [[a, b], [b, a]]) {
         const key = from.join(',');
         if (!graph.has(key)) graph.set(key, []);
@@ -50,7 +52,7 @@ describe('planned city blocks', () => {
       visited.add(key); pending.push(...graph.get(key));
     }
     expect(visited.size).toBe(graph.size);
-    expect(new Set(roads.map(r => r.map(p => p.join(',')).sort().join('|'))).size).toBe(roads.length);
+    expect(new Set(roads.map(r => [r[0], r[r.length - 1]].map(p => p.join(',')).sort().join('|'))).size).toBe(roads.length);
   });
   it('keeps legacy homes intact and produces finite decorative geometry', () => {
     const legacy = { x: 0, z: 0, houses: [{ x: 2, z: 2 }] };

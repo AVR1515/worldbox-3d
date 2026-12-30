@@ -132,12 +132,29 @@ export function cityWallPieces(s) {
   return pieces;
 }
 
+// Ruido determinista por esquina de manzana: las calles no caen en una cuadrícula perfecta. El mismo
+// nodo da el mismo desplazamiento en todas las calles que lo comparten, así los cruces siguen unidos.
+const _jh = (a, b, k) => { const v = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+export function streetNode(s, col, row) {
+  if (!col && !row) return [s.x, s.z]; // el centro cívico no se mueve
+  return [s.x + col * CITY_BLOCK + (_jh(col, row, 1) - .5) * .9, s.z + row * CITY_BLOCK + (_jh(col, row, 2) - .5) * .9];
+}
+// Tramo curvo entre dos nodos: un punto intermedio desplazado de lado y otro más suave, para que no sea una recta.
+function streetPath(a, b, ka, kb) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1, nx = -dz / len, nz = dx / len;
+  const lo = ka < kb ? ka : kb, hi = ka < kb ? kb : ka;
+  const w = (_jh(lo, hi, 3) - .5) * .8;
+  return [a, [a[0] + dx * .5 + nx * w, a[1] + dz * .5 + nz * w], b];
+}
 export function cityStreets(s) {
   const edges = new Map();
   const add = (x, z, xx, zz) => {
     const a = [x, z], b = [xx, zz];
     const key = [a.join(','), b.join(',')].sort().join('|');
-    edges.set(key, [[s.x + x * CITY_BLOCK, s.z + z * CITY_BLOCK], [s.x + xx * CITY_BLOCK, s.z + zz * CITY_BLOCK]]);
+    // Los tramos principales sobre el eje (calles centrales) se mantienen rectos y anchos; el resto serpentea.
+    const mainAxis = (z === 0 && zz === 0) || (x === 0 && xx === 0);
+    const pa = streetNode(s, x, z), pb = streetNode(s, xx, zz);
+    edges.set(key, mainAxis ? [pa, pb] : streetPath(pa, pb, x * 31 + z * 17, xx * 31 + zz * 17));
   };
   for (const h of [...s.houses, ...(s.farms || [])]) {
     if (!h.gridPlot) continue;
@@ -156,8 +173,7 @@ export function cityStreets(s) {
         if (gate.axis === 0) add(gate.side*i, 0, gate.side*(i+1), 0);
         else add(0, gate.side*i, 0, gate.side*(i+1));
       }
-      const end = [s.x, s.z], bend = [s.x, s.z];
-      end[gate.axis] += gate.side*blocks*CITY_BLOCK;
+      const end = streetNode(s, gate.axis === 0 ? gate.side * blocks : 0, gate.axis === 0 ? 0 : gate.side * blocks), bend = [s.x, s.z];
       bend[gate.axis] = gate.axis === 0 ? gate.x : gate.z;
       edges.set(`gate-${gate.direction}`, [end, bend, [gate.x,gate.z]]);
     }
