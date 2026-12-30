@@ -1,6 +1,6 @@
 {
   "name": "worldbox-3d",
-  "version": "1.38.1",
+  "version": "1.39.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.19.0",

@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.39.0 — Roca nítida y pasto en macizos
+
+- **Roca:** el patrón de la roca se proyectaba con un salto entre ejes que lo estiraba y lo volvía borroso en los riscos. Ahora usa proyección triplanar (dos planos verticales mezclados solo en las esquinas) con bloques irregulares, juntas, fisuras y grano de alta frecuencia, y un relieve (normal) coherente con ese patrón. Se ve a más distancia.
+- **Pasto:** varias matas por celda (1 a 4 según calidad) agrupadas en macizos densos con zonas más ralas, matas más grandes y de 46 briznas más anchas. Capacidad ×2,6; lejos se muestra la mitad de las matas y solo se sube a la GPU el rango visible.
+- Corregido: el turf de aldea ya no pinta de verde la nieve.
+
 ## v1.38.1 — Caminos y murallas
 
 - **Los caminos ya no atraviesan murallas:** al crecer una ciudad, todo camino que toque su recinto (como extremo o de paso) se repara: los extremos se anclan a la puerta actual, los nodos que quedan dentro del recinto se descartan y los tramos que cruzarían una ciudad se rodean. Antes solo se movía el extremo y el resto del trazado original podía cruzar la ciudad ya crecida.

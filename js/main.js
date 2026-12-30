@@ -255,6 +255,7 @@ window.__WB3D_DEBUG__ = {
   __TEMP_getPossessing: () => possessing,
   __TEMP_getSettlements: () => settlements,
   __TEMP_getCreatures: () => creatures,
+  __TEMP_getRuntime: () => runtime,
 };
 
 function releasePossessionState() {

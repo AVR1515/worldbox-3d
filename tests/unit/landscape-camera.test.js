@@ -41,7 +41,7 @@ it('covers green land while keeping beaches, deserts and cleared ground free of 
   world.buildGrassMesh();
   try {
     world.scatterGrass();
-    expect(world.grassCount).toBe(225);
+    expect(world.grassCount).toBeGreaterThanOrEqual(225); // varias matas por celda (macizos)
     const green = world.colorAt(world.idx(8, 8)).clone();
     expect(green.g).toBeGreaterThan(green.r * 1.5);
     for (const biome of ['beach', 'desert', 'ocean', 'volcanic', 'tundra']) {

@@ -176,6 +176,21 @@ function applyTerrainDetailShader(material) {
         float c = terrainHash(i + vec2(0.0, 1.0)), d = terrainHash(i + vec2(1.0, 1.0));
         vec2 u = f * f * (3.0 - 2.0 * f);
         return mix(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
+      }
+      // Patrón de roca por proyección plana: x = tono por bloque, y = juntas, z = fisuras, w = granulado.
+      vec4 rockTex(vec2 uv) {
+        uv += (vec2(terrainNoise(uv * 1.6), terrainNoise(uv * 1.6 + 9.0)) - 0.5) * 0.9;
+        vec2 bu = uv * vec2(2.2, 2.7);
+        float row = floor(bu.y);
+        bu.x += row * 0.5 + terrainHash(vec2(row, 3.0)) * 4.0;
+        vec2 id = floor(bu), bf = fract(bu);
+        float tone = terrainHash(id + 7.0);
+        float edge = min(min(bf.x, 1.0 - bf.x), min(bf.y, 1.0 - bf.y));
+        float joint = 1.0 - smoothstep(0.03, 0.12, edge + terrainNoise(uv * 11.0) * 0.05);
+        float cr = 1.0 - abs(terrainNoise(uv * 6.5 + 3.0) * 2.0 - 1.0);
+        float crack = smoothstep(0.92, 0.99, cr);
+        float grain = terrainHash(floor(uv * 46.0)) * 0.6 + terrainNoise(uv * 17.0) * 0.4;
+        return vec4(tone, joint, crack, grain);
       }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       float detailN = terrainNoise(vDetailWorldPos.xz * 2.3) * 0.55 + terrainNoise(vDetailWorldPos.xz * 7.5) * 0.45;
@@ -223,8 +238,14 @@ function applyTerrainDetailShader(material) {
       float rockMacro = terrainNoise(rockUV * 0.32 + 11.0);
       vec3 rockColor = mix(vec3(0.47, 0.465, 0.44), vec3(0.58, 0.47, 0.34), clamp(smoothstep(0.35, 0.7, rockMacro) * 0.7 + warmth * 0.5, 0.0, 1.0));
       float rockFine = terrainNoise(rockUV * 9.0) * 0.55 + terrainNoise(rockUV * 22.0) * 0.45;
-      rockColor *= 0.88 + rockGrain * 0.1 + rockFine * 0.18 + strata * 0.03;
+      rockColor *= 0.95 + strata * 0.03;
       rockColor *= 1.0 - seam * 0.12;
+      // Triplanar nítido: dos planos verticales mezclados solo cerca de las esquinas (sin estirar el patrón).
+      float wzx = smoothstep(0.38, 0.62, rockNormal.x / max(0.001, rockNormal.x + rockNormal.z));
+      vec4 rt = mix(rockTex(vDetailWorldPos.xy), rockTex(vDetailWorldPos.zy), wzx);
+      rockColor *= 0.84 + rt.x * 0.3;
+      rockColor *= 1.0 - rt.y * 0.11 - rt.z * 0.2;
+      rockColor *= 0.92 + rt.w * 0.16;
       // Musgo y liquen en los rellanos poco inclinados de la roca.
       rockColor = mix(rockColor, vec3(0.30, 0.42, 0.20), smoothstep(0.55, 0.85, rockNormal.y) * smoothstep(0.45, 0.75, terrainNoise(rockUV * 3.0)) * 0.45);
       cliff *= 0.86 + strataWarp * 0.14;
@@ -233,13 +254,20 @@ function applyTerrainDetailShader(material) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         // Relieve fino: pequeñas irregularidades del suelo y grietas en la roca, solo de cerca.
-        float bumpFade = 1.0 - smoothstep(35.0, 130.0, length(vViewPosition));
+        float bumpFade = 1.0 - smoothstep(60.0, 190.0, length(vViewPosition));
         if (bumpFade > 0.0) {
           vec2 bp = vDetailWorldPos.xz;
           float b0 = terrainNoise(bp * 3.1) * 0.6 + terrainNoise(bp * 9.0) * 0.4;
           float bx = terrainNoise((bp + vec2(0.1, 0.0)) * 3.1) * 0.6 + terrainNoise((bp + vec2(0.1, 0.0)) * 9.0) * 0.4;
           float bz = terrainNoise((bp + vec2(0.0, 0.1)) * 3.1) * 0.6 + terrainNoise((bp + vec2(0.0, 0.1)) * 9.0) * 0.4;
           vec3 bumpW = vec3(-(bx - b0), 0.0, -(bz - b0)) * 10.0 * (0.14 + terrainCliff * 0.5 + snowK * 0.3);
+          if (terrainCliff > 0.05) {
+            vec2 rp = mix(vDetailWorldPos.xy, vDetailWorldPos.zy, smoothstep(0.38, 0.62, rockNormal.x / max(0.001, rockNormal.x + rockNormal.z)));
+            vec4 r0 = rockTex(rp), rx = rockTex(rp + vec2(0.05, 0.0)), ry = rockTex(rp + vec2(0.0, 0.05));
+            float h0 = r0.w * 0.5 - r0.y * 0.9 - r0.z * 0.6, hx = rx.w * 0.5 - rx.y * 0.9 - rx.z * 0.6, hy = ry.w * 0.5 - ry.y * 0.9 - ry.z * 0.6;
+            vec3 tangent = normalize(vec3(rockNormal.z, 0.0, -rockNormal.x) + vec3(0.0001));
+            bumpW += (tangent * (h0 - hx) + vec3(0.0, 1.0, 0.0) * (h0 - hy)) * 3.0 * terrainCliff;
+          }
           normal = normalize(normal + (viewMatrix * vec4(bumpW, 0.0)).xyz * bumpFade);
         }
       }`);
@@ -305,7 +333,7 @@ export class World {
     this.size = normalizedSize(size);
     const areaScale = Math.max(1, (this.size / 240) ** 2);
     this.treeKindCapacity = Math.ceil(TREE_KIND_CAP * areaScale);
-    this.grassCapacity = Math.ceil(CONFIG.MAX_GRASS * areaScale);
+    this.grassCapacity = Math.ceil(CONFIG.MAX_GRASS * areaScale * 2.6);
     this.maxNaturalTrees = Math.ceil(CONFIG.MAX_TREES * areaScale);
     this.verts = this.size + 1;
     this.n = this.verts * this.verts;
@@ -1231,7 +1259,7 @@ export class World {
     }
     c.multiplyScalar(this.jitter[i]);
     // Césped de aldea: mezcla suave con el pasto natural (antes un color plano distinto que dibujaba rectángulos).
-    if (this.settlementGround[i]) c.lerp(_turfC.set(0x7aa84c), .45).multiplyScalar(.97 + this.jitter[i] * .06);
+    if (this.settlementGround[i] && Math.min(c.r, c.g, c.b) < .6) c.lerp(_turfC.set(0x7aa84c), .45).multiplyScalar(.97 + this.jitter[i] * .06);
     return c;
   }
 
@@ -1693,6 +1721,7 @@ export class World {
     if (!this.grassMesh) return;
     if (this._grassGroundTexture) this._grassGroundTexture.needsUpdate = true;
     const density = Math.min(1, this.grassCapacity * 1.4 / (this.size * this.size)) * this.graphics.vegetation;
+    const clumpCopies = { low: 1, medium: 2, high: 3, ultra: 4 }[this.graphics.quality] || 2;
     let count = 0;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), sc = new THREE.Vector3();
     for (let vz = 0; vz <= this.size && count < this.grassCapacity; vz++) {
@@ -1705,23 +1734,30 @@ export class World {
         if (h <= CONFIG.WATER_LEVEL + 0.35 || h >= CONFIG.MAX_H - 5) continue;
         if (this.swampy[i] || this.moisture[i] < 0.22 || this.settlementGround[i]) continue;
         if (this._roadGrassMask?.[i]) continue;
-        if (cellHash(vx, vz, 777) > density) continue;
+        // Macizos: manchas de hierba muy densa (varias matas por celda) rodeadas de zonas más ralas.
+        const patch = Math.sin(vx * .21 + Math.sin(vz * .13) * 2.1) * Math.sin(vz * .17 + Math.cos(vx * .11) * 1.7);
+        const lush = patch > -.15 ? 1 : 0;
+        const copies = lush ? clumpCopies : Math.max(1, clumpCopies - 1);
+        if (cellHash(vx, vz, 777) > Math.min(1, density * 1.25)) continue;
         // Keep the complete tuft footprint off adjacent beach/cleared cells.
         if (DIRS8.some(([dx, dz]) => !this.inBounds(vx + dx, vz + dz)
           || !GRASS_BIOMES.has(BIOME_IDS[this.biome[this.idx(vx + dx, vz + dz)]])
           || this.settlementGround[this.idx(vx + dx, vz + dz)])) continue;
-        const jx = (cellHash(vx, vz, 3) - 0.5) * 0.4;
-        const jz = (cellHash(vx, vz, 4) - 0.5) * 0.4;
         const [wx, wz] = this.gridToWorld(vx, vz);
-        // Lusher (taller) tufts where moisture is higher instead of a per-instance tint.
-        const moistScale = 0.85 + this.moisture[i] * 0.5;
-        const scale = (0.7 + cellHash(vx, vz, 5) * 0.7) * moistScale;
-        q.setFromAxisAngle(_upAxis, cellHash(vx, vz, 6) * Math.PI * 2);
-        v3.set(wx + jx, this.heightAtWorld(wx + jx, wz + jz) - 0.02, wz + jz);
-        sc.set(scale * 1.65, scale * (0.8 + cellHash(vx, vz, 7) * 0.3), scale * 1.65);
-        m4.compose(v3, q, sc);
-        this.grassMesh.setMatrixAt(count, m4);
-        count++;
+        for (let k = 0; k < copies && count < this.grassCapacity; k++) {
+          const salt = k * 31;
+          const jx = (cellHash(vx, vz, 3 + salt) - 0.5) * 0.8;
+          const jz = (cellHash(vx, vz, 4 + salt) - 0.5) * 0.8;
+          // Lusher (taller) tufts where moisture is higher instead of a per-instance tint.
+          const moistScale = 0.85 + this.moisture[i] * 0.5;
+          const scale = (0.75 + cellHash(vx, vz, 5 + salt) * 0.75) * moistScale * (lush ? 1.08 : 0.9);
+          q.setFromAxisAngle(_upAxis, cellHash(vx, vz, 6 + salt) * Math.PI * 2);
+          v3.set(wx + jx, this.heightAtWorld(wx + jx, wz + jz) - 0.02, wz + jz);
+          sc.set(scale * 1.75, scale * (0.85 + cellHash(vx, vz, 7 + salt) * 0.45), scale * 1.75);
+          m4.compose(v3, q, sc);
+          this.grassMesh.setMatrixAt(count, m4);
+          count++;
+        }
       }
     }
     this.grassCount = count;
@@ -1852,6 +1888,7 @@ export class World {
           const dx = x - cx, dy = y - cy, dz = z - cz;
           const d2 = dx * dx + dy * dy + dz * dz;
           if (d2 > radius * radius) continue;
+          if (d2 > radius * radius * .36 && (i & 1)) continue; // lejos, la mitad de las matas (se sigue viendo tupido)
           if (d2 > nearAll * nearAll) {
             let outside = false;
             for (let k = 0; k < 6; k++) {
@@ -1863,6 +1900,8 @@ export class World {
           target.set(source.subarray(offset, offset + 16), visible++ * 16);
         }
         this.grassMesh.count = visible;
+        this.grassMesh.instanceMatrix.clearUpdateRanges?.();
+        this.grassMesh.instanceMatrix.addUpdateRange?.(0, Math.max(1, visible) * 16);
         this.grassMesh.instanceMatrix.needsUpdate = true;
       }
     }

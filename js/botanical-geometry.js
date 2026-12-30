@@ -285,11 +285,11 @@ export function createGrassGeometry() {
   // Mata de briznas finas, curvadas y con degradado raíz oscura → punta clara (sombreado de oclusión falso).
   const p = [], colors = [];
   const root = new THREE.Color(0x2a4318), tip = new THREE.Color(0x9fc05a), mid = new THREE.Color(), c = new THREE.Color();
-  const BLADES = 34;
+  const BLADES = 46;
   for (let i = 0; i < BLADES; i++) {
     const a = i * 2.39996, r = .03 + Math.sqrt((i + .5) / BLADES) * .5;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const h = .1 + ((i * 7) % 5) * .035 + (r < .25 ? .05 : 0), w = .011 + (i % 3) * .003;
+    const h = .12 + ((i * 7) % 6) * .04 + (r < .25 ? .06 : 0), w = .017 + (i % 3) * .005;
     const lean = .05 + ((i * 13) % 4) * .03, la = a + (((i * 5) % 7) - 3) * .35;
     // Triángulo base-izq, base-der, punta doblada hacia fuera.
     const px = -Math.sin(la) * w, pz = Math.cos(la) * w;
