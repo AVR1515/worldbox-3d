@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.32.0
+
+- **Ciudades en pendiente:** al subir a Gran ciudad el terreno se aplana con un radio que cubre toda la muralla (antes las esquinas quedaban sobre la ladera y el terreno se veía cortado bajo ella).
+- Al subir de nivel, primero se aplana y después se recolocan casas, campos y defensas sobre la nueva altura (antes las defensas se levantaban sobre el relieve viejo).
+- **Campos de cultivo orgánicos:** contorno redondeado y ondulado, cada campo con su giro, tamaño y desplazamiento (surcos en direcciones distintas).
+
 ## v1.31.0
 
 - **Distribución de casas:** las puertas miran a la avenida central más cercana (también en los flancos este/oeste, antes todas miraban al eje E-O).

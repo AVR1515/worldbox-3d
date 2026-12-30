@@ -461,6 +461,13 @@ export class SettlementManager {
       const colors = [];
       const tmp = new THREE.Color();
       for (let i = 0; i < pos.count; i++) {
+        // Contorno orgánico: esquinas redondeadas a medias y un borde ondulado, en vez de un cuadrado perfecto.
+        const px = pos.getX(i), pz0 = pos.getZ(i);
+        const u = px / .65, v = pz0 / .65, cheb = Math.max(Math.abs(u), Math.abs(v)), len = Math.hypot(u, v) || 1;
+        const round = .45 + .55 * (cheb / len);
+        const ang = Math.atan2(v, u);
+        const wob = 1 + .10 * Math.sin(3 * ang + 1.3) + .06 * Math.sin(5 * ang + .4);
+        pos.setX(i, px * round * wob); pos.setZ(i, pz0 * round * wob);
         const z = pos.getZ(i);
         const row = Math.sin(z * 15.5);
         pos.setY(i, Math.max(0, row) * 0.018);
@@ -1190,10 +1197,13 @@ export class SettlementManager {
     if (farm.slot == null) return false;
     const y = this.world.heightAtWorld(farm.x, farm.z) + 0.03;
     if (!force && Number.isFinite(farm.groundY) && Math.abs(farm.groundY - y) <= 0.001) return false;
+    // Cada campo gira, cambia de tamaño y se desplaza un poco (determinista por posición): surcos en direcciones distintas.
+    const jh = k => { const v = Math.sin(farm.x * 12.9898 + farm.z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+    const sc = .92 + jh(1) * .22;
     const m = new THREE.Matrix4().compose(
-      new THREE.Vector3(farm.x, y, farm.z),
-      new THREE.Quaternion(),
-      new THREE.Vector3(1, 1, 1),
+      new THREE.Vector3(farm.x + (jh(2) - .5) * .35, y, farm.z + (jh(3) - .5) * .35),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), jh(4) * Math.PI),
+      new THREE.Vector3(sc, 1, sc * (.9 + jh(5) * .2)),
     );
     this.farmMesh.setMatrixAt(farm.slot, m);
     this.farmMesh.instanceMatrix.needsUpdate = true;
@@ -2205,17 +2215,26 @@ export class SettlementManager {
     // Matches addHouse()'s own max placement distance (1.2 + RADIUS_BY_LEVEL[level]) plus a
     // little slack for a house's own footprint, so the plaza actually covers every spot a house
     // can land on, not just the bare RADIUS_BY_LEVEL ring.
-    const radius = RADIUS_BY_LEVEL[level] + 2;
+    // La muralla (nivel 3) llega más lejos que el círculo de casas, sobre todo en las esquinas del recinto:
+    // sin este margen se apoyaba sobre la ladera sin aplanar y el terreno quedaba cortado bajo ella.
+    const radius = level >= 3 ? Math.ceil(RADIUS_BY_LEVEL[level] * 1.25 + 1.5) : RADIUS_BY_LEVEL[level] + 2;
     const targetHeight = this.world.heightAtWorld(s.x, s.z);
     this.world.flattenArea(vx, vz, radius, targetHeight);
     this.world.markSettlementGround(vx, vz, radius);
   }
 
   onLevelUp(s, previousLevel = Math.max(0, s.level - 1)) {
+    // Primero se aplana el terreno y luego se recolocan casas, campos y defensas sobre la nueva altura
+    // (antes las defensas se levantaban sobre el relieve viejo y quedaban hundidas o flotando).
+    if (s.level > previousLevel) {
+      this._prepareSettlementGround(s, s.level);
+      for (const h of s.houses) this._syncHouseInstance(s, h, true);
+      for (const f of s.farms) this._syncFarmInstance(f, true);
+      this._maybeAddDock(s);
+    }
     this.updateFlag(s);
     this._syncResidentHomes(s);
     this._syncDefenses(s);
-    if (s.level > previousLevel) { this._prepareSettlementGround(s, s.level); this._maybeAddDock(s); }
     const empire = this.empires.find(e => e.id === s.empireId);
     const direction = s.level >= previousLevel ? '⬆️' : '⬇️';
     const verb = s.level >= previousLevel ? 'asciende' : 'desciende';
