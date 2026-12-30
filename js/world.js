@@ -888,10 +888,12 @@ export class World {
               vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
               return mix(mix(rvHash(i), rvHash(i + vec2(1.0, 0.0)), f.x), mix(rvHash(i + vec2(0.0, 1.0)), rvHash(i + vec2(1.0, 1.0)), f.x), f.y);
             }
-            // Altura de ola en coordenadas (a lo largo, a través) de la corriente: ondas alargadas río abajo.
-            float rvWave(vec2 p, vec2 dir, float stretch) {
-              vec2 q = vec2(dot(p, dir) * stretch, dot(p, vec2(-dir.y, dir.x)));
-              return rvNoise(q * 1.3) * 0.55 + rvNoise(q * 2.9 + 7.0) * 0.3 + rvNoise(q * 6.1 + 3.0) * 0.15;
+            // Altura de ola: ruido isotrópico «arrastrado» a lo largo de la corriente (promedio de muestras desplazadas),
+            // sin rotar coordenadas por celda, así no aparecen costuras ni rayas en V donde cambia la dirección.
+            float rvWave(vec2 p, vec2 sm) {
+              float a = rvNoise(p * 1.7) + rvNoise((p - sm) * 1.7) + rvNoise((p - sm * 2.0) * 1.7);
+              float b = rvNoise(p * 3.6 + 7.0) + rvNoise((p - sm * 0.8) * 3.6 + 7.0);
+              return a * 0.19 + b * 0.18;
             }`)
           .replace('#include <color_fragment>', `#include <color_fragment>
             float rvDepth = vRiverPosition.y - rvGround(vRiverPosition.xz);
@@ -907,26 +909,26 @@ export class World {
             diffuseColor = vec4(waterC, waterA);
             float spd = length(vFlow);
             vec2 rvDir = spd > 0.02 ? vFlow / spd : vec2(0.7, 0.7);
-            float rvStretch = mix(1.0, 0.5, smoothstep(0.3, 1.4, spd));
+            vec2 rvSm = rvDir * (0.18 + 0.32 * min(spd, 1.6));
             float ph0 = fract(uTime * 0.3), ph1 = fract(uTime * 0.3 + 0.5);
             float rvBlend = abs(ph0 * 2.0 - 1.0);
             vec2 drift = vec2(0.05, 0.035) * uTime;
             vec2 rp0 = vRiverPosition.xz - vFlow * ph0 * 1.0 + drift, rp1 = vRiverPosition.xz - vFlow * ph1 * 1.0 + drift;
-            float wv = mix(rvWave(rp0, rvDir, rvStretch), rvWave(rp1, rvDir, rvStretch), rvBlend);
+            float wv = mix(rvWave(rp0, rvSm), rvWave(rp1, rvSm), rvBlend);
             diffuseColor.rgb *= 0.82 + wv * 0.24;
             // Espuma: franja en la orilla (por profundidad real) y en los tramos rápidos, rota por ruido.
             float foamN = mix(rvNoise(rp0 * 2.6), rvNoise(rp1 * 2.6), rvBlend);
             float shoreFoam = (1.0 - smoothstep(0.03, 0.3, rvDepth)) * smoothstep(0.35, 0.7, foamN + 0.15);
-            float rapidFoam = smoothstep(0.62, 0.85, foamN) * smoothstep(1.2, 2.0, spd) * 0.6;
+            float rapidFoam = smoothstep(0.62, 0.85, foamN) * smoothstep(1.2, 2.0, spd) * 0.6 + smoothstep(1.9, 2.4, spd) * 0.5 * smoothstep(0.5, 0.8, foamN);
             float foam = clamp(shoreFoam + rapidFoam, 0.0, 0.85) * (1.0 - mouthK * 0.5);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.96, 0.95), foam);
             diffuseColor.a = max(diffuseColor.a, foam * 0.92 * smoothstep(0.012, 0.08, rvDepth));`)
           .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
             {
               float e = 0.08;
-              float h0a = rvWave(rp0, rvDir, rvStretch), h1a = rvWave(rp1, rvDir, rvStretch);
-              float gx0 = rvWave(rp0 + vec2(e, 0.0), rvDir, rvStretch) - h0a, gz0 = rvWave(rp0 + vec2(0.0, e), rvDir, rvStretch) - h0a;
-              float gx1 = rvWave(rp1 + vec2(e, 0.0), rvDir, rvStretch) - h1a, gz1 = rvWave(rp1 + vec2(0.0, e), rvDir, rvStretch) - h1a;
+              float h0a = rvWave(rp0, rvSm), h1a = rvWave(rp1, rvSm);
+              float gx0 = rvWave(rp0 + vec2(e, 0.0), rvSm) - h0a, gz0 = rvWave(rp0 + vec2(0.0, e), rvSm) - h0a;
+              float gx1 = rvWave(rp1 + vec2(e, 0.0), rvSm) - h1a, gz1 = rvWave(rp1 + vec2(0.0, e), rvSm) - h1a;
               float amp = (0.5 + 0.7 * min(spd, 1.6)) / e * 0.2;
               vec3 bump = vec3(-mix(gx0, gx1, rvBlend), 0.0, -mix(gz0, gz1, rvBlend)) * amp;
               normal = normalize(normal + (viewMatrix * vec4(bump, 0.0)).xyz);

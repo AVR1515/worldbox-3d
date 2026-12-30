@@ -3,7 +3,7 @@ const CONFIG_WL = 5, _rockColor = new THREE.Color();
 
 // Objetos que flotan y son arrastrados por la corriente (hojas y troncos). Solo cosmético: no usa el RNG
 // de la simulación. Se reaparecen cerca de la cámara para que siempre haya algo que ver donde se mira.
-const LEAVES = 70, LOGS = 16, VIEW_RADIUS = 90, MAX_ROCKS = 160;
+const LEAVES = 70, LOGS = 16, VIEW_RADIUS = 90, MAX_ROCKS = 260;
 const rockHash = (x, z) => { const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return h - Math.floor(h); };
 
 let _foamTex = null;
@@ -78,7 +78,26 @@ export class RiverLife {
       q.setFromAxisAngle(up, Math.atan2(fx, fz) - Math.PI / 2); m4.compose(pos, q, sc); this.foam.setMatrixAt(n, m4);
       n++;
     }
-    this.rocks.count = this.foam.count = n;
+    // Cascadas: donde la lámina cae con fuerza entre celdas vecinas, bruma/espuma ancha en la base del salto.
+    this.rocks.count = n;
+    let falls = 0;
+    for (const i of cells) {
+      if (n >= MAX_ROCKS) break;
+      const x = i % w.verts, z = Math.floor(i / w.verts), h0 = w.riverHeight[i];
+      let g = 0, lx = 0, lz = 0;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dz) continue;
+        const j = i + dz * w.verts + dx; if (!w.riverMask[j]) continue;
+        const d = (h0 - w.riverHeight[j]) / Math.hypot(dx, dz);
+        if (d > g) { g = d; lx = dx; lz = dz; }
+      }
+      if (g < 0.34 || rockHash(x + 11, z + 5) > 0.6) continue;
+      const wx = x - w.half + lx * 0.5, wz = z - w.half + lz * 0.5, sz = 1.5 + Math.min(1.8, g * 2);
+      q.setFromAxisAngle(up, rockHash(x, z + 3) * 6.28); pos.set(wx, h0 - g * 0.6 + 0.04, wz); sc.set(sz, 1, sz);
+      m4.compose(pos, q, sc); this.foam.setMatrixAt(n, m4); n++; falls++;
+    }
+    this.fallCount = falls;
+    this.foam.count = n;
     this.rocks.instanceMatrix.needsUpdate = this.foam.instanceMatrix.needsUpdate = true;
     if (this.rocks.instanceColor) this.rocks.instanceColor.needsUpdate = true;
     for (const it of this.items) it.alive = false;

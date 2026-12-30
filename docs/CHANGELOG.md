@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.23.0
+
+- **Sin rayas en V:** el patrón del agua ya no se rota según la dirección local de la corriente; ahora es ruido isotrópico arrastrado a lo largo del flujo (sin costuras entre celdas).
+- **Cascadas:** en los tramos de montaña con más desnivel (≥1.1 en 8 celdas) la lámina cae en un escalón de hasta 2.4 y queda una poza plana aguas abajo con el lecho excavado. Espuma y bruma en la base del salto y más espuma de agua rápida. Los tramos casi verticales siguen siendo barranco seco.
+- Test de hidrología: la tolerancia de monotonía admite el escalón de una cascada.
+
 ## v1.22.0
 
 - **Rocas en el río:** rocas colocadas de forma determinista dentro del cauce (solo donde hay fondo y agua alrededor), con una mancha de espuma aguas abajo que rompe la corriente.

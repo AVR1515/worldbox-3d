@@ -350,7 +350,8 @@ export function computeRivers({ height, moisture, size, waterLevel = 5, seed = 1
       }
       for (const c of cells) riverHeight[c] = tmp[c];
     }
-    // Tramos demasiado empinados (la lámina caería en escalones): quedan como barranco seco.
+    addWaterfalls(height, riverMask, riverHeight, size, waterLevel);
+    // Tramos casi verticales (>70°) quedan como barranco seco; los empinados moderados se mantienen como cascada.
     const steep = [];
     for (const c of cells) {
       const cx = c % V, cz = (c - cx) / V;
@@ -359,7 +360,7 @@ export function computeRivers({ height, moisture, size, waterLevel = 5, seed = 1
         const n = (cz + D8[d][1]) * V + cx + D8[d][0];
         if (n >= 0 && n < N && riverMask[n]) g = Math.max(g, Math.abs(riverHeight[c] - riverHeight[n]) / Math.hypot(D8[d][0], D8[d][1]));
       }
-      if (g > 0.34 && riverHeight[c] > waterLevel + 1.2) steep.push(c);
+      if (g > 2.8 && riverHeight[c] > waterLevel + 1.2) steep.push(c);
     }
     for (const c of steep) { riverMask[c] = 0; riverHeight[c] = 0; }
     for (const c of cells) {
@@ -376,4 +377,47 @@ export function computeRivers({ height, moisture, size, waterLevel = 5, seed = 1
     if (n === 0) { riverMask[i] = 0; riverHeight[i] = 0; }
   }
   return { riverMask, riverHeight, changed, filled, acc, threshold, count: riverCells.length };
+}
+
+// Cascadas: en los tramos de montaña con más desnivel (≥1.1 en 8 celdas río abajo) la lámina cae de golpe en un
+// escalón y queda una poza plana aguas abajo (el lecho se excava para alojarla). El resto del río no cambia.
+function addWaterfalls(height, riverMask, riverHeight, size, waterLevel) {
+  const V = size + 1, N = V * V, K = 8;
+  const down = c => {
+    const cx = c % V, cz = (c - cx) / V; let best = -1, bh = riverHeight[c] - 1e-4;
+    for (let d = 0; d < 8; d++) {
+      const x = cx + D8[d][0], z = cz + D8[d][1]; if (x < 1 || z < 1 || x >= size || z >= size) continue;
+      const n = z * V + x; if (riverMask[n] && riverHeight[n] < bh) { bh = riverHeight[n]; best = n; }
+    }
+    return best;
+  };
+  const cands = [];
+  for (let c = 0; c < N; c++) {
+    if (!riverMask[c] || riverHeight[c] < waterLevel + 4) continue;
+    let cur = c, ok = true;
+    for (let k = 0; k < K; k++) { cur = down(cur); if (cur < 0) { ok = false; break; } }
+    if (!ok) continue;
+    const drop = riverHeight[c] - riverHeight[cur];
+    if (drop >= 1.1) cands.push([drop, c]);
+  }
+  cands.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  const maxFalls = Math.ceil(size * size / 18000) + 1, taken = [];
+  for (const [, c] of cands) {
+    if (taken.length >= maxFalls) break;
+    const cx = c % V, cz = (c - cx) / V;
+    if (taken.some(([x, z]) => Math.abs(x - cx) < 16 && Math.abs(z - cz) < 16)) continue;
+    const chain = []; let cur = c;
+    for (let k = 0; k < K; k++) { cur = down(cur); chain.push(cur); }
+    const pool = Math.max(riverHeight[chain[K - 1]], riverHeight[c] - 2.4);
+    for (const p of chain) {
+      const px = p % V, pz = (p - px) / V;
+      for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+        const n = (pz + dz) * V + px + dx;
+        if (n < 0 || n >= N || !riverMask[n] || n === c) continue;
+        if (riverHeight[n] > pool) { riverHeight[n] = pool; }
+        if (height[n] > pool - 0.5) height[n] = pool - 0.5;
+      }
+    }
+    taken.push([cx, cz]);
+  }
 }

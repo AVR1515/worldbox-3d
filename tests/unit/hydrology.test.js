@@ -31,7 +31,7 @@ describe('hidrología', () => {
       for (let x = 0; x < V; x++) {
         const i = z * V + x;
         if (!riverMask[i]) continue;
-        expect(riverHeight[i]).toBeLessThanOrEqual(last + 0.9);
+        expect(riverHeight[i]).toBeLessThanOrEqual(last + 2.5); // 0.9 de pendiente natural + hasta 2.4 de escalón de cascada, sin tramos que suban río arriba
         last = riverHeight[i];
       }
     }
