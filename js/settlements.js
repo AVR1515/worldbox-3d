@@ -591,18 +591,35 @@ export class SettlementManager {
     for (const obstacle of this.civilizationSystem?.getBuildingObstacles?.() || []) obstacles.push(obstacle);
     this._navigationObstacles = obstacles;
     this._obstacleSpatialIndex.rebuild(obstacles);
+    this._blockedGrid = null;
     this._navigationObstaclesDirty = false;
     return this._obstacleSpatialIndex;
   }
 
+  // Mapa de celdas bloqueadas (1 byte por vértice), reconstruido solo cuando cambian los obstáculos:
+  // la búsqueda de rutas consulta esto miles de veces por segundo y antes hacía una consulta espacial cada vez.
+  _ensureBlockedGrid() {
+    const index = this._ensureNavigationObstacles();
+    if (this._blockedGrid) return this._blockedGrid;
+    const world = this.world, verts = world.verts, half = world.half;
+    const grid = new Uint8Array(world.n);
+    for (const o of this._navigationObstacles || []) {
+      const r = Math.min(o.radius, 1.05), r2 = r * r;
+      const x0 = Math.max(0, Math.ceil(o.x + half - r)), x1 = Math.min(verts - 1, Math.floor(o.x + half + r));
+      const z0 = Math.max(0, Math.ceil(o.z + half - r)), z1 = Math.min(verts - 1, Math.floor(o.z + half + r));
+      for (let vz = z0; vz <= z1; vz++) for (let vx = x0; vx <= x1; vx++) {
+        const dx = o.x - (vx - half), dz = o.z - (vz - half);
+        if (dx * dx + dz * dz <= o.radius * o.radius) grid[vz * verts + vx] = 1;
+      }
+    }
+    this._blockedGridIndex = index;
+    return (this._blockedGrid = grid);
+  }
+
   isNavigationBlockedGrid(vx, vz) {
-    if (!this.world.inBounds(vx, vz)) return true;
-    const [x, z] = this.world.gridToWorld(vx, vz);
-    const candidates = this._ensureNavigationObstacles().queryRadius(x, z, 1.05, null, this._obstacleCandidates);
-    return candidates.some(obstacle => {
-      const dx = obstacle.x - x, dz = obstacle.z - z;
-      return dx * dx + dz * dz <= obstacle.radius * obstacle.radius;
-    });
+    const world = this.world;
+    if (!world.inBounds(vx, vz)) return true;
+    return this._ensureBlockedGrid()[vz * world.verts + vx] === 1;
   }
 
   // ---------- City labels (name + population, always facing the camera) ----------

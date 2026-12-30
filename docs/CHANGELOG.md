@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.40.1 — Consulta de obstáculos de los NPCs
+
+- `isNavigationBlockedGrid` (la usan la búsqueda de rutas y el movimiento) hacía una consulta espacial por celda cada vez. Ahora consulta un mapa de celdas bloqueadas (1 byte por vértice) que se reconstruye solo cuando cambian casas, murallas, torres o edificios. En el perfil de una partida con ~550 criaturas, `queryRadius` y `isNavigationBlockedGrid` pasaron de ~15 % del tiempo propio a no aparecer entre los primeros.
+- Mismo criterio de bloqueo que antes (radio de cada obstáculo, tope 1,05).
+
 ## v1.40.0 — Rendimiento de NPCs, modo NPC y color del pasto
 
 - **Rendimiento:** el perfil de la simulación mostraba la consulta de puentes (`bridgeHeightAtWorld`) como lo más caro (~35 % del tiempo propio entre ella y su función auxiliar), porque cada celda guardaba el puente entero y recorría todos sus puntos por cada criatura y cada nodo de ruta. Ahora cada celda guarda solo sus tramos cercanos, la búsqueda usa una rejilla y la comparación de distancia no usa `Math.hypot`. Tras el cambio esa función cae a ~2,5 % del perfil.
