@@ -48,7 +48,7 @@ export const BIOME_IDS = Object.freeze([
 export const MINERAL_IDS = Object.freeze(['none', 'stone', 'gold', 'gems']);
 const BIOME_INDEX = Object.freeze(Object.fromEntries(BIOME_IDS.map((id, index) => [id, index])));
 const BIOME_TINTS = Object.freeze({
-  autumn: 0x8f8a3e, meadow: 0x6a9a42, ocean: 0x346477, beach: 0xc4b58a, grassland: 0x5a8236, forest: 0x2f5530,
+  autumn: 0x8f8a3e, meadow: 0x7fb347, ocean: 0x346477, beach: 0xc4b58a, grassland: 0x6aa23a, forest: 0x3a6f33,
   desert: 0xcba966, swamp: 0x4d6238, jungle: 0x2e7c34, savanna: 0x9a9a4c,
   tundra: 0xaebcab, alpine: 0x8d9398, volcanic: 0x3b302e,
 });
@@ -115,7 +115,7 @@ const WET_RAMP = [
   { h: WL - 1.2,   c: 0x2f6f82 },
   { h: WL,         c: 0xcdbd91 },
   { h: WL + 0.7,   c: 0xdccfa4 },
-  { h: WL + 2.0,   c: 0x5b8c42 },
+  { h: WL + 2.0,   c: 0x6b9f40 },
   { h: MH - 4.0,   c: 0x7d7867 },
   { h: MH - 1.4,   c: 0x898a80 },
   { h: MH,         c: 0x999b91 },
@@ -187,8 +187,8 @@ function applyTerrainDetailShader(material) {
         float grain = terrainNoise(vDetailWorldPos.xz * 24.0) * 0.6 + terrainNoise(vDetailWorldPos.xz * 61.0) * 0.4;
         float patchH = terrainNoise(vDetailWorldPos.xz * 0.55);
         diffuseColor.rgb *= 1.0 + (grain - 0.5) * 0.34 * nearK;
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.14, 1.02, 0.78), smoothstep(0.55, 0.85, patchH) * 0.45);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.82, 0.96, 0.88), smoothstep(0.62, 0.2, patchH) * 0.3);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.07, 1.03, 0.92), smoothstep(0.5, 0.9, patchH) * 0.25);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.9, 1.0, 0.93), smoothstep(0.62, 0.2, patchH) * 0.2);
         // Suelo desnudo (tierra) en laderas medias, con motas de guijarros.
         float soilSlope = smoothstep(0.07, 0.2, 1.0 - abs(normalize(vDetailNormal)).y) * (1.0 - smoothstep(0.2, 0.34, 1.0 - abs(normalize(vDetailNormal)).y));
         float pebbles = step(0.9, terrainNoise(vDetailWorldPos.xz * 22.0)) * nearK;
@@ -901,7 +901,7 @@ export class World {
             float mouthK = diffuseColor.a;
             float depthT = clamp(rvDepth / 1.1, 0.0, 1.0);
             float deepK = depthT * depthT * (3.0 - 2.0 * depthT);
-            vec3 shallowC = vec3(0.34, 0.50, 0.42), deepC = vec3(0.04, 0.22, 0.30);
+            vec3 shallowC = vec3(0.30, 0.56, 0.50), deepC = vec3(0.03, 0.30, 0.40);
             vec3 waterC = mix(shallowC, deepC, deepK);
             waterC = mix(waterC, vec3(0.09, 0.39, 0.38), mouthK);
             float waterA = mix(0.16, 0.95, sqrt(deepK)) * smoothstep(0.012, 0.16, rvDepth);
@@ -918,7 +918,7 @@ export class World {
             diffuseColor.rgb *= 0.82 + wv * 0.24;
             // Espuma: franja en la orilla (por profundidad real) y en los tramos rápidos, rota por ruido.
             float foamN = mix(rvNoise(rp0 * 2.6), rvNoise(rp1 * 2.6), rvBlend);
-            float shoreFoam = (1.0 - smoothstep(0.03, 0.3, rvDepth)) * smoothstep(0.35, 0.7, foamN + 0.15);
+            float shoreFoam = (1.0 - smoothstep(0.02, 0.14, rvDepth)) * smoothstep(0.4, 0.7, foamN + 0.12);
             float rapidFoam = smoothstep(0.62, 0.85, foamN) * smoothstep(1.2, 2.0, spd) * 0.6 + smoothstep(1.9, 2.4, spd) * 0.5 * smoothstep(0.5, 0.8, foamN);
             float foam = clamp(shoreFoam + rapidFoam, 0.0, 0.85) * (1.0 - mouthK * 0.5);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.96, 0.95), foam);
@@ -1185,8 +1185,8 @@ export class World {
     const px = i % this.verts, pz = (i / this.verts) | 0;
     const patch = patchNoise(px / 7, pz / 7);
     if (h > CONFIG.WATER_LEVEL + 1 && biomeId !== 'ocean' && !this.lava[i]) {
-      c.lerp(_patchWarm.set(0xa89a52), Math.max(0, patch - .5) * .5);
-      c.lerp(_patchDark.set(0x2f4a28), Math.max(0, .42 - patch) * .6);
+      c.lerp(_patchWarm.set(0x9fb04a), Math.max(0, patch - .5) * .42);
+      c.lerp(_patchDark.set(0x3d6b31), Math.max(0, .42 - patch) * .5);
     }
     // Cauce y orillas: lecho de grava y limo bajo el agua, suelo húmedo y oscuro en las márgenes.
     if (this.riverMask[i]) {

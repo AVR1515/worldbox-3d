@@ -132,7 +132,7 @@ export class RenderSystem {
     // it accumulates across every pass in the frame like the diagnostics panel already assumes.
     this.renderer.info.autoReset = false;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.88;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
@@ -304,7 +304,7 @@ export class RenderSystem {
       gl_FragColor.rgb *= mix(vec3(0.94, 0.99, 1.05), vec3(1.05, 1.01, 0.93), smoothstep(0.08, 0.6, gradeL));
       gl_FragColor.rgb = (gl_FragColor.rgb - 0.18) * 1.08 + 0.18;
       vec2 vg = vUv - 0.5;
-      gl_FragColor.rgb *= 1.0 - dot(vg, vg) * 0.55;
+      gl_FragColor.rgb *= 1.0 - dot(vg, vg) * 0.38;
       gl_FragColor.rgb = max(gl_FragColor.rgb, 0.0);`);
     this.composer.addPass(output);
     // SMAA replaces the antialiasing the canvas context would normally provide: once the scene

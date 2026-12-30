@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.24.0
+
+- **Paleta más viva (estilo juego de fantasía clásico):** verdes más saturados en praderas y bosques, manchas de color por hue (verde-amarillo / verde-azulado) en lugar de manchas crema, exposición algo mayor y viñeta más suave.
+- **Árboles más frondosos:** más hojas por copa, esferas interiores más oscuras para que los huecos lean como sombra, ramilletes de agujas en cada piso de los pinos y hojas en las frondas de las palmeras.
+- **Agua:** color más turquesa y franja de espuma de orilla más fina.
+- **Menos piedras sueltas** y más oscuras en el suelo (antes puntos blancos muy visibles desde lejos).
+
 ## v1.23.0
 
 - **Sin rayas en V:** el patrón del agua ya no se rota según la dirección local de la corriente; ahora es ruido isotrópico arrastrado a lo largo del flujo (sin costuras entre celdas).

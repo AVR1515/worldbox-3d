@@ -89,7 +89,7 @@ export class GroundDetails {
       if (!wet && FLOWER_BIOMES.has(bid) && w.moisture[w.idx(x, z)] > .3 && r2 < .05 * veg) extra = 'flower';
       else if (!wet && BUSH_BIOMES.has(bid) && r2 > .05 && r2 < (bid === 'desert' ? .062 : .082) * veg && w.height[w.idx(x, z)] < 19) extra = 'bush';
       if (!extra && chance > .30 * veg) continue;
-      const kind = extra || (chance < .19 || wet ? 'stone' : profile[1]);
+      const kind = extra || (chance < .09 || wet ? 'stone' : profile[1]);
       const [wx, wz] = w.gridToWorld(x, z);
       const px = wx + (hash(x,z,seed+1)-.5)*.65, pz = wz + (hash(x,z,seed+2)-.5)*.65;
       const py = w.heightAtWorld(px, pz);
@@ -102,7 +102,7 @@ export class GroundDetails {
       matrix.compose(new THREE.Vector3(px, kind === 'stone' || kind === 'twig' ? lowestSupport(w, px, pz, (kind === 'stone' ? .13 : .24)*size) - .012 : py - .025, pz), q, new THREE.Vector3(size, size, size));
       if (kind === 'flower') color.set(FLOWER_COLORS[Math.floor(hash(x,z,seed+6) * FLOWER_COLORS.length)]).multiplyScalar(.95 + hash(x,z,seed+5)*.15);
       else if (kind === 'bush') color.set(BUSH_COLORS[bid] || 0x45733a).multiplyScalar(.75+hash(x,z,seed+5)*.4);
-      else color.set(kind === 'stone' ? profile[0] : profile[2]).multiplyScalar(.8+hash(x,z,seed+5)*.35);
+      else color.set(kind === 'stone' ? profile[0] : profile[2]).multiplyScalar((kind === 'stone' ? .72 : .8)+hash(x,z,seed+5)*.35);
       const key = `${kind}:${Math.floor(x/24)}:${Math.floor(z/24)}`;
       if (!buckets.has(key)) buckets.set(key, {kind, instances: []});
       buckets.get(key).instances.push({matrix: matrix.clone(), color: color.clone()});

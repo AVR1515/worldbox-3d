@@ -195,6 +195,8 @@ export function createTreeGeometry(kind, level = 0) {
       const baseY = .85 + t * 2.45, h = 1.05 - t * .38, R = 1.12 * (1 - t * .8);
       const tipCol = i % 2 ? 0x5f8a58 : 0x4f7d4d, baseCol = i % 2 ? 0x1f4a33 : 0x2a5a3a;
       parts.push(coniferTier(baseY, h, R, sides, rows, 17 + i * 5, tipCol, baseCol, i * 1.1));
+      // Ramilletes de agujas sobre el borde de cada piso: rompen el contorno liso del cono.
+      if (level < 2) cards.push(leafCards(0, baseY + h * .22, 0, R * .98, h * .42, R * .98, level === 0 ? 11 : 5, 211 + i * 9, baseCol, tipCol, Math.max(.22, R * .34)));
     }
   } else if (palm) {
     // Palmera: tronco esbelto y curvado y una corona de frondas colgantes (playas y trópicos).
@@ -212,6 +214,7 @@ export function createTreeGeometry(kind, level = 0) {
       const mid = [top[0] + dx * .75, top[1] + .42, top[2] + dz * .75], tip = [top[0] + dx * 1.55, top[1] - .38, top[2] + dz * 1.55];
       if (level === 0) parts.push(limb(top, mid, .05, .03, 3, () => _mix(0x5f7a35, 0x6f8c3a, .5)));
       parts.push(leafBlob(mid[0] * .55 + tip[0] * .45, mid[1] * .5 + tip[1] * .5, mid[2] * .55 + tip[2] * .45, Math.abs(dx) * .5 + .26, .09, Math.abs(dz) * .5 + .26, 0, 41 + f * 7, 0x2f6a2c, 0x9cc455, .04));
+      if (level < 2) cards.push(leafCards(mid[0] * .55 + tip[0] * .45, mid[1] * .5 + tip[1] * .5 + .02, mid[2] * .55 + tip[2] * .45, Math.abs(dx) * .5 + .26, .12, Math.abs(dz) * .5 + .26, level === 0 ? 8 : 4, 300 + f * 7, 0x2f6a2c, 0x9cc455, .26));
     }
     parts.push(leafBlob(top[0], top[1] + .08, top[2], .26, .22, .26, 0, 77, 0x4a3b22, 0x7d5d36));
   } else {
@@ -255,9 +258,9 @@ export function createTreeGeometry(kind, level = 0) {
         parts.push(limb(from, mid, oak ? .09 : .065, .045, 4, barkColor), limb(mid, to, .045, .022, 4, barkColor));
         parts.push(limb(mid, [mid[0] + z * .28, mid[1] + .5, mid[2] - x * .28], .028, .014, 3, barkColor));
       }
-      parts.push(leafBlob(x, y, z, rx, ry, rz, level === 0 ? 1 : 0, 31 + i * 17, palette[0], palette[1], i === 0 ? .06 : (i % 3) * .03));
+      parts.push(leafBlob(x, y, z, rx * (level < 2 && !dry && !cypress ? .94 : 1), ry * (level < 2 && !dry && !cypress ? .94 : 1), rz * (level < 2 && !dry && !cypress ? .94 : 1), level === 0 ? 1 : 0, 31 + i * 17, palette[0], level < 2 && !dry && !cypress ? _mix(palette[0], palette[1], .42).getHex() : palette[1], i === 0 ? .06 : (i % 3) * .03));
       // Hojas en tarjetas alrededor de la copa (no en secas ni cipreses): solo en los niveles cercanos.
-      if (!dry && !cypress && level < 2) cards.push(leafCards(x, y, z, rx * .98, ry * .98, rz * .98, level === 0 ? (i === 0 ? 20 : 12) : (i === 0 ? 9 : 4), 91 + i * 13, palette[0], palette[1], Math.max(rx, rz) * (level === 0 ? .62 : .8)));
+      if (!dry && !cypress && level < 2) cards.push(leafCards(x, y, z, rx * .98, ry * .98, rz * .98, level === 0 ? (i === 0 ? 38 : 24) : (i === 0 ? 14 : 7), 91 + i * 13, palette[0], palette[1], Math.max(rx, rz) * (level === 0 ? .62 : .8)));
     }
   }
   parts.forEach(setSolidUV);
