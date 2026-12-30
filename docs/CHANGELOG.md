@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.38.1 — Caminos y murallas
+
+- **Los caminos ya no atraviesan murallas:** al crecer una ciudad, todo camino que toque su recinto (como extremo o de paso) se repara: los extremos se anclan a la puerta actual, los nodos que quedan dentro del recinto se descartan y los tramos que cruzarían una ciudad se rodean. Antes solo se movía el extremo y el resto del trazado original podía cruzar la ciudad ya crecida.
+- Comprobación en dos partidas de prueba (8 cuentas de caminos): todos los extremos coinciden con una puerta y ningún tramo cruza una pieza sólida de muralla.
+
 ## v1.38.0 — Plano orgánico y edificios singulares (tercera fase del rediseño)
 
 - **Plano orgánico:** una deformación suave de baja frecuencia (`organicWarp`) curva las manzanas; casas y calles usan la misma, así siguen alineadas. La plaza central no se mueve y el efecto crece con la distancia.

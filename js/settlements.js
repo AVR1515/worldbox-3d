@@ -1865,24 +1865,49 @@ export class SettlementManager {
   // de la ciudad en su puerta actual, quitando los nodos que ahora quedan dentro del recinto.
   _refitCityRoads(city) {
     if (!this.roadNetwork?.size) return;
-    const bounds = this.settlements.map(cityRoadBounds);
-    const mine = cityRoadBounds(city);
-    const margin = 3.2;
-    const inside = n => n[0] > mine.minX - margin && n[0] < mine.maxX + margin && n[1] > mine.minZ - margin && n[1] < mine.maxZ + margin;
+    const cities = this.settlements;
+    const bounds = cities.map(cityRoadBounds);
+    const canTravel = p => !this._nodesCrossOcean(p);
+    const boxOf = c => bounds[cities.indexOf(c)];
+    const inBox = (n, r, m) => n[0] > r.minX - m && n[0] < r.maxX + m && n[1] > r.minZ - m && n[1] < r.maxZ + m;
     for (const route of this.roadNetwork.values()) {
-      const isA = route.cityA === city.id;
-      if (!isA && route.cityB !== city.id) continue;
-      const other = this.settlements.find(c => c.id === (isA ? route.cityB : route.cityA));
-      if (!other || !route.nodes?.length) continue;
-      const entry = cityRoadAccess(city, other, this.world, this._cityRoadDirections.get(city.id));
-      let nodes = isA ? route.nodes.slice() : route.nodes.slice().reverse();
-      if (Math.hypot(nodes[0][0] - entry.entrance[0], nodes[0][1] - entry.entrance[1]) < 0.25) continue;
-      while (nodes.length > 2 && inside(nodes[0])) nodes.shift();
-      const link = exteriorRoad(entry.junction, nodes[0], bounds.filter((_, i) => this.settlements[i] !== city), p => !this._nodesCrossOcean(p));
-      if (!link) continue;
-      let fitted = [entry.entrance, ...link, ...nodes.slice(1)];
-      fitted = fitted.filter((n, i) => i === 0 || Math.hypot(n[0] - fitted[i - 1][0], n[1] - fitted[i - 1][1]) > 0.05);
-      route.nodes = isA ? fitted : fitted.reverse();
+      if (!route.nodes?.length) continue;
+      const A = cities.find(c => c.id === route.cityA), B = cities.find(c => c.id === route.cityB);
+      if (!A || !B) continue;
+      // Solo se repara si la ciudad que creció es uno de los extremos o si el camino ahora cruza su recinto.
+      const touches = route.cityA === city.id || route.cityB === city.id;
+      const crossesCity = !touches && !outsideCities(route.nodes.slice(1, -1), [boxOf(city)]);
+      if (!touches && !crossesCity) continue;
+      let nodes = route.nodes.map(n => [n[0], n[1]]);
+      // 1) Extremos: anclar a la puerta actual de cada ciudad y quitar los nodos que quedaron dentro del recinto.
+      const anchor = (list, c, other) => {
+        const entry = cityRoadAccess(c, other, this.world, this._cityRoadDirections.get(c.id));
+        const mine = boxOf(c);
+        let rest = list.slice();
+        while (rest.length > 2 && inBox(rest[0], mine, 3.2)) rest.shift();
+        const others = bounds.filter((_, i) => cities[i] !== c);
+        const link = exteriorRoad(entry.junction, rest[0], others, canTravel) || [entry.junction, rest[0]];
+        return [entry.entrance, ...link, ...rest.slice(1)];
+      };
+      nodes = anchor(nodes, A, B);
+      nodes = anchor(nodes.slice().reverse(), B, A).reverse();
+      // 2) Interior: ningún tramo puede atravesar el recinto de una ciudad (el de las puertas queda fuera de la comprobación).
+      if (nodes.length > 4) {
+        const head = nodes.slice(0, 2), tail = nodes.slice(-2), mid = nodes.slice(2, -2).filter(n => !bounds.some(r => inBox(n, r, .45)));
+        const seq = [...head, ...mid, ...tail], fixed = [seq[0], seq[1]];
+        for (let k = 2; k < seq.length; k++) {
+          const a = fixed[fixed.length - 1], b = seq[k];
+          const lastLeg = k === seq.length - 1;
+          if (lastLeg || outsideCities([a, b], bounds)) { fixed.push(b); continue; }
+          const detour = exteriorRoad(a, b, bounds, canTravel);
+          if (detour) fixed.push(...detour.slice(1)); else fixed.push(b);
+        }
+        nodes = fixed;
+      }
+      nodes = nodes.filter((n, i) => i === 0 || Math.hypot(n[0] - nodes[i - 1][0], n[1] - nodes[i - 1][1]) > 0.05);
+      const same = nodes.length === route.nodes.length && nodes.every((n, i) => Math.hypot(n[0] - route.nodes[i][0], n[1] - route.nodes[i][1]) < 0.05);
+      if (same) continue;
+      route.nodes = nodes;
       this._disposeRoute(route);
       route.group = new THREE.Group();
       this.group.add(route.group);
