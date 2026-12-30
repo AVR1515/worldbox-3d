@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from '../node_modules/three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const CITY_BLOCK = 3.6;
+const _jh = (a, b, k) => { const v = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
 
 export function createTownhouse(variant) {
   const pieces = [];
@@ -98,7 +99,22 @@ export function cityBoundary(s) {
     const n1 = normal(corners[(i + corners.length - 1) % corners.length], p), n2 = normal(p, corners[(i + 1) % corners.length]);
     return [s.x + p[0] * CITY_BLOCK + (n1[0] + n2[0]) * .7, s.z + p[1] * CITY_BLOCK + (n1[1] + n2[1]) * .7];
   });
-  const segments = polygon.map((a, i) => ({ a, b: polygon[(i + 1) % polygon.length] }));
+  // Muralla orgánica: cada esquina se desplaza hacia fuera (nunca hacia las casas) y un poco a lo largo del muro.
+  // Las esquinas de los tramos con puerta no se mueven, así las entradas siguen alineadas con las avenidas.
+  const rawSegments = polygon.map((a, i) => ({ a, b: polygon[(i + 1) % polygon.length] }));
+  const gateEdges = new Set();
+  const draftGates = [[0,-1],[0,1],[1,-1],[1,1]].map(([axis, side]) => {
+    const edge = rawSegments.map((e, index) => ({ ...e, index })).filter(e => e.a[axis] === e.b[axis] && (e.a[axis] - [s.x, s.z][axis]) * side > 0 && Math.min(e.a[1-axis], e.b[1-axis]) <= [s.x, s.z][1-axis] && Math.max(e.a[1-axis], e.b[1-axis]) >= [s.x, s.z][1-axis]).sort((a, b) => (b.a[axis] - a.a[axis]) * side)[0];
+    return edge?.index;
+  });
+  for (const i of draftGates) if (i != null) { gateEdges.add(i); gateEdges.add((i + 1) % polygon.length); }
+  const wobbled = polygon.map((p, i) => {
+    if (gateEdges.has(i)) return p;
+    const n1 = normal(corners[(i + corners.length - 1) % corners.length], corners[i]), n2 = normal(corners[i], corners[(i + 1) % corners.length]);
+    const out = (_jh(Math.round(p[0] * 10), Math.round(p[1] * 10), 7)) * 1.1, along = (_jh(Math.round(p[0] * 10), Math.round(p[1] * 10), 8) - .5) * .8;
+    return [p[0] + (n1[0] + n2[0]) * .5 * out - (n1[1] + n2[1]) * .5 * along, p[1] + (n1[1] + n2[1]) * .5 * out + (n1[0] + n2[0]) * .5 * along];
+  });
+  const segments = wobbled.map((a, i) => ({ a, b: wobbled[(i + 1) % wobbled.length] }));
   // Four entrances at the ends of the central avenues, following the stepped boundary.
   const centre = [s.x, s.z];
   const gates = [[0,-1,'west'],[0,1,'east'],[1,-1,'north'],[1,1,'south']].map(([axis,side,direction]) => {
@@ -110,7 +126,7 @@ export function cityBoundary(s) {
     position[cross] = Math.max(Math.min(edge.a[cross], edge.b[cross]) + 1, Math.min(Math.max(edge.a[cross], edge.b[cross]) - 1, centre[cross]));
     return { x: position[0], z: position[1], edge: edge.index, side, axis, direction };
   });
-  return { polygon, segments, gates };
+  return { polygon: wobbled, segments, gates };
 }
 
 export function cityWallPieces(s) {
@@ -134,7 +150,6 @@ export function cityWallPieces(s) {
 
 // Ruido determinista por esquina de manzana: las calles no caen en una cuadrícula perfecta. El mismo
 // nodo da el mismo desplazamiento en todas las calles que lo comparten, así los cruces siguen unidos.
-const _jh = (a, b, k) => { const v = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
 export function streetNode(s, col, row) {
   if (!col && !row) return [s.x, s.z]; // el centro cívico no se mueve
   return [s.x + col * CITY_BLOCK + (_jh(col, row, 1) - .5) * .9, s.z + row * CITY_BLOCK + (_jh(col, row, 2) - .5) * .9];

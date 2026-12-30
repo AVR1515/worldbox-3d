@@ -8,6 +8,10 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.30.0
+
+- **Murallas orgánicas:** las esquinas del recinto se desplazan hacia fuera y a lo largo del muro (determinista, nunca hacia las casas); los tramos con puerta se mantienen rectos y alineados con las avenidas. Deja de verse una caja escalonada perfecta.
+
 ## v1.29.0
 
 - **Aldeas más naturales (primera pasada):** las calles ya no son una cuadrícula perfecta: las esquinas de manzana se desplazan de forma determinista y los tramos secundarios serpentean (las dos avenidas centrales y el centro cívico siguen rectos).

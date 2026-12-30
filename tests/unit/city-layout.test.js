@@ -2,14 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { cityPlots, cityStreets, cityBoundary, cityWallPieces, CITY_BLOCK, cityDetails } from '../../js/city-layout.js';
 
 describe('planned city blocks', () => {
-  it('traces a closed stepped boundary with four gates and leaves the outer streets clear', () => {
+  it('traces a closed, slightly irregular boundary with four gates and leaves the outer streets clear', () => {
     const s = { x: 0, z: 0, houses: [{ x: 1.8, z: 1.8, gridPlot: true }, { x: 5.4, z: 1.8, gridPlot: true }, { x: 1.8, z: 5.4, gridPlot: true }], farms: [] };
     const { polygon, segments, gates } = cityBoundary(s);
     expect(polygon.length).toBeGreaterThan(4);
     expect(gates).toHaveLength(4);
     for (let i = 0; i < segments.length; i++) {
       const { a, b } = segments[i];
-      expect(a[0] === b[0] || a[1] === b[1]).toBe(true);
+      expect(Math.hypot(b[0] - a[0], b[1] - a[1])).toBeGreaterThan(.5);
       expect(b).toEqual(segments[(i+1)%segments.length].a);
       for (const h of s.houses) {
         const dx = b[0]-a[0], dz = b[1]-a[1], len2 = dx*dx+dz*dz;
@@ -17,6 +17,8 @@ describe('planned city blocks', () => {
         expect(Math.hypot(h.x-a[0]-t*dx, h.z-a[1]-t*dz)).toBeGreaterThan(2.4);
       }
     }
+    // las puertas siguen sobre tramos rectos y alineados con las avenidas
+    for (const g of gates) { const e = segments[g.edge]; expect(e.a[g.axis]).toBe(e.b[g.axis]); }
     const pieces = cityWallPieces(s);
     expect(pieces.filter(p => p.isGate)).toHaveLength(4);
     expect(pieces.every(p => p.width > 0 && Number.isFinite(p.rotationY))).toBe(true);
