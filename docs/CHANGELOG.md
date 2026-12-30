@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.27.0
+
+- **Sin pixelación en laderas y roca:** el patrón de cuadros era acné del mapa de sombras en las pendientes; se sube el sesgo (`bias` −0.0003, `normalBias` 0.07). Las sombras de contacto de piedras pequeñas son algo más suaves.
+- Hash de ruido de terreno, río y mar sin `sin()` (estable con coordenadas grandes).
+
 ## v1.26.0
 
 - **Reflejos del agua:** ríos y mar reflejan el cielo según el ángulo de vista (fresnel con degradado horizonte/cénit); mirando de frente se ve el fondo, rasante se ve el cielo.

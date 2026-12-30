@@ -169,7 +169,7 @@ function applyTerrainDetailShader(material) {
       .replace('#include <common>', `#include <common>
       varying vec3 vDetailWorldPos;
       varying vec3 vDetailNormal;
-      float terrainHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+      float terrainHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
       float terrainNoise(vec2 p) {
         vec2 i = floor(p), f = fract(p);
         float a = terrainHash(i), b = terrainHash(i + vec2(1.0, 0.0));
@@ -888,7 +888,7 @@ export class World {
               float d = texture2D(uRvGround, (base + vec2(1.5,1.5)) / uRvGrid).r;
               return f.x + f.y <= 1.0 ? a + (b - a) * f.x + (c - a) * f.y : b * (1.0 - f.y) + c * (1.0 - f.x) + d * (f.x + f.y - 1.0);
             }
-            float rvHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float rvHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
             float rvNoise(vec2 p) {
               vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
               return mix(mix(rvHash(i), rvHash(i + vec2(1.0, 0.0)), f.x), mix(rvHash(i + vec2(0.0, 1.0)), rvHash(i + vec2(1.0, 1.0)), f.x), f.y);

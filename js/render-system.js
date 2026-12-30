@@ -150,8 +150,8 @@ export class RenderSystem {
     this.sun.shadow.camera.near = 5;
     this.sun.shadow.camera.far = 440;
     // World objects are small: a large depth bias erases stone/contact shadows.
-    this.sun.shadow.bias = -0.000025;
-    this.sun.shadow.normalBias = 0.012;
+    this.sun.shadow.bias = -0.0003;
+    this.sun.shadow.normalBias = 0.07;
     this.scene.add(this.hemi, this.sun, this.sun.target);
 
     // Outdoor reflections: a sky/ground hemisphere instead of indoor light panels.

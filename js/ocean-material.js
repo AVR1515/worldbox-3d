@@ -13,7 +13,7 @@ float waterDepth(vec2 p) {
   float inside = 1.0 - smoothstep(uWorldSize * 0.5 - 4.0, uWorldSize * 0.5 - 0.5, max(abs(p.x), abs(p.y)));
   return mix(12.0, 5.0 - texture2D(uSeabed, uv).r * 17.0, inside);
 }
-float seaHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float seaHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float seaNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(seaHash(i), seaHash(i + vec2(1.0, 0.0)), f.x), mix(seaHash(i + vec2(0.0, 1.0)), seaHash(i + vec2(1.0, 1.0)), f.x), f.y);
