@@ -67,6 +67,12 @@ for (let i = 0; i < 6; i++) HOUSE_VARIANTS.push({
   material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 }),
   requested: true, readyCallbacks: [],
 });
+// Estilos propios de elfos, enanos y orcos: se AÑADEN al final (los índices de variante van en las partidas guardadas).
+for (const style of ['elf', 'dwarf', 'orc']) for (let i = 0; i < 6; i++) HOUSE_VARIANTS.push({
+  race: style, urban: true, style, geometry: createTownhouse(i, style),
+  material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 }),
+  requested: true, readyCallbacks: [],
+});
 const HOUSE_PLACEHOLDER_GEO = new THREE.BoxGeometry(0.95, 1.65, 0.95).translate(0, 0.825, 0);
 const HOUSE_PLACEHOLDER_MAT = new THREE.MeshStandardMaterial({ color: 0xcdb896, roughness: 0.95 });
 const houseLoader = new GLTFLoader();
@@ -97,11 +103,21 @@ function ensureHouseVariantRequested(variant, onReady) {
   });
 }
 
+// Variantes que una raza puede LEER de una partida guardada (incluye las antiguas: setas élficas y casas urbanas genéricas).
 function houseVariantIndicesFor(race) {
-  const group = race === 'elf' ? 'elf' : 'default';
   const indices = [];
-  for (let i = 0; i < HOUSE_VARIANTS.length; i++) if (HOUSE_VARIANTS[i].race === group) indices.push(i);
+  for (let i = 0; i < HOUSE_VARIANTS.length; i++) {
+    const v = HOUSE_VARIANTS[i];
+    if (v.race === race || (race !== 'elf' && v.race === 'default') || (v.race === 'default' && v.urban)) indices.push(i);
+  }
   return indices;
+}
+// Variantes para casas NUEVAS: el estilo urbano de su raza (humanos y demás, el genérico).
+function newHouseVariantsFor(race) {
+  const style = HOUSE_VARIANTS.some(v => v.urban && v.race === race) ? race : 'default';
+  const out = [];
+  for (let i = 0; i < HOUSE_VARIANTS.length; i++) if (HOUSE_VARIANTS[i].urban && HOUSE_VARIANTS[i].race === style) out.push(i);
+  return out;
 }
 
 // Exported so main.js can call this when the map creator opens, same as models.js's
@@ -1145,7 +1161,7 @@ export class SettlementManager {
       // look reported live (a mushroom cottage mixed into an otherwise new-style grid). The mushroom
       // variants stay in HOUSE_VARIANTS/houseVariantIndicesFor only so an old save's already-placed
       // elf houses keep rendering correctly, not for any new placement.
-      const raceVariants = houseVariantIndicesFor('default').filter(i => HOUSE_VARIANTS[i].urban);
+      const raceVariants = newHouseVariantsFor(s.race);
       const variant = raceVariants[Math.floor(Math.random() * raceVariants.length)];
       const house = { x, z, slot, variant, scaleMul, rotationY: plot.rotationY, gridPlot: true, tier: 0, pathCurveSign: Math.random() < 0.5 ? -1 : 1 };
       s.houses.push(house);
@@ -2168,10 +2184,24 @@ export class SettlementManager {
       for (const o of cluster) { cx += o.x; cz += o.z; }
       cx /= cluster.length; cz /= cluster.length;
       const [vx, vz] = this.world.worldToGrid(cx, cz);
-      if (this.world.isWater(vx, vz) || !this.world.isFlatEnough(vx, vz, 1.6)) continue;
+      if (this.world.isWater(vx, vz) || !this.world.isFlatEnough(vx, vz, 1.6) || !this._siteSlopeOk(cx, cz)) continue;
       this.foundSettlement(cx, cz, cluster, race);
       for (const o of cluster) used.add(o.id);
     }
+  }
+
+  // Rechaza solapas y barrancos: la altura a ~7 unidades en 8 direcciones no puede alejarse mucho de la del centro
+  // (aplanar un desnivel grande deja acantilados cortados alrededor de la ciudad).
+  _siteSlopeOk(x, z, reach = 7, maxDiff = 3.2) {
+    const h0 = this.world.heightAtWorld(x, z);
+    for (let a = 0; a < 8; a++) {
+      const ang = a * Math.PI / 4;
+      const px = x + Math.cos(ang) * reach, pz = z + Math.sin(ang) * reach;
+      const [gx, gz] = this.world.worldToGrid(px, pz);
+      if (!this.world.inBounds(gx, gz)) continue;
+      if (Math.abs(this.world.heightAtWorld(px, pz) - h0) > maxDiff) return false;
+    }
+    return true;
   }
 
   emigrateOne(s) {

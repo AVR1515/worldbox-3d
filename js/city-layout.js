@@ -4,7 +4,20 @@ import { mergeGeometries } from '../node_modules/three/examples/jsm/utils/Buffer
 export const CITY_BLOCK = 3.6;
 const _jh = (a, b, k) => { const v = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
 
-export function createTownhouse(variant) {
+// Estilos por raza: proporciones, paleta y tejado propios. «human» es el original (no cambiar: las partidas guardadas lo usan).
+export const HOUSE_STYLES = {
+  human: { w: [1.4, 1.25], d: 1.15, tall: 1.38, low: .95, pitch: .58, base: 0x898579, plaster: [0xe6dab8, 0xd8c5a2, 0xe1d9c9], timber: 0x514333,
+    roof: [0xa85335, 0x597689, 0x8d6245, 0xb88543, 0x6a737d, 0x985747], chim: 1, window: 0x344e53 },
+  elf: { w: [1.1, 1.0], d: 1.0, tall: 1.62, low: 1.15, pitch: .95, base: 0x8a7a58, plaster: [0xefe9d2, 0xe4dcbc, 0xdfe6c9], timber: 0x8a7752,
+    roof: [0x5f9a4a, 0x4f8a5c, 0x7aa84c, 0x3f7f6a, 0x6aa07a, 0x8fb05a], chim: .7, window: 0x7fa88a },
+  dwarf: { w: [1.55, 1.4], d: 1.3, tall: 1.0, low: .78, pitch: .36, base: 0x6f6c66, plaster: [0x9a968d, 0x86837b, 0xa5a198], timber: 0x2f2a25,
+    roof: [0x4a4f57, 0x5a4a44, 0x3f4650, 0x594f4a, 0x4b5359, 0x6a5a52], chim: 1.5, window: 0xd9a441 },
+  orc: { w: [1.35, 1.2], d: 1.2, tall: 1.2, low: .9, pitch: 1.05, base: 0x4d4034, plaster: [0x7a5a3c, 0x6a4e34, 0x85633f], timber: 0x2f2217,
+    roof: [0x7a3f2c, 0x5b4a3a, 0x8a4a2a, 0x6a3a30, 0x4f4234, 0x7d5336], chim: .8, window: 0xc4562a, spikes: true },
+};
+
+export function createTownhouse(variant, style = 'human') {
+  const st = HOUSE_STYLES[style] || HOUSE_STYLES.human;
   const pieces = [];
   const colorize = (g, color) => {
     g.deleteAttribute('uv');
@@ -14,11 +27,11 @@ export function createTownhouse(variant) {
     pieces.push(g);
   };
   const box = (x, y, z, w, h, d, color) => colorize(new THREE.BoxGeometry(w, h, d).toNonIndexed().translate(x, y, z), color);
-  const tall = variant % 3 !== 0, height = tall ? 1.38 : .95;
-  const width = variant % 2 ? 1.25 : 1.4, depth = 1.15;
-  const timber = 0x514333, plaster = [0xe6dab8, 0xd8c5a2, 0xe1d9c9][variant % 3];
-  const roof = [0xa85335, 0x597689, 0x8d6245, 0xb88543, 0x6a737d, 0x985747][variant];
-  box(0, .09, 0, width + .08, .18, depth + .08, 0x898579);
+  const tall = variant % 3 !== 0, height = tall ? st.tall : st.low;
+  const width = variant % 2 ? st.w[1] : st.w[0], depth = st.d;
+  const timber = st.timber, plaster = st.plaster[variant % 3];
+  const roof = st.roof[variant];
+  box(0, .09, 0, width + .08, .18, depth + .08, st.base);
   box(0, height / 2 + .12, 0, width, height, depth, plaster);
   for (const x of [-width / 2, 0, width / 2]) {
     for (const z of [-depth / 2 - .015, depth / 2 + .015]) box(x, height / 2 + .12, z, .065, height, .055, timber);
@@ -28,22 +41,26 @@ export function createTownhouse(variant) {
   }
   for (const z of [-depth / 2 - .04, depth / 2 + .04]) {
     for (const x of [-width * .29, width * .29]) {
-      box(x, .57, z, .25, .3, .035, 0x344e53);
+      box(x, .57, z, .25, .3, .035, st.window);
       box(x, .57, z + Math.sign(z) * .02, .025, .3, .02, 0xc8b687);
-      if (tall) box(x, 1.12, z, .24, .25, .035, 0x405c65);
+      if (tall) box(x, 1.12, z, .24, .25, .035, st.window);
     }
   }
   box(0, .38, depth / 2 + .055, .26, .52, .06, 0x745235);
   box(0, .07, depth / 2 + .17, .5, .12, .28, 0xaaa394);
-  const w = width / 2 + .13, d = depth / 2 + .14, y = height + .12, top = y + .58;
+  const w = width / 2 + .13, d = depth / 2 + .14, y = height + .12, top = y + st.pitch;
   const vertices = [-w,y,-d, w,y,-d, 0,top,-d, -w,y,d, w,y,d, 0,top,d];
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   g.setIndex([0,2,1,3,4,5,0,3,5,0,5,2,2,5,4,2,4,1,0,1,4,0,4,3]);
   g.computeVertexNormals();
   const flatRoof = g.toNonIndexed(); flatRoof.computeVertexNormals(); colorize(flatRoof, roof); g.dispose();
-  box(width * .27, top - .04, -.23, .16, .56, .19, 0x908b7d);
-  box(width * .27, top + .25, -.23, .21, .065, .24, 0xb0a694);
+  const cw = .16 * st.chim, ch = st.pitch - .02;
+  box(width * .27, top - .04 - (.58 - st.pitch) * .3, -.23, cw, ch, .19 * st.chim, 0x908b7d);
+  box(width * .27, top - .04 - (.58 - st.pitch) * .3 + ch / 2 + .03, -.23, cw + .05, .065, .24 * st.chim, 0xb0a694);
+  if (st.spikes) { // colmillos/cuernos en los extremos de la cumbrera
+    for (const z of [-d + .05, d - .05]) box(0, top + .12, z, .07, .3, .07, 0xd8cdb2);
+  }
   const geometry = mergeGeometries(pieces);
   for (const piece of pieces) piece.dispose();
   return geometry;

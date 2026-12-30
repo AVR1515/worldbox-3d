@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.33.0
+
+- **Casas por raza:** elfos (esbeltas, tejado verde muy inclinado, madera clara), enanos (bajas y anchas, piedra gris, tejado de pizarra, chimenea grande, ventanas doradas) y orcos (madera oscura, tejado empinado pardo-rojizo, colmillos en la cumbrera). Las humanas no cambian. Los índices de variante nuevos se añaden al final: las partidas guardadas siguen cargando.
+- Arreglo: al cargar una partida, los asentamientos élficos volvían a casas de seta; ahora conservan su casa.
+- **Pendientes fuertes al fundar:** una aldea ya no se funda en una cresta o barranco (la altura a 7 unidades en 8 direcciones no puede diferir más de 3,2 del centro), así no hay que cortar acantilados al aplanar.
+
 ## v1.32.0
 
 - **Ciudades en pendiente:** al subir a Gran ciudad el terreno se aplana con un radio que cubre toda la muralla (antes las esquinas quedaban sobre la ladera y el terreno se veía cortado bajo ella).

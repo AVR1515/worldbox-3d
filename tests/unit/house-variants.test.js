@@ -52,15 +52,15 @@ function makeSettlement(settlements, empireId, id, x, z, race) {
 }
 
 describe('las casas se eligen según la raza del asentamiento', () => {
-  it('un asentamiento élfico también construye las casas urbanas nuevas, no hongos', () => {
+  it('un asentamiento élfico construye su estilo urbano propio, no hongos', () => {
     const { settlements, cx, cz } = setup();
     const empire = settlements.createEmpire();
     const s = makeSettlement(settlements, empire.id, 1, cx, cz, 'elf');
     for (let i = 0; i < 10; i++) settlements.addHouse(s);
     expect(s.houses.length).toBeGreaterThan(0);
     for (const house of s.houses) {
-      expect(house.variant).toBeGreaterThanOrEqual(7); // six new timber-and-plaster designs
-      expect(house.variant).toBeLessThan(13);
+      expect(house.variant).toBeGreaterThanOrEqual(13); // estilo propio élfico (seis diseños)
+      expect(house.variant).toBeLessThan(19);
     }
   });
 
