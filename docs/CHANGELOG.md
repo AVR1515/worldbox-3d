@@ -8,6 +8,10 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.34.0
+
+- **Murallas y torres por raza** (mismo modelo, distinto tinte, altura y grosor, sin coste extra de dibujado): elfos (bajas, piedra clara verdosa, torre esbelta), enanos (altas y gruesas, piedra oscura azulada, torre ancha), orcos (empalizada pardo-rojiza, torre alta). Humanos sin cambios.
+
 ## v1.33.0
 
 - **Casas por raza:** elfos (esbeltas, tejado verde muy inclinado, madera clara), enanos (bajas y anchas, piedra gris, tejado de pizarra, chimenea grande, ventanas doradas) y orcos (madera oscura, tejado empinado pardo-rojizo, colmillos en la cumbrera). Las humanas no cambian. Los índices de variante nuevos se añaden al final: las partidas guardadas siguen cargando.

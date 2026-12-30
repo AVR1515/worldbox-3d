@@ -138,7 +138,16 @@ export function preloadHouseModels() {
 const WALL_REFERENCE_HEIGHT = 1.5; // a defender should be able to see over it — see docs/GRAPHICS.md
 const TOWER_REFERENCE_HEIGHT = 2.6; // taller than the wall and the 1.65-tall houses it watches over
 const WALL_MODEL_DIR = './assets/packs/low_poly_mega_assets_pack/';
+const _wallColorTmp = new THREE.Color();
 const WALL_TINT = 0x8f887a; // same stone tone the old procedural wall/tower already used
+// Aspecto de la muralla por raza (mismo modelo, distinto tinte, altura y grosor; el tinte multiplica WALL_TINT).
+const WALL_RACE_LOOK = {
+  human: { tint: [1, 1, 1], y: 1, z: 1 },
+  elf: { tint: [1.32, 1.38, 1.12], y: .82, z: .8, tower: [.82, 1.12, .82] },
+  dwarf: { tint: [.72, .76, .88], y: 1.3, z: 1.35, tower: [1.18, .92, 1.18] },
+  orc: { tint: [1.2, .8, .52], y: 1.18, z: .75, tower: [.95, 1.22, .95] },
+};
+const wallLook = race => WALL_RACE_LOOK[race] || WALL_RACE_LOOK.human;
 const WALL_PIECES = {
   segment: { file: 'mesh', height: WALL_REFERENCE_HEIGHT },
   gate: { file: 'mesh-1', height: WALL_REFERENCE_HEIGHT },
@@ -1407,7 +1416,10 @@ export class SettlementManager {
     }
     const group = new THREE.Group();
     const towerPiece = WALL_PIECES.tower;
-    const tower = new THREE.Mesh(towerPiece.geometry || TOWER_PLACEHOLDER_GEO, towerPiece.material || TOWER_PLACEHOLDER_MAT);
+    const look = wallLook(s.race);
+    const tinted = base => { const m = base.clone(); m.color.multiply(_wallColorTmp.setRGB(...look.tint)); return m; };
+    const tower = new THREE.Mesh(towerPiece.geometry || TOWER_PLACEHOLDER_GEO, tinted(towerPiece.material || TOWER_PLACEHOLDER_MAT));
+    if (look.tower) tower.scale.set(...look.tower);
     tower.castShadow = true;
     tower.receiveShadow = true;
     const sentry = new THREE.Mesh(TOWER_SENTRY_GEO, TOWER_SENTRY_MAT);
@@ -1420,7 +1432,7 @@ export class SettlementManager {
     ensureWallPieceRequested(towerPiece, (geometry, material) => {
       if (this.towers.get(s.id) !== group) return;
       tower.geometry = geometry;
-      tower.material = material;
+      tower.material = tinted(material);
     });
   }
 
@@ -1495,7 +1507,7 @@ export class SettlementManager {
       // left this slot empty.
       children.push({ position: new THREE.Vector3(x, y, z), rotation: { y: rotationY }, quaternion, scale: _unitScaleTmp.clone(), slot, isGate, userData: { isGate, width } });
     }
-    this.walls.set(s.id, { children, signature });
+    this.walls.set(s.id, { children, signature, race: s.race });
     this._syncWallModelTransforms();
     if (this.towers.has(s.id)) this.addTower(s);
     this._markNavigationObstaclesDirty();
@@ -1506,9 +1518,12 @@ export class SettlementManager {
       const mesh = piece.isGate ? this.wallGateMesh : this.wallSegmentMesh;
       if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
       const bounds = mesh.geometry.boundingBox;
-      piece.scale.x = piece.userData.width / Math.max(.001, bounds.max.x - bounds.min.x);
+      const look = wallLook(wall.race);
+      piece.scale.set(piece.userData.width / Math.max(.001, bounds.max.x - bounds.min.x), look.y, look.z);
       mesh.setMatrixAt(piece.slot, new THREE.Matrix4().compose(piece.position, piece.quaternion, piece.scale));
+      mesh.setColorAt(piece.slot, _wallColorTmp.setRGB(...look.tint));
       mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   }
 
