@@ -173,6 +173,13 @@ const favoriteMarker = new THREE.Mesh(favoriteGeo, favoriteMat);
 favoriteMarker.visible = false;
 favoriteMarker.renderOrder = 12;
 scene.add(favoriteMarker);
+// Anillo del ser controlado: se dibuja sin prueba de profundidad, así se ve aunque un árbol o el pasto lo tapen.
+const possessMarker = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 40),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+possessMarker.rotation.x = -Math.PI / 2;
+possessMarker.visible = false;
+possessMarker.renderOrder = 13;
+scene.add(possessMarker);
 
 // ---------- Toast ----------
 const toastEl = document.getElementById('toast');
@@ -2273,6 +2280,11 @@ function updateCameraLock(rawDt) {
   } else {
     favoriteMarker.visible = false;
   }
+  if (possessing && possessing.alive) {
+    possessMarker.visible = true;
+    possessMarker.position.set(possessing.x, possessing.y + 0.08, possessing.z);
+    possessMarker.scale.setScalar(possessing.visualScale || 1);
+  } else possessMarker.visible = false;
   world?.setGrassClear?.(possessing ? possessing.x : 0, possessing ? possessing.z : 0, possessing ? 2.2 : 0);
   if (!lockTarget) return;
   if (possessing) {

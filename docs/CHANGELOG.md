@@ -8,6 +8,10 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.40.4 — Anillo del ser controlado
+
+- Anillo blanco bajo el ser que controlas, dibujado sin prueba de profundidad: se ve aunque un árbol o el pasto lo tapen. Comprobado en un bosque denso, donde además se ve el claro que el pasto deja alrededor.
+
 ## v1.40.3 — Rutas fallidas
 
 - Un destino intransitable (agua, lava, edificio) se rechaza al instante en A* en vez de explorar hasta el tope de nodos para devolver «sin camino».
