@@ -50,11 +50,16 @@ function heuristic(ax, az, bx, bz) {
   return Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz);
 }
 
+const FAIL_TTL_TICKS = 150; // ~5 s de simulación a 30 pasos/s
+
 export class NavigationGrid {
   constructor(world, { maxVisited = 5000 } = {}) {
     this.world = world;
     this.maxVisited = maxVisited;
     this._queue = [];
+    // Destinos que acaban de fallar (misma zona de salida + mismo destino + misma revisión del mundo): no se repiten durante unos segundos.
+    this._failed = new Map();
+    this._tick = 0;
     // Lazily allocated by _ensureSearchBuffers() on first findPathGrid() call, once the grid
     // size is known.
     this._searchCosts = null;
@@ -85,14 +90,30 @@ export class NavigationGrid {
   // vs. 0/6 without — see HISTORIAL-PROGRESO.md). The actual fix needs to lower the per-node cost
   // itself (findPathGrid's Map-based costs/cameFrom, traversalCost's redundant diagonal calls),
   // not throttle throughput.
+  _failKey(from, to, options) {
+    const w = this.world;
+    return `${options?.mode || 'land'}|${Math.floor((from.x + w.half) / 4)},${Math.floor((from.z + w.half) / 4)}|${Math.round(to.x)},${Math.round(to.z)}`;
+  }
+
   processQueue(nodeBudget = Infinity) {
+    this._tick++;
     let spent = 0;
     while (spent < nodeBudget && this._queue.length) {
       const { from, to, options, onResolved } = this._queue.shift();
+      const key = this._failKey(from, to, options);
+      const known = this._failed.get(key);
+      if (known && known.revision === (this.world.navigationRevision || 0) && this._tick - known.tick < FAIL_TTL_TICKS) {
+        onResolved([]);
+        continue;
+      }
       const remaining = Math.max(300, nodeBudget - spent);
       const cap = Math.min(options?.maxVisited ?? this.maxVisited, remaining);
       const path = this.findPathWorld(from, to, { ...options, maxVisited: cap });
       spent += cap;
+      if (!path.length) {
+        if (this._failed.size > 600) this._failed.clear();
+        this._failed.set(key, { revision: this.world.navigationRevision || 0, tick: this._tick });
+      }
       onResolved(path);
     }
   }
@@ -160,6 +181,8 @@ export class NavigationGrid {
     if (!world.inBounds(startX, startZ) || !world.inBounds(endX, endZ)) return [];
     const start = world.idx(startX, startZ), goal = world.idx(endX, endZ);
     if (start === goal) return [[startX, startZ]];
+    // Un destino bloqueado (agua, lava, edificio) no se puede alcanzar nunca: evita explorar hasta el tope de nodos.
+    if (!Number.isFinite(this.traversalCost(endX, endZ, endX, endZ, mode, isBlocked))) return [];
     this._ensureSearchBuffers(world.verts * world.verts);
     const costs = this._searchCosts, cameFrom = this._searchCameFrom, genAt = this._searchGenAt;
     const gen = ++this._searchGen;

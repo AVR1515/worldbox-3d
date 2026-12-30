@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.40.3 — Rutas fallidas
+
+- Un destino intransitable (agua, lava, edificio) se rechaza al instante en A* en vez de explorar hasta el tope de nodos para devolver «sin camino».
+- Memoria de fallos: un destino que acaba de fallar desde la misma zona (celdas de 4×4) y con la misma revisión del mundo no se vuelve a buscar durante ~5 s simulados. El creador de la petición recibe «sin camino» al instante, como antes, y sigue contando fallos para abandonar el objetivo.
+- Medición (3 partidas de 610–798 criaturas, ~90 s simulados): tiempo total en `findPathGrid` de 655–1724 ms a 95–162 ms. Las partidas no son idénticas, así que es orden de magnitud, no una cifra exacta.
+
 ## v1.40.2 — Recálculo de rutas
 
 - Cuando cambiaba la revisión de navegación del mundo (una casa nueva, un puente, terreno), todos los NPCs con ruta la recalculaban. Ahora, si los próximos 12 nodos siguen siendo transitables, la ruta se conserva y solo se actualiza la revisión.
