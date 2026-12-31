@@ -413,6 +413,9 @@ function seedRivalCivilizations() {
 
 async function startGame(opts) {
   clearPause();
+  // Cada partida empieza en modo explorar (mano): volar, mirar y moverse; los poderes se eligen después.
+  document.querySelector('.toolBtn[data-tool="inspect"]')?.click();
+  deskToolsOpen = false; syncDeskHud();
   disposeSimulation();
   createSimulation(opts.size);
   await world.generateAsync(opts);

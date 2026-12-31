@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.50.0 — La barra inferior se transforma; empezar explorando
+
+- Modo **Explorar** (por defecto): barra baja con menú, velocidad, categorías, medallón con la herramienta actual y pincel/minimapa.
+- Modo **Poderes** (al tocar una categoría o el medallón): la barra crece una fila y se convierte en la paleta — subcategorías arriba y herramientas en una tira con desplazamiento horizontal. Ya no se abre ningún panel en mitad de la pantalla; en el teléfono ocupa ~18 % de la altura. Al elegir una herramienta vuelve a Explorar.
+- Cada partida (nueva o recreada) empieza con la mano: volar, mirar y moverse; modificar el terreno o añadir seres queda a un toque de distancia en las categorías.
+
 ## v1.49.0 — Layout «dock»: todo abajo, el mapa despejado
 
 - Barra inferior continua con una joroba central de la que sale un medallón con la herramienta actual (abre/cierra el panel de poderes). Izquierda: menú y velocidad; centro: categorías | medallón | pincel; derecha: minimapa circular que también sobresale.
