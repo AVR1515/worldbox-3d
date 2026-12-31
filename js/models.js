@@ -36,7 +36,8 @@ export function attachWeapon(built, kind) {
     group.add(sword);
   }
   group.traverse(o => { if (o.isMesh) o.castShadow = false; });
-  group.position.set(0, -0.36, 0.04);
+  const hand = built.handY ?? -0.36;
+  group.position.set(0, hand, 0.04);
   built.armR.add(group);
   built.weapon = group;
   return group;

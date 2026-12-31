@@ -8,6 +8,17 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.42.0 — Humanoides modelados de verdad (nuevo `js/humanoid-builder.js`)
+
+- **Se acabaron las figuras pegadas.** Los humanoides se generan ahora con geometría orgánica: torso, piernas y brazos son tubos de secciones elípticas suavizadas con splines (cintura, pecho, deltoides, muslo, gemelo, bota), con normales suaves y color por vértice. Proporciones realistas (~6 cabezas; antes ~3).
+- **Articulaciones:** cadera, rodilla, hombro y codo. Al caminar las rodillas y los codos se doblan (`creatures.js`).
+- **Cabeza esculpida:** arcos superciliares, nariz con puente y punta, cuencas, pómulos, mandíbula, barbilla y labios; cejas, rubor y labios pintados por vértice; ojos con párpado, esclerótica, iris y pupila; orejas.
+- **Manos** con palma, dedos y pulgar; **botas** con caña, vuelta y pie; ropa por capas (faldón, cinturón con hebilla, cuello, mangas con puños, deltoides).
+- **Peinados** (corto, flequillo, puntas, moño, largo) con mechones por vértice. Por raza: elfos (orejas largas, diadema, carcaj), enanos (casco con ribete y cuernos, barba con trenzas y cuentas, piqueta), orcos (mandíbula y arco superciliar marcados, colmillos, hombreras con pinchos, collar de huesos, taparrabos), magos (túnica larga, sombrero curvo), esqueletos (costillas, pelvis, articulaciones), demonios (cuernos curvos), hadas (alas translúcidas), aliens, fantasmas y zombis.
+- Coste: ~4,4–5 mil triángulos por humanoide (era ~700). Para compensarlo, el modelo completo solo se usa a menos de 40 unidades de la cámara (antes 66); más lejos se usa el modelo simple instanciado. Geometría compartida por aspecto (caché) y ~3–4 ms de construcción por aspecto nuevo.
+- Vista humana: la cámara sube un poco (polar 1,12), el claro de pasto alrededor del personaje es mayor (radio 4,4) y la comprobación de la cámara contra árboles es más generosa.
+- Los animales (ciervo, lobo, jabalí, oso, dragón, peces) siguen con el modelo anterior.
+
 ## v1.41.0 — Modelos humanoides y colisiones
 
 - **Modelos de humanoides rehechos** (humano, elfo, enano, orco, mago, hada, demonio, zombi, esqueleto, alienígena, fantasma): cara con blanco del ojo, pupila, cejas, boca y orejas; manos, puños, botas altas con vuelta, faldón, botonadura, cuello y hombreras; cabello con varios peinados (corto, flequillo, puntas, moño, largo) y patillas. Por raza: humanos con alforja o capa; elfos con diadema, carcaj y hojas en los hombros; enanos con casco con ribete y remaches, bigote, barba trenzada y piqueta; orcos con arco superciliar, taparrabos, collar de huesos y hombreras con pinchos; esqueletos con torso fino y costillas.

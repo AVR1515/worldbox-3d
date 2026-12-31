@@ -645,7 +645,7 @@ rig.occluder = (x, y, z, target) => {
   if (!world.inBounds(vx, vz) || world.treeState[world.idx(vx, vz)] !== 2) return false;
   if (Math.hypot(x - target.x, z - target.z) < 1.3) return false; // el árbol junto al propio personaje no cuenta
   const lateral = Math.hypot(x - (vx - world.half), z - (vz - world.half)), up = y - ground;
-  return up < 1.6 ? lateral < 0.35 : (up < 4.6 && lateral < 0.85);
+  return up < 1.6 ? lateral < 0.5 : (up < 5.2 && lateral < 1.05);
 };
 let humanViewOn = false; // true only when the current possession came from the "Vista humana" button
 // The inspect/"hand" tool has nothing to paint, so its single touch finger orbits the camera
@@ -2297,7 +2297,7 @@ function updateCameraLock(rawDt) {
     possessMarker.position.set(possessing.x, possessing.y + 0.08, possessing.z);
     possessMarker.scale.setScalar(possessing.visualScale || 1);
   } else possessMarker.visible = false;
-  world?.setGrassClear?.(possessing ? possessing.x : 0, possessing ? possessing.z : 0, possessing ? 2.2 : 0);
+  world?.setGrassClear?.(possessing ? possessing.x : 0, possessing ? possessing.z : 0, possessing ? 4.4 : 0);
   if (!lockTarget) return;
   if (possessing) {
     const k = rig.keys;

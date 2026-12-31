@@ -206,7 +206,7 @@ export class CameraRig {
     };
     this._closeFollow = Boolean(active);
     if (this._closeFollow) {
-      this.polar = 1.3;
+      this.polar = 1.12;
       this.minDist = 2.5;
       this.maxDist = Math.max(this.maxDist, 14);
       this.distance = 6.2;
@@ -332,8 +332,8 @@ export class CameraRig {
       let dist = this._dist;
       if (this.occluder && this.followOcclusion && this._closeFollow) {
         let free = this._dist;
-        for (let d = 0.9; d <= this._dist; d += 0.3) {
-          if (this.occluder(t.x + d * dirX, t.y + d * dirY, t.z + d * dirZ, t)) { free = Math.max(1.3, d - 0.5); break; }
+        for (let d = 0.8; d <= this._dist; d += 0.25) {
+          if (this.occluder(t.x + d * dirX, t.y + d * dirY, t.z + d * dirZ, t)) { free = Math.max(1.1, d - 1.0); break; }
         }
         const prev = this._occDist ?? this._dist;
         this._occDist = prev + (free - prev) * (dt > 0 ? 1 - Math.exp(-(free < prev ? 14 : 2.2) * dt) : 1);

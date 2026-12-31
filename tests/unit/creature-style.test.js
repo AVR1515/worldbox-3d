@@ -2,11 +2,11 @@ import {it,expect} from 'vitest';
 import * as THREE from 'three';
 import {buildCreatureModel,attachWeapon,detachWeapon,creatureAssetReady} from '../../js/models.js';
 
-it('keeps every creature lightweight, faceted and independent of imported assets',()=>{
+it('keeps every creature procedural, bounded in triangles and independent of imported assets',()=>{
   for(const type of ['human','orc','elf','dwarf','mage','fairy','zombie','skeleton','demon','ghost','alien','dragon','herbivore','carnivore','boar','bear','fish']){
     const model=buildCreatureModel(type);let triangles=0;
-    model.root.traverse(o=>{if(o.isMesh){triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;expect(o.material.flatShading).toBe(true);expect(o.material.map).toBeNull();}});
-    expect(triangles).toBeLessThan(2000);
+    model.root.traverse(o=>{if(o.isMesh){triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;expect(o.material.map).toBeNull();}});
+    expect(triangles).toBeLessThan(type==='dragon'||['herbivore','carnivore','boar','bear','fish'].includes(type)?2000:7000);
     expect(new THREE.Box3().setFromObject(model.root).isEmpty()).toBe(false);
     expect(creatureAssetReady(type)).toBe(false);
     const other=buildCreatureModel(type);
@@ -19,6 +19,6 @@ it('retains racial features and unscaled weapon pivots through walking poses',()
   const human=buildCreatureModel('human');const weapon=attachWeapon(human,'sword');
   expect(weapon.parent).toBe(human.armR);expect(human.armR.scale.toArray()).toEqual([1,1,1]);
   human.legL.rotation.x=.5;human.armR.rotation.x=-.3;human.root.updateMatrixWorld(true);
-  expect(human.legL.children[0].userData.features).toContain('boot');
+  expect(human.root.userData.features).toContain('boot');expect(human.legL.userData.knee).toBeTruthy();expect(human.armR.userData.elbow).toBeTruthy();
   detachWeapon(human);expect(human.weapon).toBeNull();
 });

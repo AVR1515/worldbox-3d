@@ -996,6 +996,13 @@ export class CreatureManager {
       m.legL.rotation.x = swing; m.legR.rotation.x = -swing;
       if(m.armL)m.armL.rotation.x=-swing*.65;
       if(m.armR)m.armR.rotation.x=m.weapon?-.3:swing*.65;
+      // Articulaciones: rodillas y codos se doblan con la zancada.
+      const lk = m.legL?.userData?.knee, rk = m.legR?.userData?.knee;
+      if (lk) lk.rotation.x = moving ? Math.max(0, Math.cos(now * 0.012 + c.phase)) * 0.95 : 0;
+      if (rk) rk.rotation.x = moving ? Math.max(0, -Math.cos(now * 0.012 + c.phase)) * 0.95 : 0;
+      const le = m.armL?.userData?.elbow, re = m.armR?.userData?.elbow;
+      if (le) le.rotation.x = -(0.18 + (moving ? Math.abs(swing) * 0.7 : 0));
+      if (re) re.rotation.x = m.weapon ? -0.9 : -(0.18 + (moving ? Math.abs(swing) * 0.7 : 0));
     }
     const statusTint = this.statusSystem?.tint?.(c);
     const tint = c.possessed ? POSSESSED_COLOR : statusTint || (c.type === 'zombie' ? ZOMBIE_COLOR : c.infected ? INFECT_COLOR
@@ -1021,7 +1028,7 @@ export class CreatureManager {
     camera.updateMatrixWorld?.();
     _viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     _viewFrustum.setFromProjectionMatrix(_viewProjection);
-    const detailDistanceSq = 66 * 66;
+    const detailDistanceSq = 40 * 40; // los modelos humanoides ahora son más detallados: el modelo completo solo de cerca
     const stats = { detailed: 0, instanced: 0, culled: 0 };
     const lodCounts = new Map();
     for (const [type, previousMesh] of this.farLodMeshes) {
