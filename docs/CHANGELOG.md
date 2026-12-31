@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.43.1 — Los NPC esquivan árboles, arbustos y rocas grandes
+
+- Las criaturas terrestres autónomas ya no atraviesan troncos, arbustos ni rocas grandes: si el siguiente paso choca, rodean el obstáculo girando el paso (lado alternado al azar); si quedan atrapadas más de 1,5 s, se reconsidera la ruta.
+- Cerca del destino final (<1,6) la esquiva se desactiva para poder talar, recolectar o atacar pegado a un árbol. Aves/dragones y peces no se ven afectados.
+- Comprobado con NPC que caminan hacia un destino al otro lado de un árbol aislado: lo rodean y llegan.
+
 ## v1.43.0 — Animales modelados con geometría orgánica (nuevo `js/animal-builder.js`)
 
 - Ciervo, lobo, jabalí, oso, dragón y peces se rehacen con la misma técnica que los humanoides: cuerpo por secciones suavizadas (grupa, cintura, costillar), cuello inclinado, cabeza con hocico, nariz y ojos, orejas por especie, patas con corvejón y pezuña/garra, cola propia y contracolor ventral.

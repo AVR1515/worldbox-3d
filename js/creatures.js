@@ -94,6 +94,7 @@ const ARCHER_ATTACK_RANGE = 3.4;
 const DODGE_BASE = 0.08;
 const CHOP_DURATION = 4.5;
 const POSSESSED_SPEED_MUL = 1.2;
+const NPC_BODY_RADIUS = 0.16;
 const POSSESSED_BODY_RADIUS = 0.22; // colisión con árboles/arbustos/rocas
 const POSSESSED_SCALE_MUL = 1.5; // tamaño extra del ser que controlas
 const POSSESSED_RUN_MUL = 1.9; // on top of POSSESSED_SPEED_MUL, held Shift while walking a possessed creature
@@ -1340,7 +1341,26 @@ export class CreatureManager {
             const fleeMul = c.fleeing ? 1.2 : 1;
             const swimMul = civilized && currentlyInWater ? SWIM_SPEED_MUL : 1;
             const step = Math.min(dist, def.speed * c.speedMul * (this.statusSystem?.movementMultiplier?.(c) || 1) * fleeMul * swimMul * dt);
-            const nx = c.x + (dx / dist) * step, nz = c.z + (dz / dist) * step;
+            let nx = c.x + (dx / dist) * step, nz = c.z + (dz / dist) * step;
+            // Esquivar árboles, arbustos y rocas grandes: rodea el obstáculo girando el paso.
+            // Cerca del destino final no se aplica (talar, recolectar, atacar pegado a un árbol).
+            if (!c.flying && c.type !== 'fish' && actualDist > 1.6 && world.blocksMovement) {
+              const br = NPC_BODY_RADIUS * Math.max(0.8, c.visualScale || 1);
+              if (!world.blocksMovement(c.x, c.z, br) && world.blocksMovement(nx, nz, br)) {
+                const base = Math.atan2(dx, dz), side = c._avoidSide || (c._avoidSide = Math.random() < 0.5 ? 1 : -1);
+                let found = false;
+                for (const off of [0.55, 1.1, 1.6, 2.2]) {
+                  for (const sd of [side, -side]) {
+                    const a = base + sd * off, tx = c.x + Math.sin(a) * step, tz = c.z + Math.cos(a) * step;
+                    if (!world.blocksMovement(tx, tz, br)) { nx = tx; nz = tz; found = true; break; }
+                  }
+                  if (found) break;
+                }
+                if (!found) { nx = c.x; nz = c.z; c._blockedT = (c._blockedT || 0) + dt; }
+                else c._blockedT = 0;
+              } else c._blockedT = 0;
+              if (c._blockedT > 1.5) { c._blockedT = 0; c._avoidSide = -(c._avoidSide || 1); c.target = null; this._clearNavigation(c); }
+            }
             const nextIsWater = this._isLiquidWaterWorld(nx, nz, c.type === 'fish');
             const [nextVx, nextVz] = world.worldToGrid(nx, nz);
             const mode = c.flying ? 'air' : (isFish ? 'water' : 'land');
