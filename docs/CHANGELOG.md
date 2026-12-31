@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.43.0 — Animales modelados con geometría orgánica (nuevo `js/animal-builder.js`)
+
+- Ciervo, lobo, jabalí, oso, dragón y peces se rehacen con la misma técnica que los humanoides: cuerpo por secciones suavizadas (grupa, cintura, costillar), cuello inclinado, cabeza con hocico, nariz y ojos, orejas por especie, patas con corvejón y pezuña/garra, cola propia y contracolor ventral.
+- Rasgos: cornamenta ramificada (ciervo), gola y cola poblada (lobo), colmillos y cerdas (jabalí), joroba y orejas redondas (oso), cuernos, dientes, espinas y alas de membrana (dragón), aletas y cola articulada (pez).
+- Misma API de animación (patas, cola del pez); geometría compartida por aspecto.
+
 ## v1.42.0 — Humanoides modelados de verdad (nuevo `js/humanoid-builder.js`)
 
 - **Se acabaron las figuras pegadas.** Los humanoides se generan ahora con geometría orgánica: torso, piernas y brazos son tubos de secciones elípticas suavizadas con splines (cintura, pecho, deltoides, muslo, gemelo, bota), con normales suaves y color por vértice. Proporciones realistas (~6 cabezas; antes ~3).

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildHumanoidModel } from './humanoid-builder.js';
+import { buildQuadruped, buildFish } from './animal-builder.js';
 
 // Shared, texture-free geometry; each creature owns its materials for status tinting.
 const shapes = {
@@ -50,39 +51,8 @@ export function buildLowPolyCreature(type, basePalette, sex) {
     m.rotation.z=side*.35;return m;
   };
   const p=palette;
-  if(p.kind==='fish') {
-    const body=part('body','gem',p.body,[0,0,.02],[.13,.18,.32]);
-    const tail=part('tail','gem',p.fin,[0,0,-.32],[.035,.19,.14]);
-    part('dorsal-fin','gem',p.fin,[0,.19,0],[.025,.14,.14]);
-    eye(-.115,.05,.18,.018);eye(.115,.05,.18,.018);
-    return {root,body,tail,tintTargets,kind:p.kind};
-  }
-  if(p.kind==='quad') {
-    const dragon=type==='dragon',bear=type==='bear',deer=type==='herbivore',boar=type==='boar';
-    const body=part('body','head',p.body,[0,.53,0],[bear?.43:.32,bear?.4:.28,dragon?.65:.52]);
-    const head=part('head','head',p.head,[0,.73,.52],[bear?.28:.22,.23,.28]);
-    part('muzzle','barrel',p.head,[0,.65,.75],[.14,.16,.15]).rotation.x=Math.PI/2;
-    const legs=[];
-    for(const [x,z] of [[-.22,.3],[.22,.3],[-.22,-.3],[.22,-.3]]){
-      const leg=part('leg','limb',p.legs,[x,.45,z],[bear?.1:.065,.42,.07]);
-      legs.push(leg);
-      part('hoof','gem',p.legs,[0,-.92,.2],[1.1,.12,1.4],leg);
-    }
-    for(const side of [-1,1]){
-      part('ear',bear?'gem':'cone',p.ear,[side*.17,.95,.5],[.065,.16,.08]);
-      eye(side*.16,.78,.725);
-      if(deer) {
-        const antler=part('antler','barrel',0xa88b60,[side*.16,1.17,.45],[.025,.42,.025]);antler.rotation.z=-side*.35;
-        part('antler-tip','cone',0xa88b60,[side*.3,1.29,.45],[.025,.2,.025]).rotation.z=-side*.8;
-      }
-      if(boar)part('tusk','cone',0xeee2be,[side*.13,.66,.84],[.035,.19,.035]);
-      if(dragon)wing(side,.83,-.15,0xc57b42);
-    }
-    if(type==='carnivore')part('neck-ruff','gem',0x534d49,[0,.68,.33],[.29,.31,.25]);
-    const tail=part('tail','cone',p.body,[0,.57,-.62],[.07,dragon?.72:.3,.07]);tail.rotation.x=-Math.PI/2;
-    if(dragon)for(let i=0;i<4;i++)part('spine','cone',p.ear,[0,.84,-.45+i*.22],[.07,.2,.07]);
-    return {root,body,head,tail,legFL:legs[0],legFR:legs[1],legBL:legs[2],legBR:legs[3],tintTargets,kind:p.kind};
-  }
+  if(p.kind==='fish') return buildFish(p, root, tintTargets);
+  if(p.kind==='quad') return buildQuadruped(type, p, root, tintTargets);
 
   return buildHumanoidModel(type, p, sex, { root, tintTargets });
 }

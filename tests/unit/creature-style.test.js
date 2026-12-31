@@ -6,7 +6,7 @@ it('keeps every creature procedural, bounded in triangles and independent of imp
   for(const type of ['human','orc','elf','dwarf','mage','fairy','zombie','skeleton','demon','ghost','alien','dragon','herbivore','carnivore','boar','bear','fish']){
     const model=buildCreatureModel(type);let triangles=0;
     model.root.traverse(o=>{if(o.isMesh){triangles+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;expect(o.material.map).toBeNull();}});
-    expect(triangles).toBeLessThan(type==='dragon'||['herbivore','carnivore','boar','bear','fish'].includes(type)?2000:7000);
+    expect(triangles).toBeLessThan(7000);
     expect(new THREE.Box3().setFromObject(model.root).isEmpty()).toBe(false);
     expect(creatureAssetReady(type)).toBe(false);
     const other=buildCreatureModel(type);
