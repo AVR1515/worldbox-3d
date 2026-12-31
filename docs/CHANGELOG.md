@@ -8,6 +8,10 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.51.0 — Sin medallón central
+
+- Se elimina el medallón y la joroba de la barra inferior: queda solo la barra. En Explorar las categorías van centradas con el pincel a su derecha; en Poderes las categorías pasan al borde izquierdo y la tira de herramientas ocupa el resto. Para cerrar la paleta se vuelve a tocar la categoría activa o se toca el mapa.
+
 ## v1.50.0 — La barra inferior se transforma; empezar explorando
 
 - Modo **Explorar** (por defecto): barra baja con menú, velocidad, categorías, medallón con la herramienta actual y pincel/minimapa.

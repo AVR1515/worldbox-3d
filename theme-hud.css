@@ -405,3 +405,20 @@ body.deskHud #powerCategories { position: fixed; }
   body.deskHud:not(.toolsClosed) .toolBtn .lbl { font-size: 8.5px; max-width: 52px; }
   body.deskHud:not(.toolsClosed) .subcategoryBtn { font-size: 10.5px; padding: 0 10px; height: calc(var(--sub-h) - 8px); }
 }
+
+/* =====================================================================
+   v1.51 — Sin medallón: solo la barra inferior
+   ===================================================================== */
+#dockOrb { display: none !important; }
+#dockBar::before { display: none !important; }
+/* Explorar: categorías centradas y pincel a su derecha */
+body.deskHud #powerCategories { right: auto; left: 50%; transform: translateX(-50%); }
+body.deskHud #brushRow { left: calc(50% + 4 * 25px + 24px); max-width: calc(50% - 4 * 25px - 150px); }
+/* Poderes: categorías al borde izquierdo y la tira de herramientas justo después */
+body.deskHud:not(.toolsClosed) #powerCategories { left: calc(12px + var(--sal, 0px)); transform: none; }
+body.deskHud:not(.toolsClosed) #toolFlyout { padding-left: calc(12px + var(--sal, 0px) + 4 * 50px + 14px); }
+@media (max-height: 520px) {
+  body.deskHud #brushRow { left: calc(50% + 4 * 20px + 14px); max-width: calc(50% - 4 * 20px - 100px); }
+  body.deskHud:not(.toolsClosed) #powerCategories { left: calc(8px + var(--sal, 0px)); }
+  body.deskHud:not(.toolsClosed) #toolFlyout { padding-left: calc(8px + var(--sal, 0px) + 4 * 40px + 12px); }
+}

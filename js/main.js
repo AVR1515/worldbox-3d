@@ -671,7 +671,6 @@ function syncToolTrayFab() {
   document.body.classList.toggle('handTool', currentTool === 'inspect');
   if (def) {
     toolTrayFabIcon.innerHTML = iconSvg(def.id) || def.icon;
-    const orbIcon = document.getElementById('dockOrbIcon'); if (orbIcon) orbIcon.innerHTML = iconSvg(def.id) || def.icon;
     document.getElementById('brushToolIcon').innerHTML = iconSvg(def.id) || def.icon;
     document.getElementById('brushToolName').textContent = def.label;
   }
@@ -779,11 +778,6 @@ for (const category of POWER_CATEGORIES) {
 }
 selectPowerCategory(currentCategory);
 syncDeskHud();
-document.getElementById('dockOrb')?.addEventListener('click', () => {
-  deskToolsOpen = !deskToolsOpen;
-  if (deskToolsOpen) selectPowerCategory(currentCategory);
-  syncDeskHud();
-});
 document.getElementById('topActions').addEventListener('click', () => { if (deskToolsOpen) { deskToolsOpen = false; syncDeskHud(); } });
 document.getElementById('scene').addEventListener('pointerdown', () => { if (deskToolsOpen) { deskToolsOpen = false; syncDeskHud(); } }, { passive: true });
 initOrientation();
