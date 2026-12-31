@@ -195,13 +195,15 @@ function applyTerrainDetailShader(material) {
       .replace('#include <color_fragment>', `#include <color_fragment>
       float detailN = terrainNoise(vDetailWorldPos.xz * 2.3) * 0.55 + terrainNoise(vDetailWorldPos.xz * 7.5) * 0.45;
       float meadow = terrainNoise(vDetailWorldPos.xz * 0.18);
-      diffuseColor.rgb *= 0.82 + detailN * 0.2 + meadow * 0.18;
+      // En laderas el ruido proyectado en planta se estira (rayas borrosas): su detalle fino solo vale en suelo llano.
+      float slopeFlat = smoothstep(0.6, 0.94, abs(normalize(vDetailNormal)).y);
+      diffuseColor.rgb *= 0.92 + (detailN - 0.5) * 0.2 * slopeFlat + meadow * 0.18;
       {
         // Grano fino y variación de tono por píxel (solo de cerca): rompe la suavidad del color por vértice.
         float nearK = 1.0 - smoothstep(25.0, 110.0, length(vViewPosition));
         float grain = terrainNoise(vDetailWorldPos.xz * 24.0) * 0.6 + terrainNoise(vDetailWorldPos.xz * 61.0) * 0.4;
         float patchH = terrainNoise(vDetailWorldPos.xz * 0.55);
-        diffuseColor.rgb *= 1.0 + (grain - 0.5) * 0.34 * nearK;
+        diffuseColor.rgb *= 1.0 + (grain - 0.5) * 0.34 * nearK * slopeFlat;
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.07, 1.03, 0.92), smoothstep(0.5, 0.9, patchH) * 0.25);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.9, 1.0, 0.93), smoothstep(0.62, 0.2, patchH) * 0.2);
         // Suelo desnudo (tierra) en laderas medias, con motas de guijarros.
@@ -260,7 +262,7 @@ function applyTerrainDetailShader(material) {
           float b0 = terrainNoise(bp * 3.1) * 0.6 + terrainNoise(bp * 9.0) * 0.4;
           float bx = terrainNoise((bp + vec2(0.1, 0.0)) * 3.1) * 0.6 + terrainNoise((bp + vec2(0.1, 0.0)) * 9.0) * 0.4;
           float bz = terrainNoise((bp + vec2(0.0, 0.1)) * 3.1) * 0.6 + terrainNoise((bp + vec2(0.0, 0.1)) * 9.0) * 0.4;
-          vec3 bumpW = vec3(-(bx - b0), 0.0, -(bz - b0)) * 10.0 * (0.14 + terrainCliff * 0.5 + snowK * 0.3);
+          vec3 bumpW = vec3(-(bx - b0), 0.0, -(bz - b0)) * 10.0 * (0.14 * slopeFlat + terrainCliff * 0.5 + snowK * 0.3);
           if (terrainCliff > 0.05) {
             vec2 rp = mix(vDetailWorldPos.xy, vDetailWorldPos.zy, smoothstep(0.38, 0.62, rockNormal.x / max(0.001, rockNormal.x + rockNormal.z)));
             vec4 r0 = rockTex(rp), rx = rockTex(rp + vec2(0.05, 0.0)), ry = rockTex(rp + vec2(0.0, 0.05));
@@ -875,7 +877,8 @@ export class World {
       if (vid[i] >= 0) return vid[i];
       const x = i % V, z = (i - x) / V, ground = this.height[i];
       // Fuera del cauce el agua nunca flota más de unos centímetros sobre un suelo más bajo.
-      const y = ring[i] === 0 ? surfaceY[i] : Math.min(surfaceY[i], ground + 0.1);
+      // La orilla la recorta el campo de costa del shader; la superficie sigue plana más allá de la máscara (sin pendientes bruscas).
+      const y = ring[i] === 0 ? surfaceY[i] : Math.min(surfaceY[i], ground + 0.3);
       const mouth = 1 - Math.min(1, Math.max(0, (y - CONFIG.WATER_LEVEL) / 0.7));
       positions.push(x - this.half, y, z - this.half);
       colors.push(0, 0, 0, mouth);
@@ -930,8 +933,16 @@ export class World {
       }
     }
     this._riverGround.needsUpdate = true;
-    if (!this._riverUniforms) this._riverUniforms = { uRvGround: { value: null }, uRvGrid: { value: 1 }, uRvHalf: { value: 1 } };
-    this._riverUniforms.uRvGround.value = this._riverGround;
+    // Campo de orilla: máscara del río muy suavizada; su contorno cero es la línea de costa del agua (curva limpia, sin dientes de sierra).
+    computeShoreDepth(this);
+    if (!this._riverShore || this._riverShore.image.data.length !== this.n) {
+      this._riverShore?.dispose();
+      this._riverShore = new THREE.DataTexture(new Float32Array(this.n), this.verts, this.verts, THREE.RedFormat, THREE.FloatType);
+      this._riverShore.minFilter = this._riverShore.magFilter = THREE.NearestFilter;
+    }
+    this._riverShore.image.data.set(this.shoreDepth); this._riverShore.needsUpdate = true;
+    if (!this._riverUniforms) this._riverUniforms = { uRvGround: { value: null }, uRvShore: { value: null }, uRvGrid: { value: 1 }, uRvHalf: { value: 1 } };
+    this._riverUniforms.uRvGround.value = this._riverGround; this._riverUniforms.uRvShore.value = this._riverShore;
     this._riverUniforms.uRvGrid.value = this.verts; this._riverUniforms.uRvHalf.value = this.half;
     if (!this._riverMaterial) {
       const mat = new THREE.MeshPhongMaterial({
@@ -949,7 +960,7 @@ export class World {
           vRiverPosition = position; vFlow = aFlow;`);
         shader.fragmentShader = shader.fragmentShader
           .replace('#include <common>', `#include <common>
-            uniform float uTime; uniform sampler2D uRvGround; uniform float uRvGrid; uniform float uRvHalf;
+            uniform float uTime; uniform sampler2D uRvGround; uniform sampler2D uRvShore; uniform float uRvGrid; uniform float uRvHalf;
             varying vec3 vRiverPosition; varying vec2 vFlow;
             float rvGround(vec2 p) {
               vec2 cell = clamp(p + uRvHalf, vec2(0.0), vec2(uRvGrid - 1.0001));
@@ -959,6 +970,15 @@ export class World {
               float c = texture2D(uRvGround, (base + vec2(.5,1.5)) / uRvGrid).r;
               float d = texture2D(uRvGround, (base + vec2(1.5,1.5)) / uRvGrid).r;
               return f.x + f.y <= 1.0 ? a + (b - a) * f.x + (c - a) * f.y : b * (1.0 - f.y) + c * (1.0 - f.x) + d * (f.x + f.y - 1.0);
+            }
+            float rvShore(vec2 p) {
+              vec2 cell = clamp(p + uRvHalf, vec2(0.0), vec2(uRvGrid - 1.0001));
+              vec2 base = floor(cell), f = fract(cell);
+              float a = texture2D(uRvShore, (base + vec2(.5,.5)) / uRvGrid).r;
+              float b = texture2D(uRvShore, (base + vec2(1.5,.5)) / uRvGrid).r;
+              float c = texture2D(uRvShore, (base + vec2(.5,1.5)) / uRvGrid).r;
+              float d = texture2D(uRvShore, (base + vec2(1.5,1.5)) / uRvGrid).r;
+              return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
             }
             float rvHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
             float rvNoise(vec2 p) {
@@ -974,15 +994,16 @@ export class World {
             }`)
           .replace('#include <color_fragment>', `#include <color_fragment>
             float rvDepth = vRiverPosition.y - rvGround(vRiverPosition.xz);
-            if (rvDepth < 0.012) discard;
+            float rvShoreF = rvShore(vRiverPosition.xz);
+            if (rvDepth < 0.012 || rvShoreF < 0.0) discard;
             float mouthK = diffuseColor.a;
             float depthT = clamp(rvDepth / 1.1, 0.0, 1.0);
             float deepK = depthT * depthT * (3.0 - 2.0 * depthT);
             vec3 shallowC = vec3(0.30, 0.56, 0.50), deepC = vec3(0.03, 0.30, 0.40);
             vec3 waterC = mix(shallowC, deepC, deepK);
             waterC = mix(waterC, vec3(0.09, 0.39, 0.38), mouthK);
-            float waterA = mix(0.16, 0.95, sqrt(deepK)) * smoothstep(0.012, 0.16, rvDepth);
-            waterA = mix(waterA, max(waterA, 0.9 * smoothstep(0.012, 0.16, rvDepth)), mouthK);
+            float waterA = mix(0.5, 0.95, sqrt(deepK)) * smoothstep(0.012, 0.06, rvDepth) * smoothstep(0.0, 0.05, rvShoreF);
+            waterA = mix(waterA, max(waterA, 0.9 * smoothstep(0.012, 0.1, rvDepth) * smoothstep(0.0, 0.05, rvShoreF)), mouthK);
             diffuseColor = vec4(waterC, waterA);
             float spd = length(vFlow);
             vec2 rvDir = spd > 0.02 ? vFlow / spd : vec2(0.7, 0.7);
@@ -995,7 +1016,7 @@ export class World {
             diffuseColor.rgb *= 0.82 + wv * 0.24;
             // Espuma: franja en la orilla (por profundidad real) y en los tramos rápidos, rota por ruido.
             float foamN = mix(rvNoise(rp0 * 2.6), rvNoise(rp1 * 2.6), rvBlend);
-            float shoreFoam = (1.0 - smoothstep(0.02, 0.14, rvDepth)) * smoothstep(0.5, 0.75, foamN + 0.1);
+            float shoreFoam = (1.0 - smoothstep(0.012, 0.05, rvDepth)) * smoothstep(0.5, 0.75, foamN + 0.1);
             float rapidFoam = smoothstep(0.62, 0.85, foamN) * smoothstep(1.2, 2.0, spd) * 0.6 + smoothstep(1.9, 2.4, spd) * 0.5 * smoothstep(0.5, 0.8, foamN);
             float foam = clamp(shoreFoam + rapidFoam, 0.0, 0.85) * (1.0 - mouthK * 0.5);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.96, 0.95), clamp(foam + smoothstep(1.8, 2.4, spd) * 0.22, 0.0, 0.75));

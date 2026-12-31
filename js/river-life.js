@@ -3,7 +3,7 @@ const _foamDim = new THREE.Color(0.5, 0.52, 0.52), _foamFull = new THREE.Color(1
 
 // Objetos que flotan y son arrastrados por la corriente (hojas y troncos). Solo cosmético: no usa el RNG
 // de la simulación. Se reaparecen cerca de la cámara para que siempre haya algo que ver donde se mira.
-const LEAVES = 70, LOGS = 16, VIEW_RADIUS = 90, MAX_ROCKS = 260, SPRAY_MAX = 700, SPRAY_PER_FALL = 28;
+const LEAVES = 26, LOGS = 6, VIEW_RADIUS = 90, MAX_ROCKS = 260, SPRAY_MAX = 700, SPRAY_PER_FALL = 28;
 const rockHash = (x, z) => { const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return h - Math.floor(h); };
 
 let _mistTex = null;
@@ -33,7 +33,7 @@ export class RiverLife {
     this.world = world;
     this.group = new THREE.Group(); this.group.name = 'River life';
     world.group.add(this.group);
-    const leafGeo = new THREE.CircleGeometry(0.13, 5); leafGeo.rotateX(-Math.PI / 2);
+    const leafGeo = new THREE.CircleGeometry(0.07, 7); leafGeo.rotateX(-Math.PI / 2);
     const logGeo = new THREE.CylinderGeometry(0.07, 0.08, 1, 5); logGeo.rotateZ(Math.PI / 2);
     this.leafMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
     this.logMat = new THREE.MeshLambertMaterial({ color: 0x6b5238 });

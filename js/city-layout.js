@@ -317,8 +317,8 @@ export function cityStreets(s) {
     if (!h.gridPlot) continue;
     const col = Math.round((h.x - s.x) / CITY_BLOCK - .5);
     const row = Math.round((h.z - s.z) / CITY_BLOCK - .5);
-    add(col, row, col + 1, row); add(col, row + 1, col + 1, row + 1);
-    add(col, row, col, row + 1); add(col + 1, row, col + 1, row + 1);
+    // Solo la calle de la fachada (la que mira al eje central); el resto de la manzana no se asfalta.
+    if (row >= 0) add(col, row, col + 1, row); else add(col, row + 1, col + 1, row + 1);
     // Spine connections remain connected even when terrain rejects an intervening plot.
     for (let x = Math.min(0, col); x < Math.max(0, col); x++) add(x, 0, x + 1, 0);
     for (let z = Math.min(0, row); z < Math.max(0, row); z++) add(col, z, col, z + 1);
@@ -341,7 +341,19 @@ export function cityStreets(s) {
 // One shared draw call for gardens, fences, market stalls and the village well.
 export function cityDetails(world, settlements) {
   const parts = [];
+  let curSettlement = null, curOwner = null;
+  // Un detalle (puesto, huerto, seto…) no se coloca sobre agua, un puente, ni dentro de otra casa.
+  const blockedSpot = (x, z, w, d) => {
+    if (world.riverSurfaceAtWorld?.(x, z) != null || world.bridgeHeightAtWorld?.(x, z) != null) return true;
+    if (world.worldToGrid && world.isWater) { const [gx, gz] = world.worldToGrid(x, z); if (world.inBounds?.(gx, gz) && world.isWater(gx, gz)) return true; }
+    if (curSettlement) for (const o of [...curSettlement.houses, ...(curSettlement.farms || [])]) {
+      if (o === curOwner) continue;
+      if (Math.abs(o.x - x) < .62 + w / 2 && Math.abs(o.z - z) < .52 + d / 2) return true;
+    }
+    return false;
+  };
   const box = (x, z, w, h, d, color, lift = 0) => {
+    if (blockedSpot(x, z, w, d)) return;
     const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
     g.translate(x, world.heightAtWorld(x, z) + h / 2 + lift, z);
     const c = new THREE.Color(color), colors = [];
@@ -352,11 +364,13 @@ export function cityDetails(world, settlements) {
   for (const s of settlements) {
     const homes = s.houses.filter(h => h.gridPlot);
     if (!homes.length) continue;
+    curSettlement = s; curOwner = null;
     box(s.x, s.z, 1.5, .09, 1.5, 0xb9afa0);
     box(s.x, s.z, .65, .38, .65, 0x929282, .09);
     box(s.x, s.z, .43, .025, .43, 0x51949b, .47);
     for (let i = 0; i < homes.length; i++) {
       const h = homes[i], side = h.z > s.z ? 1 : -1;
+      curOwner = h;
       // A planted rear yard, with low hedges that leave the street frontage open.
       box(h.x, h.z + side * 1.03, 2.15, .04, .64, i % 2 ? 0x71834c : 0x85965a, .025);
       box(h.x, h.z + side * 1.4, 2.45, .24, .12, 0x4e663c);
@@ -374,6 +388,7 @@ export function cityDetails(world, settlements) {
       }
     }
   }
+  curSettlement = null; curOwner = null;
   // Cimientos de muralla: bloque de piedra bajo cada pieza, de la altura más baja del tramo hasta su base.
   if (world.isWater) for (const s of settlements) {
     if (s.level < 3 || !s.houses.some(h => h.gridPlot)) continue;

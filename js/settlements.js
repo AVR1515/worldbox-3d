@@ -1181,6 +1181,8 @@ export class SettlementManager {
       if (isLandmarkPlot(plot.col, plot.row)) continue; // parcela reservada a un edificio singular
       const [vx, vz] = world.worldToGrid(x, z);
       if (world.isWater(vx, vz) || !this._plotReliefOk(x, z, 2.4)) continue;
+      // Ni sobre un puente/pasarela ni pegada a él.
+      if (world.bridgeHeightAtWorld && [[0, 0], [1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]].some(([ox, oz]) => world.bridgeHeightAtWorld(x + ox, z + oz) != null)) continue;
       let tooClose = false;
       for (const h of s.houses) { if (dist2(x, z, h.x, h.z) < 1.5 * 1.5) { tooClose = true; break; } }
       if (tooClose || s.farms.some(f => dist2(x, z, f.x, f.z) < 2.8 * 2.8)) continue;

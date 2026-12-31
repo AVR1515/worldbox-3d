@@ -144,7 +144,7 @@ export function createRoadMaterial() {
   const material = new THREE.MeshStandardMaterial({
     color: 0xa48d69, roughness: 1, metalness: 0, envMapIntensity: 0.3,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-    depthWrite: false,
+    depthWrite: false, transparent: true,
   });
   material.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRoadUv;\nvarying vec2 vRoadWorld;')
@@ -159,8 +159,12 @@ export function createRoadMaterial() {
       float grain = roadNoise(vRoadWorld * 32.0);
       float mottling = roadNoise(vRoadWorld * 4.0);
       float edge = abs(vRoadUv.x - 0.5) * 2.0;
-      float shoulder = smoothstep(0.68, 1.02, edge + (roadNoise(vRoadWorld * 9.0)-0.5)*0.12);
-      if (roadHash(floor(vRoadWorld * 180.0)) < shoulder) discard;
+      // Borde limpio y algo irregular (camino pisado): transición corta, sin tramado de puntos.
+      float wob = (roadNoise(vRoadWorld * 5.0) - 0.5) * 0.16 + (roadNoise(vRoadWorld * 17.0) - 0.5) * 0.05;
+      float cover = 1.0 - smoothstep(0.84, 0.94, edge + wob);
+      if (cover < 0.01) discard;
+      diffuseColor.a *= cover;
+      diffuseColor.rgb *= 1.0 - 0.12 * smoothstep(0.55, 0.9, edge);
       float ruts = exp(-pow((abs(vRoadUv.x - 0.5) - 0.22) * 19.0, 2.0));
       diffuseColor.rgb *= 0.90 + mottling * 0.16 + grain * 0.09 - ruts * 0.075;
       float pebbles = step(0.88, roadHash(floor(vRoadWorld * 24.0))) * (1.0 - smoothstep(0.15, 0.38, length(fract(vRoadWorld * 24.0) - 0.5)));

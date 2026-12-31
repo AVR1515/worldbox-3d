@@ -101,7 +101,7 @@ describe('lagos de montaña y ríos', () => {
       expect(Number.isFinite(y)).toBe(true);
       // La orilla la recorta el shader por profundidad: fuera del cauce el agua no flota sobre el suelo.
       const gi = world.idx(Math.round(x + world.half), Math.round(z + world.half));
-      if (!world.riverMask[gi]) expect(y).toBeLessThanOrEqual(world.height[gi] + 0.1 + 1e-5);
+      if (!world.riverMask[gi]) expect(y).toBeLessThanOrEqual(world.height[gi] + 0.3 + 1e-5);
       const key = `${x.toFixed(5)},${z.toFixed(5)}`;
       if (shared.has(key)) expect(y).toBeCloseTo(shared.get(key), 4);
       shared.set(key, y);

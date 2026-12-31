@@ -24,7 +24,7 @@ it('anchors dry river edges to lowered banks instead of leaving floating water',
   expect(vertex[1]).toBe(6);expect(vertex[3]).toBe(0);
   world.buildRiverMesh();
   const p=world.riverMesh.geometry.attributes.position;
-  for(let i=0;i<p.count;i++)if(p.getX(i)===2&&p.getZ(i)===0)expect(p.getY(i)).toBeLessThanOrEqual(6.1);
+  for(let i=0;i<p.count;i++)if(p.getX(i)===2&&p.getZ(i)===0)expect(p.getY(i)).toBeLessThanOrEqual(6.3+1e-4);
 });
 
 it('builds a continuous bank-to-bank crossing above the whole water surface',()=>{

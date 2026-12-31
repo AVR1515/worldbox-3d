@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.45.0 — Bordes limpios, menos caminos sobrantes y sin objetos solapados
+
+- **Ríos:** la orilla ya no sale borrosa ni en dientes de sierra. La línea de costa se calcula con un campo suavizado de la máscara del río (curva continua) en lugar del contorno por celdas; el agua poco profunda es más opaca con un borde nítido, la espuma de orilla es una franja fina, la superficie del agua sigue plana más allá de la máscara (sin peldaños ni cuadrados azules sobre la arena) y hay muchas menos hojas y troncos flotantes (y más pequeños).
+- **Caminos:** el borde de la senda ya no es un tramado de puntos (`discard` por ruido) sino una transición corta con borde irregular suave. Las calles dejan de cuadricular cada manzana: solo se traza la calle de fachada de cada casa, más los ejes y las puertas.
+- **Terreno:** el ruido de grano/relieve proyectado en planta se atenúa en laderas, donde se estiraba en rayas borrosas.
+- **Colisiones visuales:** los puestos, huertos, setos y el pozo ya no se colocan sobre agua, puentes ni dentro de otra casa, y las casas nuevas no se levantan sobre un puente.
+
 ## v1.44.0 — Árboles y casas con más detalle
 
 - **Palmeras:** fronda real (cinta arqueada con borde en V, 11 por palmera cerca) y cocos, en lugar de una corona plana.
