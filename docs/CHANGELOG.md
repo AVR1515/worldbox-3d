@@ -8,6 +8,14 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.46.0 — Edificios singulares rehechos con más detalle (`js/city-landmarks.js`)
+
+- Muros y cimientos con sillares/revoco moteado, tejados con bandas de tejas y cumbrera, ventanas con marco, dintel y alféizar, puertas con arco de medio punto, jambas y aldaba, escalones, faroles, barriles, cajas y sacos.
+- **Humano:** capilla con contrafuertes, rosetón y campanario con campana y aguja de tejas; molino con aspas de celosía, balcón y sacos; salón entramado con diagonales, postigos, chimenea y estandartes.
+- **Elfo:** santuario-árbol con raíces, copa de 6 masas, faroles colgantes y cristales; pabellón de hierbas con parterres y manojos colgantes; pabellón del concejo con columnas talladas y cubierta escalonada.
+- **Enano:** forja con horno, yunque y chimenea; castillete de mina con polea, vagoneta sobre raíles y escombros; gran salón con almenas, portón con rejas y braseros.
+- **Orco:** tótems con caras y collares de cráneos, fogata; tambor de guerra con cuerdas, antorchas y cráneos; casa larga de troncos horizontales con techo de pieles y astas.
+
 ## v1.45.0 — Bordes limpios, menos caminos sobrantes y sin objetos solapados
 
 - **Ríos:** la orilla ya no sale borrosa ni en dientes de sierra. La línea de costa se calcula con un campo suavizado de la máscara del río (curva continua) en lugar del contorno por celdas; el agua poco profunda es más opaca con un borde nítido, la espuma de orilla es una franja fina, la superficie del agua sigue plana más allá de la máscara (sin peldaños ni cuadrados azules sobre la arena) y hay muchas menos hojas y troncos flotantes (y más pequeños).
