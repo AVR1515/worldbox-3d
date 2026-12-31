@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.41.0 — Modelos humanoides y colisiones
+
+- **Modelos de humanoides rehechos** (humano, elfo, enano, orco, mago, hada, demonio, zombi, esqueleto, alienígena, fantasma): cara con blanco del ojo, pupila, cejas, boca y orejas; manos, puños, botas altas con vuelta, faldón, botonadura, cuello y hombreras; cabello con varios peinados (corto, flequillo, puntas, moño, largo) y patillas. Por raza: humanos con alforja o capa; elfos con diadema, carcaj y hojas en los hombros; enanos con casco con ribete y remaches, bigote, barba trenzada y piqueta; orcos con arco superciliar, taparrabos, collar de huesos y hombreras con pinchos; esqueletos con torso fino y costillas.
+- Cada humanoide pasa de ~20 mallas a 5 (cuerpo + 4 extremidades) con color por vértice y geometría compartida por aspecto: menos draw calls y menos memoria con más detalle.
+- **Colisiones del ser controlado:** árboles, arbustos y rocas grandes lo bloquean (el pasto no). Desliza por el eje libre. Si ya está dentro de uno puede salir. Comprobado: se detiene a radio del cuerpo + radio del obstáculo (0,48 de un tronco, 1,03 de un arbusto de radio 0,81).
+- Los NPC autónomos todavía pueden cruzar árboles y arbustos (solo evitan edificios y murallas).
+
 ## v1.40.5 — La cámara se acerca sola
 
 - En Vista humana, si un árbol (tronco abajo, copa arriba) o una loma se interpone entre la cámara y el ser controlado, la cámara se acerca hasta quedar delante (mínimo 1,3). Se acerca rápido y vuelve a alejarse despacio (sin tirones). Se comprueba a lo largo del rayo cámara–personaje con la rejilla de árboles y la altura del terreno (sin raycast contra mallas, coste insignificante).

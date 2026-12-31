@@ -71,6 +71,7 @@ export class GroundDetails {
     for (const mesh of this.meshes) mesh.dispose();
     this.group.clear(); this.meshes = [];
     const w = this.world, buckets = new Map();
+    w._propColliders = new Map(); // arbustos y rocas grandes: círculos que bloquean al ser controlado
     let seed = 17; for (const ch of String(w.seed)) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) | 0;
     const matrix = new THREE.Matrix4(), q = new THREE.Quaternion(), yaw = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0), normal = new THREE.Vector3(), color = new THREE.Color();
@@ -103,6 +104,14 @@ export class GroundDetails {
       if (kind === 'flower') color.set(FLOWER_COLORS[Math.floor(hash(x,z,seed+6) * FLOWER_COLORS.length)]).multiplyScalar(.95 + hash(x,z,seed+5)*.15);
       else if (kind === 'bush') color.set(BUSH_COLORS[bid] || 0x45733a).multiplyScalar(.75+hash(x,z,seed+5)*.4);
       else color.set(kind === 'stone' ? profile[0] : profile[2]).multiplyScalar((kind === 'stone' ? .72 : .8)+hash(x,z,seed+5)*.35);
+      if (kind === 'bush' || (kind === 'stone' && size > 1.1)) {
+        const cx = Math.round(px + w.half), cz = Math.round(pz + w.half);
+        if (w.inBounds(cx, cz)) {
+          const ci = w.idx(cx, cz), list = w._propColliders.get(ci) || [];
+          list.push({ x: px, z: pz, r: kind === 'bush' ? .3 * size : .17 * size });
+          w._propColliders.set(ci, list);
+        }
+      }
       const key = `${kind}:${Math.floor(x/24)}:${Math.floor(z/24)}`;
       if (!buckets.has(key)) buckets.set(key, {kind, instances: []});
       buckets.get(key).instances.push({matrix: matrix.clone(), color: color.clone()});

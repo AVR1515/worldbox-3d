@@ -94,6 +94,7 @@ const ARCHER_ATTACK_RANGE = 3.4;
 const DODGE_BASE = 0.08;
 const CHOP_DURATION = 4.5;
 const POSSESSED_SPEED_MUL = 1.2;
+const POSSESSED_BODY_RADIUS = 0.22; // colisión con árboles/arbustos/rocas
 const POSSESSED_SCALE_MUL = 1.5; // tamaño extra del ser que controlas
 const POSSESSED_RUN_MUL = 1.9; // on top of POSSESSED_SPEED_MUL, held Shift while walking a possessed creature
 const JUMP_SPEED = 3.6; // initial upward velocity, world units/second
@@ -1198,7 +1199,11 @@ export class CreatureManager {
       if (current) { c.x += current[0] * 0.5 * dt; c.z += current[1] * 0.5 * dt; }
       return;
     }
+    // Árboles, arbustos y rocas grandes bloquean al ser controlado (el pasto no). Si ya está dentro de uno
+    // (nació pegado, creció un árbol), puede salir en cualquier dirección.
+    const inside = this.world.blocksMovement?.(c.x, c.z, POSSESSED_BODY_RADIUS);
     const canStand = (x, z) => {
+      if (!inside && this.world.blocksMovement?.(x, z, POSSESSED_BODY_RADIUS)) return false;
       const isWater = this._isLiquidWaterWorld(x, z, c.type === 'fish');
       const [vx, vz] = this.world.worldToGrid(x, z);
       const blocked = this.settlementManager?.isNavigationBlockedGrid(vx, vz);

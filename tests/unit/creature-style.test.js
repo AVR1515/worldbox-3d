@@ -15,10 +15,10 @@ it('keeps every creature lightweight, faceted and independent of imported assets
 });
 
 it('retains racial features and unscaled weapon pivots through walking poses',()=>{
-  for(const [type,feature] of [['orc','tusk'],['elf','pointed-ear'],['dwarf','beard'],['mage','wizard-hat'],['fairy','wing'],['demon','horn'],['dragon','wing']])expect(buildCreatureModel(type).root.getObjectByName(feature)).toBeTruthy();
+  for(const [type,feature] of [['orc','tusk'],['elf','pointed-ear'],['dwarf','beard'],['mage','wizard-hat'],['fairy','wing'],['demon','horn'],['dragon','wing']]){const m=buildCreatureModel(type);let has=!!m.root.getObjectByName(feature);m.root.traverse(o=>{if(o.userData.features?.includes(feature))has=true;});expect(has).toBe(true);}
   const human=buildCreatureModel('human');const weapon=attachWeapon(human,'sword');
   expect(weapon.parent).toBe(human.armR);expect(human.armR.scale.toArray()).toEqual([1,1,1]);
   human.legL.rotation.x=.5;human.armR.rotation.x=-.3;human.root.updateMatrixWorld(true);
-  expect(human.legL.getObjectByName('boot')).toBeTruthy();
+  expect(human.legL.children[0].userData.features).toContain('boot');
   detachWeapon(human);expect(human.weapon).toBeNull();
 });

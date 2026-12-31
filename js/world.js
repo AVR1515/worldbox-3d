@@ -427,6 +427,27 @@ export class World {
     return list ? bridgeHeightAt(list, x, z) : null;
   }
 
+  // ¿Un cuerpo de ese radio choca con un árbol, arbusto o roca grande? (el pasto y las flores no bloquean)
+  blocksMovement(x, z, radius = 0.25) {
+    const cx = Math.round(x + this.half), cz = Math.round(z + this.half);
+    const props = this._propColliders;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const vx = cx + dx, vz = cz + dz;
+      if (vx < 0 || vz < 0 || vx > this.size || vz > this.size) continue;
+      const i = vz * this.verts + vx;
+      if (this.treeState[i] === 2) {
+        const ex = x - (vx - this.half), ez = z - (vz - this.half), r = radius + 0.26;
+        if (ex * ex + ez * ez < r * r) return true;
+      }
+      const list = props?.get(i);
+      if (list) for (const o of list) {
+        const ex = x - o.x, ez = z - o.z, r = radius + o.r;
+        if (ex * ex + ez * ez < r * r) return true;
+      }
+    }
+    return false;
+  }
+
   // A cell counts as water either below global sea level or inside a carved river/lake
   // (which can sit well above sea level) — otherwise land creatures would happily walk
   // straight across an elevated lake since its terrain height is technically dry.
