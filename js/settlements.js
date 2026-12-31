@@ -1,5 +1,6 @@
 import { buildTerrainRoad, mergeRoads, createRoadMaterial } from './terrain-roads.js';
 import { planRiverBridges, buildBridgeGeometry } from './river-bridges.js';
+import { wallSegmentGeometry, wallGateGeometry, wallTowerGeometry } from './city-walls.js';
 import { cityPlots, plotAt, cityStreets, cityDetails, cityBoundary, cityWallPieces, wallSpanHeights, createTownhouse, CITY_BLOCK } from './city-layout.js';
 import { reuseRoadNetwork, roadEdgeKey, softenRoad, existingRoadPath } from './road-network.js';
 import { isLandmarkPlot, LANDMARKS } from './city-landmarks.js';
@@ -155,6 +156,12 @@ const WALL_PIECES = {
   tower: { file: 'mesh-3', height: TOWER_REFERENCE_HEIGHT },
 };
 for (const piece of Object.values(WALL_PIECES)) Object.assign(piece, { geometry: null, material: null, requested: false, readyCallbacks: [] });
+// Piezas procedurales con detalle (js/city-walls.js): sustituyen a los modelos grises del pack y no necesitan carga.
+{
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.93 });
+  WALL_PIECES.segment.geometry = wallSegmentGeometry(); WALL_PIECES.gate.geometry = wallGateGeometry(); WALL_PIECES.tower.geometry = wallTowerGeometry();
+  for (const piece of Object.values(WALL_PIECES)) { piece.material = mat; piece.requested = true; }
+}
 const wallLoader = new GLTFLoader();
 
 function ensureWallPieceRequested(piece, onReady) {

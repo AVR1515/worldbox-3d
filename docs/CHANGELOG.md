@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.47.0 — Murallas, puertas y torres con detalle (`js/city-walls.js`)
+
+- Sustituyen a las piezas grises del pack por geometría procedural con color por vértice: plinto, hiladas de sillares, moldura y adarve, merlones a ambos lados y troneras.
+- Puerta con vano de arco escalonado, rastrillo y merlones; torre cónica con zócalo, ménsulas, parapeto, suelo de madera, tejadillo y bandera.
+- Siguen siendo instancias (un draw call por tipo) y conservan el tinte/altura/grosor por raza; ya no dependen de cargar archivos .glb.
+
 ## v1.46.0 — Edificios singulares rehechos con más detalle (`js/city-landmarks.js`)
 
 - Muros y cimientos con sillares/revoco moteado, tejados con bandas de tejas y cumbrera, ventanas con marco, dintel y alféizar, puertas con arco de medio punto, jambas y aldaba, escalones, faroles, barriles, cajas y sacos.
