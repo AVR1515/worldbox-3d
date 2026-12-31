@@ -636,6 +636,17 @@ let currentCategory = 'world';
 let diploFirst = null;
 let possessing = null;
 let following = null;
+// Oclusión de la cámara en seguimiento cercano: árboles (tronco fino abajo, copa ancha arriba) y terreno.
+rig.occluder = (x, y, z, target) => {
+  if (!world) return false;
+  const ground = world.heightAtWorld(x, z);
+  if (y < ground + 0.25) return true;
+  const vx = Math.round(x + world.half), vz = Math.round(z + world.half);
+  if (!world.inBounds(vx, vz) || world.treeState[world.idx(vx, vz)] !== 2) return false;
+  if (Math.hypot(x - target.x, z - target.z) < 1.3) return false; // el árbol junto al propio personaje no cuenta
+  const lateral = Math.hypot(x - (vx - world.half), z - (vz - world.half)), up = y - ground;
+  return up < 1.6 ? lateral < 0.35 : (up < 4.6 && lateral < 0.85);
+};
 let humanViewOn = false; // true only when the current possession came from the "Vista humana" button
 // The inspect/"hand" tool has nothing to paint, so its single touch finger orbits the camera
 // instead (js/camera.js, mirroring right-click-drag) rather than being reserved for tool
@@ -2273,6 +2284,7 @@ function updateCameraLock(rawDt) {
   }
   const lockTarget = possessing || following;
   rig.panDisabled = !!lockTarget;
+  rig.followOcclusion = !!possessing;
   if (following && following.alive) {
     favoriteMarker.visible = true;
     favoriteMarker.position.set(following.x, following.y + 0.05, following.z);

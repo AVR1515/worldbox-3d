@@ -328,7 +328,18 @@ export class CameraRig {
       this._lookAtTmp.set(t.x - dirX, t.y - dirY, t.z - dirZ);
       this.camera.lookAt(this._lookAtTmp);
     } else {
-      this.camera.position.set(t.x + this._dist * dirX, t.y + this._dist * dirY, t.z + this._dist * dirZ);
+      // Si algo (un árbol, una loma) se interpone entre la cámara y el ser controlado, la cámara se acerca sola.
+      let dist = this._dist;
+      if (this.occluder && this.followOcclusion && this._closeFollow) {
+        let free = this._dist;
+        for (let d = 0.9; d <= this._dist; d += 0.3) {
+          if (this.occluder(t.x + d * dirX, t.y + d * dirY, t.z + d * dirZ, t)) { free = Math.max(1.3, d - 0.5); break; }
+        }
+        const prev = this._occDist ?? this._dist;
+        this._occDist = prev + (free - prev) * (dt > 0 ? 1 - Math.exp(-(free < prev ? 14 : 2.2) * dt) : 1);
+        dist = Math.min(this._dist, this._occDist);
+      } else this._occDist = null;
+      this.camera.position.set(t.x + dist * dirX, t.y + dist * dirY, t.z + dist * dirZ);
       this.camera.lookAt(t);
     }
     if (this.shakeTime > 0) {

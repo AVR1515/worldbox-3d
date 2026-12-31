@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.40.5 — La cámara se acerca sola
+
+- En Vista humana, si un árbol (tronco abajo, copa arriba) o una loma se interpone entre la cámara y el ser controlado, la cámara se acerca hasta quedar delante (mínimo 1,3). Se acerca rápido y vuelve a alejarse despacio (sin tirones). Se comprueba a lo largo del rayo cámara–personaje con la rejilla de árboles y la altura del terreno (sin raycast contra mallas, coste insignificante).
+- Los árboles a menos de 1,3 del propio personaje no cuentan.
+
 ## v1.40.4 — Anillo del ser controlado
 
 - Anillo blanco bajo el ser que controlas, dibujado sin prueba de profundidad: se ve aunque un árbol o el pasto lo tapen. Comprobado en un bosque denso, donde además se ve el claro que el pasto deja alrededor.
