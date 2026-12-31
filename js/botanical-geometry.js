@@ -176,13 +176,15 @@ export function createTreeGeometry(kind, level = 0) {
   const pine = kind === 'pine', dry = kind === 'dry', birch = kind === 'birch', autumn = kind === 'autumn';
   const palm = kind === 'palm', cypress = kind === 'cypress', oak = kind === 'oak';
   const radial = level === 0 ? 6 : level === 1 ? 5 : 4;
-  const barkColor = (x, y) => {
+  const barkColor = (x, y, z) => {
     if (birch) { // corteza clara con marcas oscuras horizontales
       const band = _hash(Math.floor(y * 7) + 3) > .62 ? .45 : 1;
       return _mix(0x3d3a33, 0xe4dfcf, band * (.8 + y * .06));
     }
     if (palm) return _mix(0x7a6850, 0xa8957a, (Math.sin(y * 9) * .5 + .5) * .5 + y * .1); // anillos de la corteza
-    return _mix(pine ? 0x4a3828 : dry ? 0x6d5a48 : 0x4f3a2b, pine ? 0x6b5038 : 0x7d6246, y / 3.2);
+    const c = _mix(pine ? 0x4a3828 : dry ? 0x6d5a48 : 0x4f3a2b, pine ? 0x6b5038 : 0x7d6246, y / 3.2);
+    // Surcos verticales de corteza: franjas oscuras/claras alrededor del tronco.
+    return c.multiplyScalar(.82 + .22 * Math.abs(Math.sin(Math.atan2(z, x - .06 * y / 3) * 4.5 + y * .9)));
   };
 
   if (pine) {
@@ -208,14 +210,9 @@ export function createTreeGeometry(kind, level = 0) {
       parts.push(limb(prev, cur, .17 - k * .018, .15 - k * .018, level === 0 ? 6 : 4, barkColor));
       prev = cur;
     }
-    const top = prev, fronds = level === 0 ? 8 : level === 1 ? 6 : 4;
-    for (let f = 0; f < fronds; f++) {
-      const a = f / fronds * Math.PI * 2 + .3, dx = Math.cos(a), dz = Math.sin(a);
-      const mid = [top[0] + dx * .75, top[1] + .42, top[2] + dz * .75], tip = [top[0] + dx * 1.55, top[1] - .38, top[2] + dz * 1.55];
-      if (level === 0) parts.push(limb(top, mid, .05, .03, 3, () => _mix(0x5f7a35, 0x6f8c3a, .5)));
-      parts.push(leafBlob(mid[0] * .55 + tip[0] * .45, mid[1] * .5 + tip[1] * .5, mid[2] * .55 + tip[2] * .45, Math.abs(dx) * .5 + .26, .09, Math.abs(dz) * .5 + .26, 0, 41 + f * 7, 0x2f6a2c, 0x9cc455, .04));
-      if (level < 2) cards.push(leafCards(mid[0] * .55 + tip[0] * .45, mid[1] * .5 + tip[1] * .5 + .02, mid[2] * .55 + tip[2] * .45, Math.abs(dx) * .5 + .26, .12, Math.abs(dz) * .5 + .26, level === 0 ? 8 : 4, 300 + f * 7, 0x2f6a2c, 0x9cc455, .26));
-    }
+    const top = prev, fronds = level === 0 ? 11 : level === 1 ? 8 : 5;
+    for (let f = 0; f < fronds; f++) parts.push(palmFrond(top, f / fronds * Math.PI * 2 + (f % 2) * .2, 1.7 + _hash(f * 3.7) * .5, f, level, f % 3 === 0 ? 1.1 : 0));
+    if (level < 2) for (let k = 0; k < 3; k++) parts.push(leafBlob(top[0] + Math.cos(k * 2.1) * .13, top[1] - .1, top[2] + Math.sin(k * 2.1) * .13, .1, .1, .1, 0, 90 + k, 0x4a3b22, 0x7d5d36));
     parts.push(leafBlob(top[0], top[1] + .08, top[2], .26, .22, .26, 0, 77, 0x4a3b22, 0x7d5d36));
   } else {
     const palette = autumn ? [0x8b3417, 0xe2993a] : cypress ? [0x14391f, 0x5f8a45] : oak ? [0x25521f, 0xa0c25a] : birch ? [0x3f6c2e, 0xb9d06a] : dry ? [0x5f7034, 0xb4b266] : [0x1c4524, 0x8cb356];
@@ -231,7 +228,7 @@ export function createTreeGeometry(kind, level = 0) {
       prevT = cur;
     }
     if (level === 0) {
-      parts.push(limb([0, -.05, 0], [0, .3, 0], birch ? .24 : .34, birch ? .15 : .21, 7, (x, y) => _mix(0x3d2c20, 0x4f3a2b, y + .1)));
+      parts.push(limb([0, -.05, 0], [0, .3, 0], birch ? .15 : cypress ? .17 : .34, birch ? .1 : cypress ? .12 : .21, 7, (x, y) => _mix(0x3d2c20, 0x4f3a2b, y + .1)));
       if (!birch && !cypress) for (let r = 0; r < 4; r++) {
         const a = r * 1.7 + .4, len = oak ? .55 : .42;
         parts.push(limb([Math.cos(a) * .1, .32, Math.sin(a) * .1], [Math.cos(a) * len, -.03, Math.sin(a) * len], oak ? .12 : .09, .03, 4, (x, y) => _mix(0x33261b, 0x4a3828, y + .3)));
@@ -265,15 +262,34 @@ export function createTreeGeometry(kind, level = 0) {
         cards.push(leafCards(x, y, z, rx, Math.max(.16, ry * .55), rz, level === 0 ? (i === 0 ? 34 : 22) : (i === 0 ? 14 : 8), 400 + i * 17, 0x5e7230, 0xc4bf6c, Math.max(rx, rz) * .42));
         continue;
       }
-      parts.push(leafBlob(x, y, z, rx * (level < 2 && !dry && !cypress ? .94 : 1), ry * (level < 2 && !dry && !cypress ? .94 : 1), rz * (level < 2 && !dry && !cypress ? .94 : 1), level === 0 ? 1 : 0, 31 + i * 17, palette[0], level < 2 && !dry && !cypress ? _mix(palette[0], palette[1], .42).getHex() : palette[1], i === 0 ? .06 : (i % 3) * .03));
+      parts.push(leafBlob(x, y, z, rx * (level < 2 && !dry && !cypress ? .94 : 1), ry * (level < 2 && !dry && !cypress ? .94 : 1), rz * (level < 2 && !dry && !cypress ? .94 : 1), level === 0 ? (cypress ? 2 : 1) : 0, 31 + i * 17, palette[0], level < 2 && !dry && !cypress ? _mix(palette[0], palette[1], .42).getHex() : palette[1], i === 0 ? .06 : (i % 3) * .03));
       // Hojas en tarjetas alrededor de la copa (no en secas ni cipreses): solo en los niveles cercanos.
-      if (!dry && !cypress && level < 2) cards.push(leafCards(x, y, z, rx * .98, ry * .98, rz * .98, level === 0 ? (i === 0 ? 38 : 24) : (i === 0 ? 14 : 7), 91 + i * 13, palette[0], palette[1], Math.max(rx, rz) * (level === 0 ? .62 : .8)));
+      if (!dry && level < 2) cards.push(leafCards(x, y, z, rx * .98, ry * .98, rz * .98, level === 0 ? (i === 0 ? 38 : 24) : (i === 0 ? 14 : 7), 91 + i * 13, palette[0], palette[1], Math.max(rx, rz) * (level === 0 ? .62 : .8)));
     }
   }
   parts.forEach(setSolidUV);
   const all = [...parts, ...cards];
   const result = mergeGeometries(all); all.forEach(g => g.dispose());
   result.computeBoundingBox(); result.computeBoundingSphere(); return result;
+}
+
+// Fronda de palmera: cinta arqueada con borde en V (raquis + dos hojuelas) que cae hacia fuera.
+function palmFrond(top, ang, len, seed, level, lift) {
+  const steps = level === 0 ? 6 : level === 1 ? 4 : 3, dx = Math.cos(ang), dz = Math.sin(ang), px = -dz, pz = dx;
+  const pos = [], col = [], idx = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, r = t * len;
+    const y = top[1] + Math.sin(t * Math.PI * .85) * (.55 + lift * .3) - t * t * .75, cx = top[0] + dx * r, cz = top[2] + dz * r;
+    const w = (.05 + .3 * Math.pow(Math.sin(Math.min(1, t * 1.05) * Math.PI), .7)) * (1 - t * .25);
+    const c = _mix(0x2c5a28, 0xa4c85a, .2 + t * .6 + _hash(seed * 7 + i) * .16);
+    pos.push(cx, y + .02, cz, cx + px * w, y - w * .55, cz + pz * w, cx - px * w, y - w * .55, cz - pz * w);
+    for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
+    if (i) { const a = (i - 1) * 3, b = i * 3; idx.push(a, a + 1, b, b, a + 1, b + 1, a, b, a + 2, b, b + 2, a + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  const flat = g.toNonIndexed(); g.dispose(); return flat;
 }
 
 function limbPine(parts, level, barkColor) {

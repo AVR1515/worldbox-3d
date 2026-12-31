@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.44.0 — Árboles y casas con más detalle
+
+- **Palmeras:** fronda real (cinta arqueada con borde en V, 11 por palmera cerca) y cocos, en lugar de una corona plana.
+- **Cipreses:** masas más suaves y tarjetas de hojas; **abedules/cipreses:** base del tronco sin el «macetero» ancho; **corteza** con surcos verticales.
+- **Casas:** revoco y cimientos con moteado por sillares, sillares de esquina; ventanas con marco, dintel, alféizar y travesaño (jardineras con flores en algunas); puerta con tablones, jambas, dintel, aldaba y farol; tejado con 9 bandas de tejas; buhardilla en las casas altas; barril o pila de leña junto a la fachada.
+- Coste: unos cientos de triángulos más por casa; las casas se instancian, así que el coste por casa extra es solo de vértices compartidos.
+
 ## v1.43.1 — Los NPC esquivan árboles, arbustos y rocas grandes
 
 - Las criaturas terrestres autónomas ya no atraviesan troncos, arbustos ni rocas grandes: si el siguiente paso choca, rodean el obstáculo girando el paso (lado alternado al azar); si quedan atrapadas más de 1,5 s, se reconsidera la ruta.

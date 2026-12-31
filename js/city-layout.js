@@ -39,13 +39,30 @@ export function createTownhouse(variant, style = 'human') {
     pieces.push(g);
   };
   const box = (x, y, z, w, h, d, color) => colorize(new THREE.BoxGeometry(w, h, d).toNonIndexed().translate(x, y, z), color);
+  const hash = (a, b, c) => { const n = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return n - Math.floor(n); };
+  // Caja subdividida con color moteado por posición (revoco desigual, sillares): rompe las caras lisas.
+  const noisyBox = (x, y, z, w, h, d, color, amp, cell = .16) => {
+    const g = new THREE.BoxGeometry(w, h, d, Math.max(1, Math.round(w / cell)), Math.max(1, Math.round(h / cell)), Math.max(1, Math.round(d / cell))).toNonIndexed().translate(x, y, z);
+    g.deleteAttribute('uv');
+    const c = new THREE.Color(color), data = [], P = g.attributes.position;
+    for (let i = 0; i < P.count; i += 3) {
+      // un mismo tono por triángulo: sillares/manchas de revoco con aspecto de cantería
+      const cx = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, cy = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, cz = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3;
+      const k = 1 + (hash(Math.floor(cx / cell), Math.floor(cy / cell), Math.floor(cz / cell)) - .5) * amp * 2;
+      for (let j = 0; j < 3; j++) data.push(c.r * k, c.g * k, c.b * k);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(data, 3));
+    pieces.push(g);
+  };
+  const cyl = (x, y, z, r0, r1, h, color, seg = 8) => colorize(new THREE.CylinderGeometry(r1, r0, h, seg).toNonIndexed().translate(x, y, z), color);
   const tall = variant % 3 !== 0, height = tall ? st.tall : st.low;
   const width = variant % 2 ? st.w[1] : st.w[0], depth = st.d;
   const timber = st.timber, plaster = st.plaster[variant % 3];
   const roof = st.roof[variant];
   // Cimiento de piedra que baja bajo el suelo: en una ladera rellena el hueco y la casa nunca queda en el aire.
-  box(0, -.36, 0, width + .1, 1.08, depth + .1, st.base);
-  box(0, height / 2 + .12, 0, width, height, depth, plaster);
+  noisyBox(0, -.36, 0, width + .1, 1.08, depth + .1, st.base, .2, .2);
+  noisyBox(0, height / 2 + .12, 0, width, height, depth, plaster, .045, .2);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(sx * (width / 2 + .02), .22, sz * (depth / 2 + .02), .1, .4, .1, st.base); // sillares de esquina
   for (const x of [-width / 2, 0, width / 2]) {
     for (const z of [-depth / 2 - .015, depth / 2 + .015]) box(x, height / 2 + .12, z, .065, height, .055, timber);
   }
@@ -56,10 +73,27 @@ export function createTownhouse(variant, style = 'human') {
     for (const x of [-width * .29, width * .29]) {
       box(x, .57, z, .25, .3, .035, st.window);
       box(x, .57, z + Math.sign(z) * .02, .025, .3, .02, 0xc8b687);
-      if (tall) box(x, 1.12, z, .24, .25, .035, st.window);
+      box(x, .57, z + Math.sign(z) * .02, .25, .022, .02, 0xc8b687); // travesaño
+      const fz = z + Math.sign(z) * .018;
+      box(x, .735, fz, .29, .03, .03, timber); box(x, .4, fz + Math.sign(z) * .02, .3, .035, .07, 0xb9ad94); // dintel y alféizar
+      for (const fx of [-.135, .135]) box(x + fx, .57, fz, .03, .33, .03, timber);
+      if (tall) {
+        box(x, 1.12, z, .24, .25, .035, st.window);
+        box(x, 1.12, z + Math.sign(z) * .02, .024, .25, .02, 0xc8b687);
+        box(x, 1.26, fz, .28, .03, .03, timber); box(x, .99, fz + Math.sign(z) * .02, .29, .03, .06, 0xb9ad94);
+      }
+      if (z > 0 && variant % 2 === 0) { // jardinera con flores bajo la ventana
+        box(x, .35, z + .07, .27, .06, .075, 0x6a4a2c);
+        for (let q = -1; q <= 1; q++) box(x + q * .085, .4, z + .07, .055, .05, .055, [0xd85a6a, 0xf0d060, 0xf2f0e6][(q + 1 + variant) % 3]);
+      }
     }
   }
   box(0, .38, depth / 2 + .055, .26, .52, .06, 0x745235);
+  for (const px of [-.065, 0, .065]) box(px, .38, depth / 2 + .088, .012, .5, .012, 0x4f3623); // tablones
+  for (const px of [-.15, .15]) box(px, .39, depth / 2 + .07, .04, .56, .05, timber);          // jambas
+  box(0, .67, depth / 2 + .07, .34, .05, .05, timber);                                          // dintel
+  box(.08, .36, depth / 2 + .095, .03, .03, .02, 0xc9a24a);                                      // aldaba
+  box(.2, .6, depth / 2 + .09, .07, .1, .07, 0x3a3a3a); box(.2, .6, depth / 2 + .09, .045, .075, .075, 0xffd27a); // farol
   box(0, .07, depth / 2 + .17, .5, .12, .28, 0xaaa394);
   const w = width / 2 + .13, d = depth / 2 + .14, y = height + .12, top = y + st.pitch;
   // Tejado a dos aguas con tejas en bandas (dos tonos alternos), aleros y cumbrera, en lugar de un prisma liso.
@@ -67,12 +101,12 @@ export function createTownhouse(variant, style = 'human') {
     const pos = [], col = [];
     const roofC = new THREE.Color(roof), tmp = new THREE.Color();
     const tri = (a, b, c, color) => { for (const v of [a, b, c]) { pos.push(...v); col.push(color.r, color.g, color.b); } };
-    const STRIPS = 5;
+    const STRIPS = 9;
     for (const sign of [-1, 1]) {
       for (let j = 0; j < STRIPS; j++) {
         const t0 = j / STRIPS, t1 = (j + 1) / STRIPS;
         const x0 = sign * w * (1 - t0), y0 = y + (top - y) * t0, x1 = sign * w * (1 - t1), y1 = y + (top - y) * t1;
-        tmp.copy(roofC).multiplyScalar(j % 2 ? .9 : 1.05);
+        tmp.copy(roofC).multiplyScalar((j % 2 ? .88 : 1.06) * (.96 + hash(j, sign, variant) * .1));
         const A = [x0, y0, -d], B = [x0, y0, d], C = [x1, y1, d], D = [x1, y1, -d];
         if (sign > 0) { tri(A, C, B, tmp); tri(A, D, C, tmp); } else { tri(A, B, C, tmp); tri(A, C, D, tmp); }
       }
@@ -105,6 +139,20 @@ export function createTownhouse(variant, style = 'human') {
     box(wx, wh + .27, .1, ww + .1, .17, wd + .1, roof);
     box(wx, wh + .4, .1, ww - .25, .1, wd - .1, roof);
     box(wx + .01, .5, .1 + wd / 2 + .02, .2, .26, .03, st.window);
+  }
+  if (tall && st.pitch > .45) { // buhardilla en la vertiente derecha (mira hacia +x)
+    const dx0 = width * .22, dz0 = depth * .24, ry = y + (top - y) * (1 - dx0 / w) + .02;
+    box(dx0, ry + .12, dz0, .22, .26, .3, plaster);
+    box(dx0 + .113, ry + .12, dz0, .02, .15, .17, st.window); box(dx0 + .118, ry + .12, dz0, .015, .15, .02, 0xc8b687);
+    box(dx0 + .02, ry + .27, dz0, .3, .05, .4, roof); box(dx0 + .02, ry + .31, dz0, .17, .05, .34, roof); box(dx0 + .02, ry + .345, dz0, .03, .03, .36, timber);
+  }
+  if (variant % 3 !== 1) { // barril y pila de leña junto a la fachada
+    cyl(width / 2 - .08, .1, depth / 2 + .26, .09, .08, .22, 0x7a5636, 9);
+    box(width / 2 - .08, .21, depth / 2 + .26, .2, .02, .02, 0x3a3a3a); box(width / 2 - .08, .07, depth / 2 + .26, .2, .02, .02, 0x3a3a3a);
+  } else {
+    const log = (lx, ly, color) => colorize(new THREE.CylinderGeometry(.045, .045, .3, 6).rotateZ(Math.PI / 2).toNonIndexed().translate(lx, ly, depth / 2 + .26), color);
+    for (let q = 0; q < 3; q++) log(-width / 2 + .2 + q * .09, .045, q % 2 ? 0x8a6a45 : 0x7a5a38);
+    for (let q = 0; q < 2; q++) log(-width / 2 + .245 + q * .09, .13, 0x84623f);
   }
   const cw = .16 * st.chim, ch = st.pitch - .02;
   box(width * .27, top - .04 - (.58 - st.pitch) * .3, -.23, cw, ch, .19 * st.chim, 0x908b7d);
