@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.48.0 — Interfaz «Obsidiana» (`theme-hud.css`)
+
+- Nuevo tema que se carga el último y sustituye el aspecto de cristal claro: superficies oscuras de grafito con borde fino, esquinas de latón en ventanas grandes, botones rectangulares biselados y rótulos en mayúsculas espaciadas. Misma disposición que antes.
+- Acento dorado/latón en lugar de blanco: botón principal dorado, selección (herramientas, pestañas, velocidad, opciones) con recuadro y barra luminosa.
+- Menú principal alineado a la izquierda: título «YOUR / WORLD», filete dorado y lista vertical de opciones con indicador al pasar el cursor; viñeta oscura sobre el mundo.
+- Creador de mundos, pausa, ajustes, historia, imperios, minimapa (marco con esquinas), poseer y joysticks adaptados al nuevo estilo.
+
 ## v1.47.0 — Murallas, puertas y torres con detalle (`js/city-walls.js`)
 
 - Sustituyen a las piezas grises del pack por geometría procedural con color por vértice: plinto, hiladas de sillares, moldura y adarve, merlones a ambos lados y troneras.

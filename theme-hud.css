@@ -1,0 +1,241 @@
+/* =====================================================================
+   Your World — interfaz «Obsidiana» (v1.48)
+   Mantiene la disposición del tema Cristal, pero cambia el carácter: superficies
+   oscuras de grafito con borde fino y esquinas marcadas, acento latón/dorado, rótulos
+   en mayúsculas espaciadas, selección con barra luminosa y un menú principal
+   alineado a la izquierda con lista de opciones. Se carga el último.
+   ===================================================================== */
+:root {
+  --ob-bg: linear-gradient(180deg, rgba(27, 34, 38, .94), rgba(12, 16, 19, .96));
+  --ob-bg-flat: rgba(14, 19, 22, .92);
+  --ob-edge: rgba(255, 255, 255, .11);
+  --ob-edge-hi: rgba(255, 255, 255, .22);
+  --ob-gold: #e3b866; --ob-gold-hi: #f7dc9c; --ob-gold-lo: #8f6d2e;
+  --ob-gold-soft: rgba(227, 184, 102, .16);
+  --ob-text: #eef2f3; --ob-dim: #94a5ab;
+  --ob-btn: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .03));
+  --ob-btn-hi: linear-gradient(180deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .07));
+  --ob-shadow: 0 10px 28px rgba(0, 0, 0, .5), 0 1px 0 rgba(255, 255, 255, .05) inset;
+  --glass: rgba(14, 19, 22, .9); --glass-solid: rgba(14, 19, 22, .97);
+  --line: var(--ob-edge); --plate: rgba(255, 255, 255, .06); --plate-hi: rgba(255, 255, 255, .13); --plate-lo: rgba(255, 255, 255, .04);
+  --text: var(--ob-text); --text-dim: var(--ob-dim);
+  --on-accent: #1d1608; --accent: var(--ob-gold); --gold: var(--ob-gold); --gold-hi: var(--ob-gold-hi); --gold-lo: var(--ob-gold-lo);
+  --soft-shadow: var(--ob-shadow);
+}
+@media (hover: hover) and (pointer: fine) { :root { --glass: rgba(14, 19, 22, .84); } }
+@media (hover: none), (pointer: coarse) { :root { --glass: rgba(14, 19, 22, .92); } }
+body { color: var(--ob-text); }
+
+/* ---------- Esquinas de latón para ventanas grandes ---------- */
+.sidePanel, #empiresPanel, #inspectPanel, .modalBox, .tutorialCard, .pauseCard, .menuCard:not(.homeCard), dialog#nameEditor {
+  --c: var(--ob-gold); --cs: 14px;
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / var(--cs) 2px no-repeat, linear-gradient(var(--c), var(--c)) 0 0 / 2px var(--cs) no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 0 / var(--cs) 2px no-repeat, linear-gradient(var(--c), var(--c)) 100% 0 / 2px var(--cs) no-repeat,
+    linear-gradient(var(--c), var(--c)) 0 100% / var(--cs) 2px no-repeat, linear-gradient(var(--c), var(--c)) 0 100% / 2px var(--cs) no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 100% / var(--cs) 2px no-repeat, linear-gradient(var(--c), var(--c)) 100% 100% / 2px var(--cs) no-repeat,
+    radial-gradient(120% 70% at 50% 0%, rgba(227, 184, 102, .07), transparent 60%), var(--ob-bg);
+  border: 1px solid var(--ob-edge); border-radius: 6px; box-shadow: 0 22px 60px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sidePanel, #empiresPanel, #inspectPanel, .modalBox, .tutorialCard, .pauseCard, .menuCard:not(.homeCard), dialog#nameEditor { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+}
+
+/* ---------- Barras del HUD: bloques oscuros biselados ---------- */
+#stats, #speedBar, #powerCategories, #brushRow, #toolbar, #minimapWrap, #hoverInfo, #possessBanner, #powerSubcategories, #gameMenuBtn, #topActions button, #topMoreBtn, .toastMsg {
+  background: var(--ob-bg); border: 1px solid var(--ob-edge); box-shadow: var(--ob-shadow); border-radius: 8px; color: var(--ob-text); text-shadow: none;
+}
+#toolbar { border-radius: 10px; }
+#stats, #speedBar { border-radius: 8px; }
+.stat { color: var(--ob-text); }
+.stat .ico { color: var(--ob-gold); opacity: 1; }
+.stat span:last-child { font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+.stat + .stat { border-left: 1px solid var(--ob-edge); }
+#gameMenuBtn, #topActions button, #topMoreBtn { border-radius: 8px; }
+#topActions button:hover, #gameMenuBtn:hover { background: var(--ob-bg); border-color: var(--ob-gold-lo); color: var(--ob-gold-hi); transform: none; box-shadow: var(--ob-shadow), 0 0 14px rgba(227, 184, 102, .18); }
+#topActions button.active { background: linear-gradient(180deg, rgba(227, 184, 102, .28), rgba(227, 184, 102, .1)); color: var(--ob-gold-hi); border-color: var(--ob-gold); box-shadow: var(--ob-shadow), 0 0 16px rgba(227, 184, 102, .25); }
+#topActions button.active:hover { background: linear-gradient(180deg, rgba(227, 184, 102, .34), rgba(227, 184, 102, .14)); }
+
+/* Velocidad */
+.speedBtn, #dayLockBtn { border-radius: 5px; background: transparent; border: 1px solid transparent; color: var(--ob-dim); }
+.speedBtn:hover, #dayLockBtn:hover { background: rgba(255, 255, 255, .07); color: #fff; transform: none; }
+.speedBtn.active, #dayLockBtn.active { background: var(--ob-gold-soft); color: var(--ob-gold-hi); border-color: rgba(227, 184, 102, .55); box-shadow: inset 0 -2px 0 var(--ob-gold); font-weight: 600; }
+.speedDivider { background: var(--ob-edge); }
+
+/* ---------- Barra inferior ---------- */
+.categoryBtn { border-radius: 6px; color: var(--ob-dim); text-transform: uppercase; letter-spacing: 1.6px; font-size: 13px; font-weight: 600; background: transparent; position: relative; }
+.categoryBtn:hover { color: #fff; background: rgba(255, 255, 255, .06); transform: none; }
+.categoryBtn.active, .categoryBtn.active[data-category] { background: linear-gradient(180deg, rgba(227, 184, 102, .2), rgba(227, 184, 102, .06)); color: var(--ob-gold-hi); box-shadow: inset 0 -2px 0 var(--ob-gold); border: 0; }
+body.deskHud.toolsClosed .categoryBtn.active, body.deskHud.toolsClosed .categoryBtn.active[data-category] { background: rgba(227, 184, 102, .12); color: var(--ob-gold-hi); box-shadow: inset 0 -2px 0 var(--ob-gold-lo); }
+body.deskHud #powerSubcategories, #powerSubcategories { background: var(--ob-bg); border-radius: 8px; }
+.subcategoryBtn { border-radius: 5px; color: var(--ob-dim); text-transform: uppercase; letter-spacing: 1.2px; font-size: 12px; font-weight: 600; background: transparent; border: 0; }
+.subcategoryBtn:hover { color: #fff; background: rgba(255, 255, 255, .07); transform: none; }
+.subcategoryBtn.active, #powerSubcategories .subcategoryBtn.active, body.deskHud .subcategoryBtn.active { background: var(--ob-gold-soft); color: var(--ob-gold-hi); box-shadow: inset 0 -2px 0 var(--ob-gold); border: 0; }
+#brushRow { border-radius: 8px; }
+#brushToolName, #brushSizeVal { color: var(--ob-gold-hi); text-transform: uppercase; letter-spacing: 1.4px; font-weight: 600; }
+#brushRow label { color: var(--ob-dim); text-transform: uppercase; letter-spacing: 1.4px; }
+#brushToolChip { border-right-color: var(--ob-edge); }
+.brushUndo { border-radius: 5px !important; background: var(--ob-btn); border: 1px solid var(--ob-edge); color: #fff; }
+.brushUndo:disabled { opacity: .35; }
+
+/* Herramientas: losetas cuadradas; la activa se recuadra en latón y brilla */
+.toolBtn, body.deskHud .toolBtn { border-radius: 8px; background: var(--ob-btn); border: 1px solid var(--ob-edge); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); color: #dfe7e9; }
+.toolBtn:hover, body.deskHud .toolBtn:hover { background: var(--ob-btn-hi); border-color: var(--ob-edge-hi); transform: translateY(-2px); color: #fff; }
+.toolBtn.active, body.deskHud .toolBtn.active {
+  background: linear-gradient(180deg, rgba(227, 184, 102, .3), rgba(227, 184, 102, .1)); border-color: var(--ob-gold); color: var(--ob-gold-hi);
+  box-shadow: 0 0 0 1px rgba(227, 184, 102, .4), 0 0 18px rgba(227, 184, 102, .3), inset 0 -3px 0 var(--ob-gold); transform: translateY(-3px); text-shadow: none;
+}
+.toolBtn .lbl { color: var(--ob-text); letter-spacing: .6px; }
+.toolBtn.active .lbl { color: var(--ob-gold-hi); }
+body.deskHud #toolbar { border-radius: 10px; }
+
+/* Minimapa: marco rectangular con esquinas */
+#minimapWrap { border-radius: 10px; padding: 5px; --c: var(--ob-gold);
+  background: linear-gradient(var(--c), var(--c)) 0 0 / 12px 2px no-repeat, linear-gradient(var(--c), var(--c)) 0 0 / 2px 12px no-repeat, linear-gradient(var(--c), var(--c)) 100% 100% / 12px 2px no-repeat, linear-gradient(var(--c), var(--c)) 100% 100% / 2px 12px no-repeat, var(--ob-bg); }
+#minimapWrap canvas { border-radius: 6px; }
+#minimapWrap span { color: var(--ob-gold); letter-spacing: 3px; font-size: 9.5px; }
+
+/* ---------- Botones generales ---------- */
+.menuBtnSecondary, .pauseAction, .panelActionBtn, .importBtn, #randomSeedBtn, .settingsNav button, #touchControls button {
+  background: var(--ob-btn); border: 1px solid var(--ob-edge); border-radius: 6px; color: var(--ob-text); text-transform: uppercase; letter-spacing: 1.3px; font-size: 13px; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.menuBtnSecondary:hover, .pauseAction:hover, .panelActionBtn:hover, .importBtn:hover, #randomSeedBtn:hover, .settingsNav button:hover { background: var(--ob-btn-hi); border-color: rgba(227, 184, 102, .55); color: var(--ob-gold-hi); transform: none; }
+.menuBtnPrimary, .modalBox button, .tutorialActions #nextTutorial, #toolTrayFab, #applyUpdateBtn, .inspectAction, #possessActions .pa.big, #photoBar .photoShot {
+  background: linear-gradient(180deg, #f3d28b, #d9a94f 55%, #bd8c38); color: #1d1608; border: 1px solid #f7dc9c; border-radius: 6px; text-transform: uppercase; letter-spacing: 1.6px; font-weight: 700; font-size: 14px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -2px 0 rgba(120, 80, 20, .35); text-shadow: 0 1px 0 rgba(255, 240, 200, .4);
+}
+#toolTrayFab, #possessActions .pa.big, #photoBar .photoShot { border-radius: 50%; }
+.menuBtnPrimary:hover, .modalBox button:hover, .tutorialActions #nextTutorial:hover { background: linear-gradient(180deg, #f9e0a4, #e3b45a 55%, #c8963f); filter: none; box-shadow: 0 8px 22px rgba(0, 0, 0, .5), 0 0 22px rgba(227, 184, 102, .35), inset 0 1px 0 rgba(255, 255, 255, .6); }
+.menuBtnPrimary:disabled, .menuBtnSecondary:disabled { color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .03); border-color: rgba(255, 255, 255, .06); box-shadow: none; text-shadow: none; }
+.settingsNav button.active { background: var(--ob-gold-soft); color: var(--ob-gold-hi); border-color: rgba(227, 184, 102, .55); box-shadow: inset 3px 0 0 var(--ob-gold); }
+.exitAction { background: linear-gradient(180deg, rgba(200, 70, 60, .3), rgba(200, 70, 60, .12)); border-color: rgba(255, 130, 110, .5); color: #ffd9d2; }
+.exitAction:hover { border-color: #ff8a78; color: #fff; }
+.tutorialActions #skipTutorial { background: var(--ob-btn); color: var(--ob-text); border: 1px solid var(--ob-edge); box-shadow: none; text-transform: uppercase; letter-spacing: 1.3px; font-weight: 600; }
+.modalBox button, .tutorialActions button { border-radius: 6px; }
+
+/* ---------- Ventanas: título, cierre, filas ---------- */
+.panelTitle { font-weight: 700; font-size: 15px; letter-spacing: 3.5px; text-transform: uppercase; color: var(--ob-gold-hi); border-bottom: 1px solid var(--ob-edge); position: relative; }
+.panelTitle::after { content: ''; position: absolute; left: 20px; bottom: -1px; width: 56px; height: 2px; background: var(--ob-gold); }
+.panelTitle .ic { color: var(--ob-gold); opacity: 1; }
+#settingsPanel > .panelTitle { font-size: 20px; font-weight: 700; }
+.sidePanel .closeBtn, #empiresPanel .closeBtn, #inspectPanel .closeBtn { border-radius: 5px; background: var(--ob-btn); border: 1px solid var(--ob-edge); }
+.sidePanel .closeBtn:hover, #empiresPanel .closeBtn:hover, #inspectPanel .closeBtn:hover { background: rgba(200, 70, 60, .35); border-color: #ff8a78; }
+.panelField, .lawToggle, .aboutBox, .settingsPage > label { background: rgba(255, 255, 255, .04); border: 1px solid var(--ob-edge); border-left: 2px solid rgba(227, 184, 102, .5); border-radius: 4px; }
+select, input[type="number"], input[type="text"], #nameEditorInput, .panelField select, .settingsPage select, #historyFilter, #socialLayerSelect { background-color: rgba(0, 0, 0, .35) !important; border: 1px solid var(--ob-edge); border-radius: 5px; color: var(--ob-text); }
+select:focus, input:focus { outline: 0; border-color: var(--ob-gold); box-shadow: 0 0 0 2px rgba(227, 184, 102, .22); }
+select option { background: #151b1e; color: #eef2f3; }
+input[type="checkbox"] { background: rgba(0, 0, 0, .45); border: 1px solid var(--ob-edge-hi); }
+input[type="checkbox"]::after { background: #cfd8da; }
+input[type="checkbox"]:checked { background: var(--ob-gold); border-color: var(--ob-gold-hi); }
+input[type="checkbox"]:checked::after { background: #2a1d07; }
+input[type="range"]::-webkit-slider-runnable-track { background: rgba(255, 255, 255, .14); height: 4px; border-radius: 2px; }
+input[type="range"]::-webkit-slider-thumb { background: linear-gradient(180deg, #f7dc9c, #d9a94f); border: 1px solid #8f6d2e; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
+input[type="range"]::-moz-range-track { background: rgba(255, 255, 255, .14); }
+input[type="range"]::-moz-range-thumb { background: #e3b866; border: 1px solid #8f6d2e; }
+.aboutTitle, .versionTag, .pauseCard h3, #tutorialStep, .creatorSection > label, .menuEyebrow { color: var(--ob-gold); font-weight: 600; text-transform: uppercase; }
+.aboutRow b { color: var(--ob-text); }
+.modalBox h2, .tutorialCard h2, .pauseCard h1, .settingsPage h2 { font-weight: 600; text-transform: uppercase; letter-spacing: 2.5px; color: var(--ob-text); }
+.pauseCard h1 { font-size: 34px; }
+.modalBox h2 { font-size: 22px; }
+.modalBox, .tutorialCard, .pauseCard { border-radius: 6px; }
+.modalBox li b { color: var(--ob-gold-hi); font-weight: 600; }
+#hoverInfo { border-radius: 6px; font-weight: 400; }
+.toastMsg { border-radius: 6px; border-left: 3px solid var(--ob-gold); font-weight: 500; }
+dialog::backdrop { background: rgba(2, 5, 7, .7); }
+#pauseMenu { background: radial-gradient(120% 90% at 50% 40%, rgba(8, 12, 15, .55), rgba(2, 4, 6, .86)); }
+.speciesBar { border-radius: 1px; background: rgba(255, 255, 255, .1); } .speciesBar i { border-radius: 1px; background: linear-gradient(90deg, var(--ob-gold-lo), var(--ob-gold-hi)); }
+.speciesName .ic { color: var(--ob-gold); } .speciesRow b { color: var(--ob-text); }
+.updateChip { background: var(--ob-gold); color: #1d1608; border-radius: 4px; font-weight: 700; letter-spacing: 1px; }
+
+/* Poseer */
+#possessBanner { border-radius: 8px; }
+#possessBanner .pbTop .ico { border-radius: 6px; background: var(--ob-gold-soft); color: var(--ob-gold-hi); }
+#possessBanner .pbWho b { color: var(--ob-gold-hi); text-transform: uppercase; letter-spacing: 1.4px; }
+#possessBanner .pbClose, #viewModeBtn { border-radius: 5px; background: var(--ob-btn); border: 1px solid var(--ob-edge); }
+.pbBar span { text-transform: uppercase; letter-spacing: 1.2px; font-size: 10.5px; }
+.pbBar i { border-radius: 1px; background: rgba(0, 0, 0, .5); box-shadow: inset 0 0 0 1px var(--ob-edge); } .pbBar i b { border-radius: 1px; }
+#possessActions .pa { background: var(--ob-bg); border: 1px solid var(--ob-edge-hi); color: #fff; box-shadow: var(--ob-shadow); }
+#possessActions .pa.on { background: linear-gradient(180deg, rgba(227, 184, 102, .35), rgba(227, 184, 102, .12)); color: var(--ob-gold-hi); border-color: var(--ob-gold); }
+#possessActions .pa.big { color: #1d1608; }
+#possessJoy, .flyJoy { background: radial-gradient(circle, rgba(0, 0, 0, .25) 0 40%, rgba(0, 0, 0, .45) 100%); border-color: rgba(227, 184, 102, .5); box-shadow: 0 6px 22px rgba(0, 0, 0, .4), inset 0 0 0 12px rgba(227, 184, 102, .05); }
+#possessJoy .knob, .flyJoy .knob { background: radial-gradient(circle at 35% 30%, #f7dc9c, #c8963f); }
+.flyJoy .lbl { color: rgba(247, 220, 156, .7); }
+#photoBar .photoExit { border-radius: 5px; background: var(--ob-bg); }
+.diagnosticError { border-radius: 4px; }
+
+/* ---------- Menú principal: alineado a la izquierda, con lista ---------- */
+#mainMenu {
+  background: linear-gradient(90deg, rgba(4, 7, 9, .92) 0%, rgba(4, 7, 9, .66) 34%, rgba(4, 7, 9, .12) 66%, rgba(4, 7, 9, 0) 100%),
+              linear-gradient(180deg, rgba(4, 7, 9, .45), rgba(4, 7, 9, 0) 30%, rgba(4, 7, 9, .7)), url('./assets/menu-world.jpg') 62% 50%/cover;
+}
+#menuFx { opacity: .4; }
+.menuCard.homeCard { align-items: flex-start; text-align: left; padding: clamp(28px, 11vh, 110px) clamp(28px, 6vw, 88px) clamp(22px, 7vh, 56px); max-width: none; }
+.menuCard.homeCard .menuEyebrow { font-size: 12px; letter-spacing: 7px; color: var(--ob-gold); opacity: 1; padding-left: 2px; text-shadow: none; }
+.homeCard .menuTitle { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin: 14px 0 0; }
+.menuTitle .logo3d, .homeCard .menuTitle span.logo3d { font-size: clamp(22px, 3.2vw, 38px); font-weight: 300; letter-spacing: .62em; text-transform: uppercase; color: var(--ob-text); -webkit-text-fill-color: var(--ob-text); margin: 0 0 0 .1em; text-shadow: 0 4px 24px rgba(0, 0, 0, .6); }
+.menuTitle .logoWord { font-size: clamp(64px, 10.5vw, 150px); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: .95;
+  background: linear-gradient(180deg, #ffffff 30%, #e6e9e4 55%, #b9b6a6 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; filter: drop-shadow(0 6px 24px rgba(0, 0, 0, .55)); }
+.homeCard .menuTitle::after { content: ''; display: block; width: clamp(120px, 22vw, 300px); height: 3px; margin-top: 18px; background: linear-gradient(90deg, var(--ob-gold), rgba(227, 184, 102, 0)); }
+.homeCard .menuTag { font-size: 17px; font-weight: 300; letter-spacing: .6px; margin: 18px 0 0; color: #d6dfe1; opacity: 1; text-shadow: 0 2px 12px rgba(0, 0, 0, .7); max-width: 28em; }
+.homeCard #btnPlay { margin-top: clamp(22px, 5vh, 44px); width: min(380px, 100%); text-align: left; padding: 17px 22px 17px 24px; font-size: 16px; border-radius: 4px; position: relative; letter-spacing: 3px; }
+.homeCard #btnPlay::after { content: '›'; position: absolute; right: 20px; top: 50%; transform: translateY(-52%); font-size: 26px; font-weight: 400; }
+.homeRow { flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; width: min(380px, 100%); }
+.homeCard .homeRow button { width: 100%; min-width: 0; text-align: left; padding: 14px 22px; font-size: 13.5px; letter-spacing: 2.6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .08); border-left: 3px solid rgba(255, 255, 255, .14);
+  background: linear-gradient(90deg, rgba(6, 10, 12, .78), rgba(6, 10, 12, .35)); position: relative; transition: background .15s, border-color .15s, padding-left .15s, color .15s; }
+.homeCard .homeRow button::after { content: '›'; position: absolute; right: 18px; top: 50%; transform: translateY(-54%); font-size: 22px; opacity: .45; font-weight: 400; }
+.homeCard .homeRow button:hover { background: linear-gradient(90deg, rgba(227, 184, 102, .22), rgba(6, 10, 12, .4)); border-left-color: var(--ob-gold); padding-left: 28px; color: var(--ob-gold-hi); transform: none; }
+.homeCard .homeRow button:hover::after { opacity: 1; }
+.homeCard .homeRow button:disabled { background: linear-gradient(90deg, rgba(6, 10, 12, .5), rgba(6, 10, 12, .2)); border-left-color: rgba(255, 255, 255, .06); }
+.homeCard .homeRow button:disabled::after { display: none; }
+.saveHint { margin-top: 18px; color: #9fb0b6; font-size: 13px; letter-spacing: .4px; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+.versionCorner { left: auto; right: 26px; bottom: 20px; }
+.versionCorner span { color: var(--ob-gold); opacity: .85; letter-spacing: 4px; font-size: 12px; font-weight: 500; }
+
+/* ---------- Creador de mundos ---------- */
+#mapCreator { background: radial-gradient(120% 90% at 50% 40%, rgba(5, 8, 10, .72), rgba(2, 4, 6, .92)), url('./assets/menu-world.jpg') center/cover; }
+#mapCreator .menuCard.wide { border-radius: 6px; }
+.creatorSide { background: rgba(255, 255, 255, .025); border-right: 1px solid var(--ob-edge); }
+.creatorBanner .menuTitle.small, .menuCard .menuTitle.small { font-weight: 700; text-transform: uppercase; letter-spacing: 3px; font-size: clamp(28px, 3vw, 40px); }
+.creatorSide .menuEyebrow { color: var(--ob-gold); letter-spacing: 5px; }
+.creatorSide .creatorBanner p { color: var(--ob-dim); }
+.creatorMain .creatorSection > label { color: var(--ob-gold); font-weight: 600; letter-spacing: 3.5px; display: flex; align-items: center; gap: 10px; }
+.creatorMain .creatorSection > label::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--ob-edge), transparent); }
+.optionBtn, #mapTypeGrid .optionBtn:not(.active), .optionGrid .optionBtn:not(.active) { border-radius: 5px; background: var(--ob-btn); border: 1px solid var(--ob-edge); color: var(--ob-text); text-transform: uppercase; letter-spacing: 1.2px; font-size: 13px; font-weight: 600; }
+#mapTypeGrid .optionBtn:not(.active):hover, .optionGrid .optionBtn:not(.active):hover { background: var(--ob-btn-hi); border-color: rgba(227, 184, 102, .55); color: var(--ob-gold-hi); }
+.optionBtn.active, #mapTypeGrid .optionBtn.active, .optionGrid .optionBtn.active { background: linear-gradient(180deg, rgba(227, 184, 102, .28), rgba(227, 184, 102, .08)); color: var(--ob-gold-hi); border-color: var(--ob-gold); box-shadow: 0 0 14px rgba(227, 184, 102, .2), inset 0 -2px 0 var(--ob-gold); }
+.optionBtn.active::after { background: var(--ob-gold); color: #1d1608; border-radius: 3px; }
+.optionHint { color: var(--ob-dim); }
+.creatorMain .optionBtn { font-size: 12.5px; }
+#randomSeedBtn { border-radius: 5px; }
+.creatorSide .creatorActions button { text-align: center; }
+.creatorActions .menuBtnPrimary, .creatorActions .menuBtnSecondary { border-radius: 5px; }
+
+/* ---------- Ajustes ---------- */
+#settingsPanel { background: linear-gradient(rgba(6, 9, 11, .93), rgba(6, 9, 11, .97)), url('./assets/menu-world.jpg') center/cover; border-radius: 0; border: 0; }
+.settingsNav button { border-radius: 5px; font-size: 14px; letter-spacing: 1.8px; }
+
+/* ---------- Teléfono apaisado ---------- */
+@media (max-height: 500px) {
+  .menuCard.homeCard { padding: 5vh 22px 3vh; }
+  .menuTitle .logoWord { font-size: clamp(44px, 18vh, 78px); }
+  .menuTitle .logo3d, .homeCard .menuTitle span.logo3d { font-size: clamp(14px, 5vh, 22px); }
+  .homeCard .menuTitle::after { margin-top: 8px; height: 2px; }
+  .homeCard #btnPlay { padding: 11px 16px; font-size: 14px; margin-top: 12px; width: min(300px, 100%); }
+  .homeRow { flex-direction: row; flex-wrap: wrap; width: auto; gap: 6px; margin-top: 8px; }
+  .homeCard .homeRow button { width: auto; padding: 9px 14px; font-size: 12px; }
+  .homeCard .homeRow button::after { display: none; }
+  .homeCard .menuTag { font-size: 13px; margin-top: 8px; }
+}
+
+/* Anulan radios y fondos con !important / más especificidad del tema Cristal */
+.sidePanel:not(#settingsPanel), #empiresPanel { border-radius: 6px !important; }
+body.deskHud #toolFlyout, body.deskHud #toolFlyout { background: var(--ob-bg); border: 1px solid var(--ob-edge); border-radius: 10px; box-shadow: var(--ob-shadow);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+@media (hover: hover) and (pointer: fine) { body.deskHud #toolFlyout { background: linear-gradient(180deg, rgba(27, 34, 38, .9), rgba(12, 16, 19, .92)); } }
+body.deskHud #powerSubcategories { background: rgba(0, 0, 0, .3); border-radius: 7px; }
+.sidePanel .closeBtn, #empiresPanel .closeBtn, #inspectPanel .closeBtn { z-index: 3; }
+#mapCreator .menuCard.wide { background:
+    linear-gradient(var(--ob-gold), var(--ob-gold)) 0 0 / 16px 2px no-repeat, linear-gradient(var(--ob-gold), var(--ob-gold)) 0 0 / 2px 16px no-repeat,
+    linear-gradient(var(--ob-gold), var(--ob-gold)) 100% 0 / 16px 2px no-repeat, linear-gradient(var(--ob-gold), var(--ob-gold)) 100% 0 / 2px 16px no-repeat,
+    linear-gradient(var(--ob-gold), var(--ob-gold)) 0 100% / 16px 2px no-repeat, linear-gradient(var(--ob-gold), var(--ob-gold)) 0 100% / 2px 16px no-repeat,
+    linear-gradient(var(--ob-gold), var(--ob-gold)) 100% 100% / 16px 2px no-repeat, linear-gradient(var(--ob-gold), var(--ob-gold)) 100% 100% / 2px 16px no-repeat, var(--ob-bg); }
