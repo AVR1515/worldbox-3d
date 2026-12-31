@@ -8,6 +8,13 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.49.0 — Layout «dock»: todo abajo, el mapa despejado
+
+- Barra inferior continua con una joroba central de la que sale un medallón con la herramienta actual (abre/cierra el panel de poderes). Izquierda: menú y velocidad; centro: categorías | medallón | pincel; derecha: minimapa circular que también sobresale.
+- El panel de poderes se abre encima del medallón, centrado y horizontal, en lugar de ocupar el lado izquierdo de la pantalla.
+- Arriba solo quedan las esquinas (estadísticas a la izquierda, acciones a la derecha); la ficha de «poseer» pasa a la esquina izquierda, y los joysticks y botones de acción se elevan sobre la barra.
+- Ajustes para tableta estrecha y teléfono apaisado (menos botones de velocidad, pincel compacto).
+
 ## v1.48.0 — Interfaz «Obsidiana» (`theme-hud.css`)
 
 - Nuevo tema que se carga el último y sustituye el aspecto de cristal claro: superficies oscuras de grafito con borde fino, esquinas de latón en ventanas grandes, botones rectangulares biselados y rótulos en mayúsculas espaciadas. Misma disposición que antes.

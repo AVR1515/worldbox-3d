@@ -239,3 +239,111 @@ body.deskHud #powerSubcategories { background: rgba(0, 0, 0, .3); border-radius:
     linear-gradient(var(--ob-gold), var(--ob-gold)) 100% 0 / 16px 2px no-repeat, linear-gradient(var(--ob-gold), var(--ob-gold)) 100% 0 / 2px 16px no-repeat,
     linear-gradient(var(--ob-gold), var(--ob-gold)) 0 100% / 16px 2px no-repeat, linear-gradient(var(--ob-gold), var(--ob-gold)) 0 100% / 2px 16px no-repeat,
     linear-gradient(var(--ob-gold), var(--ob-gold)) 100% 100% / 16px 2px no-repeat, linear-gradient(var(--ob-gold), var(--ob-gold)) 100% 100% / 2px 16px no-repeat, var(--ob-bg); }
+
+/* =====================================================================
+   v1.49 — Layout «dock»: todo abajo, el mapa despejado
+   · Barra continua inferior con un medallón central que sobresale (herramienta actual).
+   · Izquierda: menú y velocidad · centro: categorías | medallón | pincel · derecha: minimapa circular.
+   · Arriba solo quedan las esquinas: estadísticas a la izquierda, acciones a la derecha.
+   · El panel de poderes se abre justo encima del medallón (no en mitad de la pantalla).
+   ===================================================================== */
+:root { --dock-h: 64px; --orb: 88px; }
+@media (max-height: 520px) { :root { --dock-h: 48px; --orb: 66px; } }
+
+#dockBar {
+  position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--dock-h) + var(--sab, 0px)); z-index: 15; pointer-events: none;
+  background: linear-gradient(180deg, #1c2428 0%, #0d1215 100%); border-top: 1px solid rgba(227, 184, 102, .5);
+  box-shadow: 0 -12px 34px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+#dockBar::before { /* joroba central: semicírculo que sale de la barra */
+  content: ''; position: absolute; left: 50%; top: calc(var(--orb) * -0.74); width: calc(var(--orb) * 1.42); height: calc(var(--orb) * 1.42); transform: translateX(-50%);
+  border-radius: 50%; background: radial-gradient(circle at 50% 30%, #222b30, #151c20 70%); border: 1px solid rgba(227, 184, 102, .5);
+  clip-path: inset(0 -4px 45% -4px); box-shadow: 0 -8px 24px rgba(0, 0, 0, .4);
+}
+#dockBar::after { /* filete inferior fino + muescas laterales */
+  content: ''; position: absolute; left: 0; right: 0; top: 5px; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .07) 20%, rgba(255, 255, 255, .07) 80%, transparent);
+}
+
+#dockOrb {
+  display: grid !important; place-items: center; position: fixed; z-index: 22; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--dock-h) - var(--orb) * .38 + var(--sab, 0px)); width: var(--orb); height: var(--orb); padding: 0; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 50% 28%, #2c373d, #12181b 72%); color: var(--ob-gold-hi);
+  border: 3px solid transparent; background-clip: padding-box, border-box;
+  box-shadow: 0 0 0 3px #0d1215, 0 0 0 4px rgba(227, 184, 102, .55), 0 8px 22px rgba(0, 0, 0, .6), inset 0 2px 8px rgba(227, 184, 102, .18); text-shadow: none; transition: box-shadow .15s, transform .15s;
+}
+#dockOrb::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 1px dashed rgba(227, 184, 102, .35); pointer-events: none; }
+#dockOrb .ic { width: calc(var(--orb) * .46); height: calc(var(--orb) * .46); stroke-width: 1.6; }
+#dockOrb:hover { transform: translateX(-50%) translateY(-2px); box-shadow: 0 0 0 3px #0d1215, 0 0 0 4px var(--ob-gold), 0 0 26px rgba(227, 184, 102, .45), 0 8px 22px rgba(0, 0, 0, .6), inset 0 2px 8px rgba(227, 184, 102, .3); }
+body.deskHud:not(.toolsClosed) #dockOrb { box-shadow: 0 0 0 3px #0d1215, 0 0 0 4px var(--ob-gold), 0 0 30px rgba(227, 184, 102, .55), 0 8px 22px rgba(0, 0, 0, .6), inset 0 2px 10px rgba(227, 184, 102, .35); }
+body.possessing #dockOrb, body.handTool #dockOrb { }
+
+/* Barra inferior: izquierda = menú + velocidad */
+body.deskHud #gameMenuBtn { position: fixed; z-index: 22; left: calc(12px + var(--sal, 0px)); bottom: calc((var(--dock-h) - 44px) / 2 + var(--sab, 0px)); width: 44px; height: 44px; background: var(--ob-btn); }
+body.deskHud #speedBar {
+  position: fixed; z-index: 22; left: calc(64px + var(--sal, 0px)); top: auto !important; bottom: calc((var(--dock-h) - 40px) / 2 + var(--sab, 0px)); height: 40px; padding: 0 4px;
+  background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+body.deskHud #brand { display: none; }
+
+/* Centro: categorías a la izquierda del medallón, pincel a la derecha */
+body.deskHud #powerCategories {
+  position: fixed; z-index: 22; top: auto; left: auto; right: calc(50% + var(--orb) * .5 + 14px); bottom: calc((var(--dock-h) - 46px) / 2 + var(--sab, 0px));
+  display: flex; flex-direction: row; flex-wrap: nowrap; gap: 4px; padding: 0; height: 46px; width: auto !important; background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 0;
+}
+body.deskHud .categoryBtn, body.deskHud .categoryBtn:not(.active) { width: 46px; height: 46px; border-radius: 10px; }
+body.deskHud #brushRow {
+  position: fixed; z-index: 22; left: calc(50% + var(--orb) * .5 + 14px); right: auto; transform: none; bottom: calc((var(--dock-h) - 42px) / 2 + var(--sab, 0px)); height: 42px; max-width: calc(50% - var(--orb) * .5 - 150px);
+  background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0 6px; gap: 10px;
+}
+body.deskHud #brushRow input[type="range"] { width: clamp(70px, 9vw, 130px); }
+
+/* Panel de poderes: encima del medallón, centrado */
+body.deskHud #toolFlyout {
+  left: 50%; top: auto; bottom: calc(var(--dock-h) + var(--orb) * .74 + 12px + var(--sab, 0px)); transform: translateX(-50%); animation: obFlyUp .18s ease-out;
+  max-width: min(840px, calc(100vw - 24px)); max-height: calc(100vh - var(--dock-h) - var(--orb) - 90px); align-items: center; border-radius: 16px;
+}
+@keyframes obFlyUp { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+body.deskHud #toolbar { display: flex; flex-wrap: wrap; justify-content: center; grid-template-columns: none; max-width: 100%; }
+body.deskHud #powerSubcategories { align-self: center; max-width: 100%; }
+
+/* Derecha: minimapa circular que sobresale de la barra */
+body.deskHud #minimapWrap {
+  right: calc(14px + var(--sar, 0px)); bottom: calc(var(--dock-h) * .28 + var(--sab, 0px)) !important; top: auto !important; padding: 5px; border-radius: 50%; z-index: 22;
+  background: radial-gradient(circle, #1a2226, #0d1215); border: 2px solid rgba(227, 184, 102, .6); box-shadow: 0 0 0 3px #0d1215, 0 10px 26px rgba(0, 0, 0, .6);
+}
+body.deskHud #minimapWrap canvas { width: 112px; height: 112px; border-radius: 50%; }
+body.deskHud #minimapWrap span { display: none; }
+
+/* Arriba: solo esquinas */
+body.deskHud:not(.phoneHud) #stats { left: calc(12px + var(--sal, 0px)); transform: none; top: calc(10px + var(--sat, 0px)); }
+body.deskHud #stats { background: rgba(14, 19, 22, .72); }
+#hud-top { pointer-events: none; } #hud-top > *, #topExtras > * { pointer-events: auto; }
+
+/* Poseer, joysticks, avisos: por encima de la barra */
+#possessBanner { left: calc(12px + var(--sal, 0px)); top: calc(66px + var(--sat, 0px)); transform: none; }
+#possessActions { bottom: calc(var(--dock-h) + 16px + var(--sab, 0px)) !important; }
+#touchControls { padding-bottom: calc(var(--dock-h) + 10px + var(--sab, 0px)) !important; }
+body.photoMode #dockBar, body.photoMode #dockOrb { visibility: hidden; }
+
+/* Tabletas estrechas */
+@media (max-width: 1150px) {
+  body.deskHud .speedBtn[data-speed="8"] { display: none; }
+  body.deskHud #brushRow label { display: none; }
+  body.deskHud #brushRow input[type="range"] { width: 84px; }
+}
+/* Teléfono apaisado */
+@media (max-height: 520px) {
+  body.deskHud #gameMenuBtn { width: 38px; height: 38px; bottom: calc((var(--dock-h) - 38px) / 2 + var(--sab, 0px)); left: calc(8px + var(--sal, 0px)); }
+  body.deskHud #speedBar { left: calc(50px + var(--sal, 0px)); height: 36px; bottom: calc((var(--dock-h) - 36px) / 2 + var(--sab, 0px)); }
+  body.deskHud .speedBtn[data-speed="2"], body.deskHud .speedBtn[data-speed="8"] { display: none; }
+  body.deskHud .speedBtn, body.deskHud #dayLockBtn { width: 32px; height: 32px; }
+  body.deskHud #powerCategories { height: 40px; bottom: calc((var(--dock-h) - 40px) / 2 + var(--sab, 0px)); gap: 2px; right: calc(50% + var(--orb) * .5 + 8px); }
+  body.deskHud .categoryBtn, body.deskHud .categoryBtn:not(.active) { width: 38px; height: 38px; }
+  body.deskHud #brushRow { height: 36px; bottom: calc((var(--dock-h) - 36px) / 2 + var(--sab, 0px)); left: calc(50% + var(--orb) * .5 + 8px); max-width: calc(50% - var(--orb) * .5 - 100px); gap: 6px; padding: 0 2px; }
+  body.deskHud #brushRow #brushToolChip { display: none; }
+  body.deskHud #brushRow input[type="range"] { width: 64px; }
+  body.deskHud #minimapWrap canvas { width: 84px; height: 84px; }
+  body.deskHud #minimapWrap { right: calc(8px + var(--sar, 0px)); }
+  body.deskHud:not(.phoneHud) #stats, body.deskHud #stats { left: calc(8px + var(--sal, 0px)); top: calc(8px + var(--sat, 0px)); }
+  #possessBanner { top: calc(54px + var(--sat, 0px)); }
+}
