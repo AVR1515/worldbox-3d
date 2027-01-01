@@ -422,3 +422,79 @@ body.deskHud:not(.toolsClosed) #toolFlyout { padding-left: calc(12px + var(--sal
   body.deskHud:not(.toolsClosed) #powerCategories { left: calc(8px + var(--sal, 0px)); }
   body.deskHud:not(.toolsClosed) #toolFlyout { padding-left: calc(8px + var(--sal, 0px) + 4 * 40px + 12px); }
 }
+
+/* =====================================================================
+   v1.52 — Orden del layout: grupos con nombre, botones con rótulo
+   · Arriba-izquierda: estado del mundo. Arriba-derecha: «Cámara» | «Mundo» (foto, vista aérea,
+     caminar, pantalla · capas, imperios, historia, leyes), cada botón con su nombre.
+   · Abajo: Menú y Tiempo a la izquierda, categorías con nombre al centro, pincel, minimapa.
+   · Teléfono: los botones de arriba se agrupan en una tarjeta de cuadrícula con nombres.
+   ===================================================================== */
+:root { --cat-w: 66px; }
+@media (max-height: 520px) { :root { --cat-w: 50px; } }
+
+/* Botón con rótulo (icono + nombre) */
+body.deskHud #topActions button, body.deskHud #gameMenuBtn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 58px; height: 50px; padding: 0; font-size: 0;
+  background: transparent; border: 1px solid transparent; box-shadow: none; border-radius: 8px; color: #dfe7e9;
+}
+body.deskHud #topActions button::after, body.deskHud #gameMenuBtn::after {
+  content: attr(data-label); font-size: 9.5px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--ob-dim); line-height: 1;
+}
+body.deskHud #topActions button .ic, body.deskHud #gameMenuBtn .ic { width: 21px; height: 21px; }
+body.deskHud #topActions button:hover, body.deskHud #gameMenuBtn:hover { background: rgba(227, 184, 102, .1); border-color: transparent; box-shadow: none; color: var(--ob-gold-hi); }
+body.deskHud #topActions button:hover::after, body.deskHud #gameMenuBtn:hover::after, body.deskHud #topActions button.active::after { color: var(--ob-gold-hi); }
+body.deskHud #topActions button.active { background: var(--ob-gold-soft); border-color: rgba(227, 184, 102, .5); box-shadow: inset 0 -2px 0 var(--ob-gold); color: var(--ob-gold-hi); }
+
+/* Arriba a la derecha: una sola tarjeta con dos grupos */
+body.deskHud #topActions {
+  display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--ob-bg); border: 1px solid var(--ob-edge); border-radius: 10px; box-shadow: var(--ob-shadow);
+}
+.grpGap { width: 1px; height: 34px; margin: 0 6px; background: linear-gradient(180deg, transparent, rgba(227, 184, 102, .6), transparent); flex: none; }
+
+/* Estado del mundo (arriba a la izquierda) */
+body.deskHud #stats { height: 50px; padding: 0 6px; border-radius: 10px; gap: 0; }
+body.deskHud .stat { height: 44px; padding: 0 12px; }
+body.deskHud #dayStat span:last-child { font-weight: 700; letter-spacing: 1px; color: var(--ob-gold-hi); }
+
+/* Abajo: menú con rótulo, filetes entre grupos, categorías con nombre */
+body.deskHud #gameMenuBtn { position: fixed; width: 56px; height: 52px; bottom: calc((var(--dock-h) - 52px) / 2 + var(--sab, 0px)); background: transparent; }
+body.deskHud #speedBar { left: calc(76px + var(--sal, 0px)); }
+body.deskHud #speedBar::before { content: ''; position: absolute; left: -10px; top: 6px; bottom: 6px; width: 1px; background: linear-gradient(180deg, transparent, rgba(227, 184, 102, .5), transparent); }
+body.deskHud .categoryBtn, body.deskHud .categoryBtn:not(.active) {
+  width: var(--cat-w); height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0;
+}
+body.deskHud .categoryBtn span, body.deskHud .categoryBtn:not(.active) span { display: block !important; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 600; line-height: 1; }
+body.deskHud #powerCategories { height: 52px; bottom: calc((var(--dock-h) - 52px) / 2 + var(--sab, 0px)); gap: 2px; }
+body.deskHud #brushRow { left: calc(50% + 2 * var(--cat-w) + 28px); max-width: calc(50% - 2 * var(--cat-w) - 160px); }
+body.deskHud #brushRow::before { content: ''; position: absolute; left: -14px; top: 4px; bottom: 4px; width: 1px; background: linear-gradient(180deg, transparent, rgba(227, 184, 102, .5), transparent); }
+body.deskHud:not(.toolsClosed) #toolFlyout { padding-left: calc(12px + var(--sal, 0px) + 4 * (var(--cat-w) + 2px) + 16px); }
+
+/* Teléfono apaisado */
+@media (max-height: 520px) {
+  body.deskHud #topActions button, body.deskHud #gameMenuBtn { width: 44px; height: 42px; }
+  body.deskHud #gameMenuBtn { width: 42px; height: 40px; bottom: calc((var(--dock-h) - 40px) / 2 + var(--sab, 0px)); }
+  body.deskHud #gameMenuBtn::after { display: none; }
+  body.deskHud #speedBar { left: calc(54px + var(--sal, 0px)); }
+  body.deskHud .categoryBtn, body.deskHud .categoryBtn:not(.active) { height: 42px; gap: 2px; }
+  body.deskHud .categoryBtn span, body.deskHud .categoryBtn:not(.active) span { font-size: 8px; letter-spacing: .6px; }
+  body.deskHud #powerCategories { height: 42px; bottom: calc((var(--dock-h) - 42px) / 2 + var(--sab, 0px)); }
+  body.deskHud #brushRow { left: calc(50% + 2 * var(--cat-w) + 18px); max-width: calc(50% - 2 * var(--cat-w) - 104px); }
+  body.deskHud:not(.toolsClosed) #powerCategories { left: calc(8px + var(--sal, 0px)); }
+  body.deskHud:not(.toolsClosed) #toolFlyout { padding-left: calc(8px + var(--sal, 0px) + 4 * (var(--cat-w) + 2px) + 10px); }
+  body.phoneHud #stats { position: fixed; left: calc(8px + var(--sal, 0px)); top: calc(8px + var(--sat, 0px)); transform: none; height: 42px; }
+}
+
+/* Teléfono: botón «más» y tarjeta con cuadrícula de acciones */
+body.phoneHud #topMoreBtn { width: 44px; height: 42px; border-radius: 8px; }
+body.phoneHud.topTrayOpen #topExtras {
+  top: calc(56px + var(--sat, 0px)); right: calc(8px + var(--sar, 0px)); width: min(300px, calc(100vw - 16px)); padding: 10px; gap: 10px; border-radius: 10px;
+  background: var(--ob-bg); border: 1px solid var(--ob-edge); box-shadow: 0 16px 40px rgba(0, 0, 0, .6);
+}
+body.phoneHud.topTrayOpen #topActions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0; background: none; border: 0; box-shadow: none; }
+body.phoneHud.topTrayOpen #topActions button { width: 100%; height: 48px; background: var(--ob-btn); border: 1px solid var(--ob-edge); }
+body.phoneHud.topTrayOpen #topActions button.active { background: var(--ob-gold-soft); border-color: rgba(227, 184, 102, .5); }
+body.phoneHud.topTrayOpen .grpGap { grid-column: 1 / -1; width: 100%; height: 1px; margin: 2px 0; background: linear-gradient(90deg, transparent, rgba(227, 184, 102, .5), transparent); }
+body.phoneHud.topTrayOpen #stats { display: flex; flex-wrap: wrap; gap: 6px; position: static; height: auto; padding: 0; background: none; border: 0; box-shadow: none; }
+body.phoneHud.topTrayOpen .stat { height: auto; padding: 5px 9px; background: var(--ob-btn); border: 1px solid var(--ob-edge); border-radius: 6px; font-size: 12.5px; }
+body.phoneHud:not(.topTrayOpen) #topActions { display: none !important; }

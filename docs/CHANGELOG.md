@@ -8,6 +8,12 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.52.0 — Orden del layout: grupos con nombre
+
+- Arriba a la izquierda, el estado del mundo (día, población, aldeas, imperios). Arriba a la derecha, una sola tarjeta con dos grupos separados por un filete: **Cámara** (foto, aérea, caminar, pantalla) y **Mundo** (capas, imperios, historia, leyes); cada botón lleva su nombre.
+- Abajo: «Menú» con rótulo, filete entre menú/tiempo, categorías con nombre (Mundo, Seres, Poderes, Reino) y pincel separado por otro filete.
+- Teléfono: el botón «…» abre una tarjeta con el estado del mundo y una cuadrícula de acciones con nombre, agrupadas en Cámara y Mundo.
+
 ## v1.51.0 — Sin medallón central
 
 - Se elimina el medallón y la joroba de la barra inferior: queda solo la barra. En Explorar las categorías van centradas con el pincel a su derecha; en Poderes las categorías pasan al borde izquierdo y la tira de herramientas ocupa el resto. Para cerrar la paleta se vuelve a tocar la categoría activa o se toca el mapa.
