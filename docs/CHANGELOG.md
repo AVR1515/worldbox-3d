@@ -8,6 +8,11 @@ Formato: `vMAYOR.MENOR.PARCHE`. De ahora en adelante cada mejora sube la versió
 - **MENOR**: función o mejora visible nueva.
 - **PARCHE**: correcciones y ajustes.
 
+## v1.53.0 — Ventanas acopladas a la derecha
+
+- Imperios, historia, leyes, capas, partidas guardadas, diagnóstico y la ficha de inspección se abren como panel lateral a la derecha (entre las acciones de arriba y el minimapa) en lugar de ventanas centrales; una sola columna, con desplazamiento si hace falta. Ajustes, ayuda y pausa siguen siendo pantallas de menú.
+- Mismo tratamiento adaptado al teléfono apaisado (panel estrecho, títulos compactos).
+
 ## v1.52.0 — Orden del layout: grupos con nombre
 
 - Arriba a la izquierda, el estado del mundo (día, población, aldeas, imperios). Arriba a la derecha, una sola tarjeta con dos grupos separados por un filete: **Cámara** (foto, aérea, caminar, pantalla) y **Mundo** (capas, imperios, historia, leyes); cada botón lleva su nombre.

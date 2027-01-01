@@ -498,3 +498,38 @@ body.phoneHud.topTrayOpen .grpGap { grid-column: 1 / -1; width: 100%; height: 1p
 body.phoneHud.topTrayOpen #stats { display: flex; flex-wrap: wrap; gap: 6px; position: static; height: auto; padding: 0; background: none; border: 0; box-shadow: none; }
 body.phoneHud.topTrayOpen .stat { height: auto; padding: 5px 9px; background: var(--ob-btn); border: 1px solid var(--ob-edge); border-radius: 6px; font-size: 12.5px; }
 body.phoneHud:not(.topTrayOpen) #topActions { display: none !important; }
+
+/* =====================================================================
+   v1.53 — Ventanas acopladas a la derecha (no tapan el centro del mapa)
+   Imperios, historia, leyes, capas, partidas guardadas, diagnóstico y ficha de inspección se
+   abren como panel lateral a la derecha, entre las acciones de arriba y la barra inferior.
+   Ajustes, ayuda y pausa siguen siendo pantallas completas/centradas (son menús).
+   ===================================================================== */
+@keyframes obSlideIn { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+body.deskHud .sidePanel:not(#settingsPanel):not(.hidden), body.deskHud #empiresPanel:not(.hidden), body.deskHud #inspectPanel:not(.hidden) {
+  position: fixed; left: auto !important; right: calc(12px + var(--sar, 0px)) !important; top: calc(76px + var(--sat, 0px)) !important; bottom: auto !important; transform: none !important;
+  width: min(440px, 42vw) !important; max-width: none !important; height: auto !important; max-height: calc(100dvh - 76px - 190px - var(--sat, 0px) - var(--sab, 0px)) !important;
+  padding: 16px 18px 18px !important; overflow-y: auto !important; z-index: 24; animation: obSlideIn .2s ease-out !important; border-radius: 6px !important;
+  scrollbar-width: thin; scrollbar-color: rgba(227, 184, 102, .4) transparent;
+}
+body.deskHud #historyPanel, body.deskHud #diagnosticsPanel { display: block; }
+body.deskHud .sidePanel:not(#settingsPanel) .panelTitle, body.deskHud #empiresPanel .panelTitle { margin: -16px -18px 12px; padding: 14px 52px 10px 18px; font-size: 14px; letter-spacing: 3px; }
+body.deskHud .sidePanel:not(#settingsPanel) .panelTitle::after, body.deskHud #empiresPanel .panelTitle::after { left: 18px; }
+body.deskHud .panelCols { grid-template-columns: 1fr; gap: 14px; }
+body.deskHud #historyPanel .panelCol, body.deskHud #diagnosticsPanel .panelCol { overflow: visible; padding-right: 0; }
+body.deskHud .chartGrid { grid-template-columns: 1fr; }
+body.deskHud .speciesStats { grid-template-columns: 1fr 1fr; gap: 6px 14px; max-height: none; }
+body.deskHud .speciesRow { grid-template-columns: minmax(0, 86px) 1fr 26px; gap: 6px; }
+body.deskHud .speciesName { font-size: 12px; }
+body.deskHud #lawsList, body.deskHud #layersList, body.deskHud #empiresList, body.deskHud #saveSlots { grid-template-columns: 1fr !important; gap: 8px; }
+body.deskHud .sidePanel:not(#settingsPanel) .closeBtn, body.deskHud #empiresPanel .closeBtn, body.deskHud #inspectPanel .closeBtn { top: 10px; right: 12px; }
+/* El panel lateral y la paleta de poderes no compiten: al abrir uno se hace sitio */
+@media (max-height: 520px) {
+  body.deskHud .sidePanel:not(#settingsPanel):not(.hidden), body.deskHud #empiresPanel:not(.hidden), body.deskHud #inspectPanel:not(.hidden) {
+    top: calc(56px + var(--sat, 0px)) !important; right: calc(8px + var(--sar, 0px)) !important; width: min(340px, 48vw) !important; padding: 12px 14px 14px !important;
+    max-height: calc(100dvh - 56px - 128px - var(--sat, 0px) - var(--sab, 0px)) !important;
+  }
+  body.deskHud .sidePanel:not(#settingsPanel) .panelTitle, body.deskHud #empiresPanel .panelTitle { margin: -12px -14px 10px; padding: 10px 46px 8px 14px; font-size: 12.5px; }
+  body.deskHud .sidePanel:not(#settingsPanel) .panelTitle::after, body.deskHud #empiresPanel .panelTitle::after { left: 14px; }
+  body.deskHud .speciesStats { grid-template-columns: 1fr; }
+}
